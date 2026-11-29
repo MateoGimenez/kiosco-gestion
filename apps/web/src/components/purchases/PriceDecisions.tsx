@@ -259,7 +259,10 @@ function DecisionRow({
   const name = `price-choice-${change.productId}`;
   const netCost = new Decimal(change.newNetCostPrice);
   const matches = suggested !== null && new Decimal(suggested).eq(change.currentSalePrice);
-  const loss = change.isBelowCost;
+  // Si el costo cambió después de la compra, el margen y la pérdida vienen calculados con el costo
+  // de esa compra, no con el de hoy: no se muestran como si fueran de hoy (docs/api/precios.md 8.1).
+  const stale = change.cannotUpdateReason === 'COST_CHANGED_SINCE';
+  const loss = change.isBelowCost && !stale;
   const choose = (choice: PriceChoice) => onChange({ ...draft, choice });
   const previewMargin =
     newPrice !== null && draft.choice !== 'KEEP'
@@ -308,15 +311,17 @@ function DecisionRow({
             )}
           </dd>
         </div>
-        <div>
-          <dt>Margen real hoy</dt>
-          <dd className={loss ? 'text-bad' : undefined}>
-            {change.realMarginPercent === null ? '—' : formatPercent(change.realMarginPercent)}
-            {loss && (
-              <span className="decision__aside text-bad">El precio actual no cubre el costo</span>
-            )}
-          </dd>
-        </div>
+        {!stale && (
+          <div>
+            <dt>Margen real hoy</dt>
+            <dd className={loss ? 'text-bad' : undefined}>
+              {change.realMarginPercent === null ? '—' : formatPercent(change.realMarginPercent)}
+              {loss && (
+                <span className="decision__aside text-bad">El precio actual no cubre el costo</span>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
 
       {change.canUpdatePrice ? (

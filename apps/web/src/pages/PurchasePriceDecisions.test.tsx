@@ -420,6 +420,34 @@ describe('Decidir después, desde el detalle de la compra', () => {
     expect(screen.queryByRole('button', { name: /Guardar/ })).not.toBeInTheDocument();
   });
 
+  it('si el costo cambió después, no marca pérdida ni muestra el margen aunque venga a pérdida', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('MANAGER'),
+      'GET /api/purchases/21': () => ({
+        body: {
+          ...PURCHASE,
+          costChanges: [
+            {
+              ...COST_CHANGE_LOSS,
+              canUpdatePrice: false,
+              cannotUpdateReason: 'COST_CHANGED_SINCE',
+              isBelowCost: true,
+            },
+          ],
+        },
+      }),
+    });
+    renderApp('/compras/21');
+    await screen.findByRole('heading', { name: 'Cambios de costo' });
+    const row = rowOf('Gomitas');
+    expect(row).not.toHaveClass('is-loss');
+    expect(row).not.toHaveTextContent('A pérdida');
+    expect(row).not.toHaveTextContent('Margen real hoy');
+    expect(row).not.toHaveTextContent('no cubre el costo');
+    expect(row).toHaveTextContent('El costo cambió después de esta compra.');
+    expect(within(row).getByRole('link', { name: 'Precios' })).toBeInTheDocument();
+  });
+
   it('una compra anulada dice por qué no se puede cambiar el precio', async () => {
     mockApi({
       'GET /api/auth/me': () => sessionReply('OWNER'),
