@@ -17,7 +17,7 @@ import { BulkPreviewTable } from '../components/pricing/BulkPreviewTable';
 import { ApiError } from '../lib/api';
 import { friendlyMessage } from '../lib/apiMessages';
 import { catalogApi, keys } from '../lib/catalog/api';
-import { suppliersApi } from '../lib/purchases/api';
+import { purchaseKeys, suppliersApi } from '../lib/purchases/api';
 import { belowCostList } from '../lib/pricing/belowCostList';
 import { bulkApi, pricingKeys } from '../lib/pricing/api';
 import {
@@ -44,6 +44,12 @@ interface PreviewSession {
   preview: BulkPricePreview;
   /** Uno por vista previa: un reintento de la misma confirmación no aplica el aumento dos veces. */
   requestId: string;
+}
+
+interface PreviewRequest {
+  selection: BulkSelection;
+  keep?: ReadonlySet<number>;
+  token: number;
 }
 
 type Notification = {
@@ -81,6 +87,8 @@ export function BulkUpdatePage() {
   // Productos a pérdida que avisó el servidor (si la pantalla no los había marcado).
   const [serverLoss, setServerLoss] = useState<BelowCostItem[] | null>(null);
   const previewRef = useRef<HTMLHeadingElement>(null);
+  // Número del último pedido de vista previa vigente: las respuestas de pedidos anteriores no se muestran.
+  const latestPreviewToken = useRef(0);
 
   const suppliers = useQuery({
     queryKey: ['suppliers', 'options', 'all'],
@@ -96,14 +104,21 @@ export function BulkUpdatePage() {
   });
 
   const loadPreview = useMutation({
-    mutationFn: ({ selection }: { selection: BulkSelection; keep?: ReadonlySet<number> }) =>
-      bulkApi.preview(selection),
-    onSuccess: (preview, { selection, keep }) => {
+    mutationFn: ({ selection }: PreviewRequest) => bulkApi.preview(selection),
+    onSuccess: (preview, { selection, keep, token }) => {
+      // Respuesta vieja (el filtro cambió o se pidió otra vista previa): se descarta.
+      if (token !== latestPreviewToken.current) return;
       setSession({ selection, preview, requestId: newClientRequestId() });
       // Al recargar por un cambio de precios, los destildados que siguen quedan destildados.
       setExcluded(keep ? keepExcluded(keep, preview) : new Set());
     },
   });
+
+  /** Pide una vista previa nueva; cualquier respuesta anterior pasa a estar obsoleta. */
+  function requestPreview(selection: BulkSelection, keep?: ReadonlySet<number>) {
+    latestPreviewToken.current += 1;
+    loadPreview.mutate({ selection, keep, token: latestPreviewToken.current });
+  }
 
   const confirm = useMutation({
     mutationFn: (confirmBelowCost: boolean) => {
@@ -133,6 +148,9 @@ export function BulkUpdatePage() {
       await queryClient.invalidateQueries({ queryKey: keys.products });
       await queryClient.invalidateQueries({ queryKey: pricingKeys.bulkAll });
       await queryClient.invalidateQueries({ queryKey: pricingKeys.historyAll });
+      // El detalle de una compra en caché muestra precio actual, sugerido y canUpdatePrice.
+      await queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
+      await queryClient.invalidateQueries({ queryKey: ['pricing'] });
     },
     onError: (error) => {
       const loss = belowCostList(error);
@@ -152,7 +170,7 @@ export function BulkUpdatePage() {
               ? 'Los precios cambiaron desde la vista previa. Revisá la nueva antes de aplicar el aumento.'
               : friendlyMessage(error),
         });
-        loadPreview.mutate({ selection: session.selection, keep: excluded });
+        requestPreview(session.selection, excluded);
       }
     },
   });
@@ -164,6 +182,7 @@ export function BulkUpdatePage() {
 
   /** Cambiar cualquier dato del filtro invalida la vista previa. */
   function invalidate() {
+    latestPreviewToken.current += 1; // una vista previa en camino queda obsoleta
     setSession(null);
     setExcluded(new Set());
     setConfirming(false);
@@ -211,7 +230,7 @@ export function BulkUpdatePage() {
     setSession(null);
     setNotification(null);
     confirm.reset();
-    loadPreview.mutate({ selection });
+    requestPreview(selection);
   }
 
   const step = settings.data ? formatMoney(settings.data.priceRoundingStep) : null;

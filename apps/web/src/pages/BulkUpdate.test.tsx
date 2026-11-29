@@ -1,7 +1,7 @@
 // Pantallas del aumento masivo (etapa 6): vista previa, destildar, confirmar, 409 y pérdida (API simulada).
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CreateBulkPriceUpdateRequestSchema } from '@kiosco/shared';
 import { checkBulkPercent } from '../lib/pricing/bulk';
 import { CATEGORIES, SETTINGS } from '../test/catalogFixtures';
@@ -124,6 +124,35 @@ describe('Aumento masivo: vista previa', () => {
     await askPreview(user);
     await user.type(screen.getByLabelText('Porcentaje de aumento (%)'), '5');
     expect(screen.queryByRole('heading', { name: 'Vista previa' })).not.toBeInTheDocument();
+  });
+
+  it('si el filtro cambia con la vista previa en camino, la respuesta vieja no se muestra', async () => {
+    const fetchMock = mockApi(handlers([PREVIEW_COST]));
+    const base = fetchMock.getMockImplementation()!;
+    // La primera vista previa queda en vuelo hasta que se la suelta a mano.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = false;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/preview') && !held) {
+        held = true;
+        return gate.then(() => base(input, init));
+      }
+      return base(input, init);
+    });
+    renderApp('/pricing/aumento-masivo');
+    const user = userEvent.setup({ delay: null });
+    await user.selectOptions(await screen.findByLabelText('Proveedor'), '3');
+    await user.type(screen.getByLabelText('Porcentaje de aumento (%)'), '10');
+    await user.click(screen.getByRole('button', { name: 'Ver vista previa' }));
+    // Con el pedido en vuelo, la persona cambia el porcentaje.
+    await user.type(screen.getByLabelText('Porcentaje de aumento (%)'), '5');
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('heading', { name: 'Vista previa' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Aplicar aumento/ })).not.toBeInTheDocument();
   });
 
   it('sin productos: avisa y no ofrece aplicar', async () => {

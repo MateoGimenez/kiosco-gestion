@@ -22,7 +22,7 @@ import {
   type PriceDraft,
 } from '../../lib/pricing/purchasePrices';
 import type { BelowCostItem } from '../../lib/pricing/types';
-import { purchasesApi } from '../../lib/purchases/api';
+import { purchaseKeys, purchasesApi } from '../../lib/purchases/api';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -109,6 +109,8 @@ export function PriceDecisions({
       await queryClient.invalidateQueries({ queryKey: keys.products });
       await queryClient.invalidateQueries({ queryKey: ['pricing'] });
       await queryClient.invalidateQueries({ queryKey: pricingKeys.historyAll });
+      // La compra abierta ya se actualizó con la respuesta (onUpdated); las demás, en caché, se refrescan.
+      await queryClient.invalidateQueries({ queryKey: purchaseKeys.all, refetchType: 'inactive' });
     },
     onError: (error) => {
       const list = belowCostList(error);
