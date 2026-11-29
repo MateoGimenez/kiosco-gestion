@@ -7,6 +7,7 @@ Cada vez que llega mercadería, se carga la compra. Al guardarla:
 
 - **Sube el stock** de cada producto.
 - **Cambia el costo** de cada producto, con lo que dice la factura.
+- **Te ofrece el precio de venta** de los productos cuyo costo cambió, para que elijas cuál poner ([guía 31](31-precios-despues-de-una-compra.md)).
 - **Sube la deuda** con el proveedor por el total de la factura (o baja, si se paga en el acto).
 
 Se puede cargar desde el local o desde afuera. Lo único que solo se hace desde el local es **pagar con efectivo de la caja**.
@@ -110,7 +111,7 @@ Al guardar la compra:
 | **Costo en cero** | Si una línea tiene costo $ 0 (una bonificación, por ejemplo "12 + 1 sin cargo"), suma stock pero **no** cambia el costo. |
 | **Producto repetido** | Si el mismo producto está en dos líneas, queda el costo de la última línea con costo mayor a $ 0. |
 | **Unidades por bulto** | Si el bulto trae otra cantidad que la del producto, queda la última que usaste. |
-| **Precio de venta** | **No cambia.** El precio se revisa aparte, en **Precios**. |
+| **Precio de venta** | **No cambia solo.** Después de guardar aparece el aviso con el precio sugerido, y vos elegís ([guía 31](31-precios-despues-de-una-compra.md)). |
 | **Proveedor habitual** | **No cambia** ([guía 24](24-proveedores.md)). |
 | **Deuda** | Sube por el total de la compra. |
 
@@ -118,12 +119,9 @@ Una compra que suma $ 0 no se puede guardar.
 
 ## Cuando cambió el costo
 
-Después de guardar, la pantalla dice cuántos productos cambiaron de costo. En la lista aparecen:
+Después de guardar, si el costo de algún producto cambió, aparece el aviso **"Cambió el costo de N productos"**. Para cada producto muestra el **costo sin IVA** de antes y de ahora, el **precio sugerido**, el **margen real** y el precio de venta de hoy, que **no se toca solo**.
 
-- el **costo sin IVA** de antes y de ahora,
-- el **porcentaje** de cambio,
-- el **precio de venta de hoy**, que **no se toca solo**,
-- el botón **Revisar precio**, que lleva a la pantalla de Precios del producto.
+Desde el aviso elegís **Usar el sugerido**, **Otro precio** o **Dejar igual**. Si cerrás el aviso sin decidir, el precio queda como estaba y podés decidir después desde el detalle de la compra. Todo está explicado en la [guía 31](31-precios-despues-de-una-compra.md).
 
 Si un costo subió y el precio de venta no, el margen del kiosco baja. Revisalo ahí.
 
