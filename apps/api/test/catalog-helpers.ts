@@ -88,6 +88,7 @@ export async function seedProduct(
     minStock: string;
     isActive: boolean;
     isMiscellaneous: boolean;
+    defaultSupplierId: number | null;
   }> = {},
 ) {
   return prisma.product.create({

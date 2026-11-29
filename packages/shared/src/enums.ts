@@ -119,3 +119,23 @@ export type SupplierPaymentSource = (typeof SUPPLIER_PAYMENT_SOURCES)[number];
 /** Tipos de archivo que se aceptan como adjunto de una compra (ADR 005). */
 export const ATTACHMENT_MIME_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
 export type AttachmentMimeType = (typeof ATTACHMENT_MIME_TYPES)[number];
+
+/** Qué grupo de productos entra en un aumento masivo (modelo 2.22). */
+export const BULK_UPDATE_SCOPES = ['SUPPLIER', 'CATEGORY'] as const;
+export type BulkUpdateScope = (typeof BULK_UPDATE_SCOPES)[number];
+
+/** Qué sube un aumento masivo: el costo (y el precio se recalcula) o directamente el precio (PA-23). */
+export const BULK_UPDATE_TARGETS = ['COST', 'SALE_PRICE'] as const;
+export type BulkUpdateTarget = (typeof BULK_UPDATE_TARGETS)[number];
+
+/** Origen de un cambio de precio o costo (historial, PRE-06). IMPORT llega en la etapa 8. */
+export const PRICE_CHANGE_SOURCES = ['MANUAL', 'PURCHASE', 'BULK_UPDATE', 'IMPORT'] as const;
+export type PriceChangeSource = (typeof PRICE_CHANGE_SOURCES)[number];
+
+/** Cómo se elige el precio de un producto después de una compra (COM-06). */
+export const PURCHASE_PRICE_MODES = ['SUGGESTED', 'MANUAL'] as const;
+export type PurchasePriceMode = (typeof PURCHASE_PRICE_MODES)[number];
+
+/** Por qué un producto del alcance no cambia en un aumento masivo. */
+export const BULK_PRICE_SKIP_REASONS = ['NO_COST', 'ZERO_PRICE', 'NO_CHANGE'] as const;
+export type BulkPriceSkipReason = (typeof BULK_PRICE_SKIP_REASONS)[number];

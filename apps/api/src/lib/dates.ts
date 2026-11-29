@@ -18,3 +18,23 @@ export function dateToDateOnly(value: Date): string {
 export function todayInBuenosAires(now = new Date()): string {
   return getBusinessDate(now, 0);
 }
+
+const BUENOS_AIRES_OFFSET = '-03:00'; // Argentina no usa horario de verano.
+
+/**
+ * Filtro `createdAt` para un rango de días CALENDARIO de Buenos Aires, ambos incluidos
+ * (`from` desde las 00:00 y `to` hasta el fin de ese día). Sin ninguno de los dos, no filtra.
+ */
+export function createdAtDayRange(
+  from?: string,
+  to?: string,
+): { createdAt?: { gte?: Date; lt?: Date } } {
+  if (!from && !to) return {};
+  const start = (day: string) => new Date(`${day}T00:00:00.000${BUENOS_AIRES_OFFSET}`);
+  return {
+    createdAt: {
+      ...(from ? { gte: start(from) } : {}),
+      ...(to ? { lt: new Date(start(to).getTime() + 86_400_000) } : {}),
+    },
+  };
+}

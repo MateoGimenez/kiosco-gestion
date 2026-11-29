@@ -23,6 +23,8 @@ import {
   StockWarningSchema,
   VoidReasonSchema,
 } from '../sales/schemas';
+import { MarginSourceSchema } from '../catalog/products';
+import { PurchasePriceModeSchema } from '../pricing/schemas';
 import { PaymentReferenceSchema, SupplierPaymentSourceSchema } from '../suppliers/schemas';
 
 export const PurchaseDocumentTypeSchema = z.enum(PURCHASE_DOCUMENT_TYPES);
@@ -190,6 +192,45 @@ export const PurchasePayNowSchema = z.object({
 });
 export type PurchasePayNow = z.infer<typeof PurchasePayNowSchema>;
 
+/** Aviso de cambio de costo de una compra, con el precio sugerido (COM-06; precios.md 8.1). */
+export const CostChangeSchema = z.object({
+  productId: z.number().int(),
+  productName: z.string(),
+  previousNetCostPrice: z.string(),
+  newNetCostPrice: z.string(),
+  previousCostPrice: z.string(),
+  newCostPrice: z.string(),
+  netCostChangePercent: z.string().nullable(),
+  /** Precio de venta AL MOMENTO DE LA COMPRA (la compra no lo cambia). */
+  salePrice: z.string(),
+  // --- etapa 6 ---
+  /** IVA de VENTA del producto (hoy). */
+  vatRatePercent: z.string(),
+  effectiveMarginPercent: z.string(),
+  marginSource: MarginSourceSchema,
+  priceRoundingStep: z.string(),
+  /** Con el costo nuevo, margen, IVA y redondeo de hoy; null si el costo nuevo es 0. */
+  suggestedPrice: z.string().nullable(),
+  /** Precio de venta HOY (puede ser otro que `salePrice`). */
+  currentSalePrice: z.string(),
+  realMarginPercent: z.string().nullable(),
+  isBelowCost: z.boolean(),
+  matchesSuggestedPrice: z.boolean(),
+  canUpdatePrice: z.boolean(),
+  cannotUpdateReason: z.enum(['PURCHASE_VOIDED', 'COST_CHANGED_SINCE']).nullable(),
+  /** La última decisión guardada con `price-updates` para este producto, o null. */
+  priceUpdate: z
+    .object({
+      priceChangeId: z.number().int(),
+      previousSalePrice: z.string(),
+      salePrice: z.string(),
+      user: UserRefSchema,
+      createdAt: z.string(),
+    })
+    .nullable(),
+});
+export type CostChange = z.infer<typeof CostChangeSchema>;
+
 export const PurchaseSchema = z.object({
   id: z.number().int(),
   status: PurchaseStatusSchema,
@@ -211,20 +252,10 @@ export const PurchaseSchema = z.object({
   items: z.array(PurchaseItemSchema),
   attachments: z.array(PurchaseAttachmentSchema),
   payNowPayments: z.array(PurchasePayNowSchema),
+  /** Productos cuyo costo cambió con esta compra, calculados "ahora" (precios.md 8.1). */
+  costChanges: z.array(CostChangeSchema),
 });
 export type Purchase = z.infer<typeof PurchaseSchema>;
-
-export const CostChangeSchema = z.object({
-  productId: z.number().int(),
-  productName: z.string(),
-  previousNetCostPrice: z.string(),
-  newNetCostPrice: z.string(),
-  previousCostPrice: z.string(),
-  newCostPrice: z.string(),
-  netCostChangePercent: z.string().nullable(),
-  salePrice: z.string(),
-});
-export type CostChange = z.infer<typeof CostChangeSchema>;
 
 export const CreatePurchaseResponseSchema = z.object({
   purchase: PurchaseSchema,
@@ -267,3 +298,23 @@ export const VoidPurchaseResponseSchema = z.object({
   supplierBalance: z.string(),
 });
 export type VoidPurchaseResponse = z.infer<typeof VoidPurchaseResponseSchema>;
+
+export const PurchasePriceUpdateResponseSchema = z.object({
+  purchaseId: z.number().int(),
+  /** En el orden del pedido. */
+  results: z.array(
+    z.object({
+      productId: z.number().int(),
+      productName: z.string(),
+      mode: PurchasePriceModeSchema,
+      previousSalePrice: z.string(),
+      salePrice: z.string(),
+      changed: z.boolean(),
+      priceChangeId: z.number().int().nullable(),
+      realMarginPercent: z.string().nullable(),
+      isBelowCost: z.boolean(),
+    }),
+  ),
+  costChanges: z.array(CostChangeSchema),
+});
+export type PurchasePriceUpdateResponse = z.infer<typeof PurchasePriceUpdateResponseSchema>;

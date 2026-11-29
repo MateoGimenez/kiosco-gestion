@@ -6,6 +6,7 @@ import {
   CreatePurchaseRequestSchema,
   IdParamSchema,
   PurchaseListQuerySchema,
+  PurchasePriceUpdateRequestSchema,
   VoidPurchaseRequestSchema,
 } from '@kiosco/shared';
 import type { AppContext } from '../../context';
@@ -16,6 +17,7 @@ import {
   serveAttachment,
   uploadAttachment,
 } from './attachments.service';
+import { updatePurchasePrices } from './purchase-prices.service';
 import { createPurchase, getPurchase, listPurchases, voidPurchase } from './purchases.service';
 
 const MANAGERS = ['OWNER', 'MANAGER'] as const;
@@ -67,6 +69,20 @@ export function createPurchasesRouter(ctx: AppContext): Router {
     async (req, res) => {
       const { id } = IdParamSchema.parse(req.params);
       res.json(await voidPurchase(ctx, req, id, VoidPurchaseRequestSchema.parse(req.body)));
+    },
+  );
+
+  // Etapa 6 (COM-06, H-76 a): guardar los precios elegidos después de una compra.
+  defineRoute(
+    ctx,
+    router,
+    'post',
+    '/api/purchases/:id/price-updates',
+    { auth: 'session', access: 'any', roles: MANAGERS },
+    async (req, res) => {
+      const { id } = IdParamSchema.parse(req.params);
+      const input = PurchasePriceUpdateRequestSchema.parse(req.body);
+      res.json(await updatePurchasePrices(ctx, req, id, input));
     },
   );
 

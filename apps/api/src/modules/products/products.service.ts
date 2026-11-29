@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import {
   ERROR_CODES,
   finalFromNet,
+  isBelowCost,
   realMargin,
   isWholeQuantity,
   toDecimal,
@@ -260,10 +261,9 @@ function assertNotBelowCost(
   price: string,
   confirmed: boolean | undefined,
 ): boolean {
-  if (dec(net).isZero()) return false;
+  // La regla vive en `shared` (isBelowCost), la misma que usan el aumento masivo y las compras.
+  if (!isBelowCost(price, net, cost, vat)) return false;
   const margin = realMargin(price, net, vat);
-  const below = dec(price).lt(dec(cost)) || (margin !== null && margin.isNegative());
-  if (!below) return false;
   if (!confirmed)
     throw new AppError(
       422,

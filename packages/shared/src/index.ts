@@ -13,3 +13,4 @@ export * from './cash';
 export * from './sales';
 export * from './suppliers';
 export * from './purchases';
+export * from './pricing';

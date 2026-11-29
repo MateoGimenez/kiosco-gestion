@@ -29,6 +29,7 @@ import { dateOnlyToDate, dateToDateOnly, todayInBuenosAires } from '../../lib/da
 import { dec, isNumericOverflow, isUniqueViolation, money, qty, type Tx } from '../../lib/db';
 import { fieldsError } from '../../lib/owner-fields';
 import { denyRemote } from '../../middleware/route';
+import { getRoundingStep } from '../settings/settings.service';
 import { lockSupplier, assertPaymentWithinBalance, supplierBalance } from '../suppliers/account';
 import { costChangesOf, PURCHASE_INCLUDE, toPurchase, type PurchaseRow } from './purchases.mapper';
 
@@ -95,7 +96,7 @@ async function findPurchaseOrThrow(db: Tx, id: number): Promise<PurchaseRow> {
 }
 
 export async function getPurchase(ctx: AppContext, id: number): Promise<Purchase> {
-  return toPurchase(await findPurchaseOrThrow(ctx.prisma, id));
+  return toPurchase(await findPurchaseOrThrow(ctx.prisma, id), await getRoundingStep(ctx.prisma));
 }
 
 export async function listPurchases(
@@ -183,10 +184,11 @@ async function buildCreateResponse(
   isReplay: boolean,
   balance?: string,
 ): Promise<CreatePurchaseResponse> {
+  const step = await getRoundingStep(db);
   return parseResponse(CreatePurchaseResponseSchema, {
-    purchase: toPurchase(row),
+    purchase: toPurchase(row, step),
     isReplay,
-    costChanges: costChangesOf(row),
+    costChanges: costChangesOf(row, step),
     supplierBalance: balance ?? (await supplierBalance(db, row.supplierId)).toFixed(2),
   });
 }
@@ -844,7 +846,7 @@ export async function voidPurchase(
 
   const row = await findPurchaseOrThrow(ctx.prisma, purchaseId);
   return parseResponse(VoidPurchaseResponseSchema, {
-    purchase: toPurchase(row),
+    purchase: toPurchase(row, await getRoundingStep(ctx.prisma)),
     stockWarnings: await voidStockWarnings(ctx.prisma, purchaseId),
     supplierBalance: (await supplierBalance(ctx.prisma, row.supplierId)).toFixed(2),
   });
