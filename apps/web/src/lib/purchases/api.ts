@@ -14,6 +14,8 @@ import type {
   RefundResponse,
   Purchase,
   PurchaseAttachment,
+  PurchasePriceUpdateRequest,
+  PurchasePriceUpdateResponse,
   PurchaseListItem,
   PurchaseListParams,
   Supplier,
@@ -72,6 +74,9 @@ export const purchasesApi = {
   create: (body: CreatePurchaseBody) => api.post<CreatePurchaseResponse>('/api/purchases', body),
   void: (id: number, reason: string) =>
     api.post<VoidPurchaseResponse>(`/api/purchases/${id}/void`, { reason }),
+  /** Guarda los precios elegidos después de una compra que cambió costos (precios.md 8.2). */
+  updatePrices: (id: number, body: PurchasePriceUpdateRequest) =>
+    api.post<PurchasePriceUpdateResponse>(`/api/purchases/${id}/price-updates`, body),
   upload: (id: number, file: File) => {
     const form = new FormData();
     form.append('file', file);

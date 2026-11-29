@@ -88,6 +88,25 @@ const MESSAGES_BY_CODE: Record<string, string> = {
     'Ese archivo no se puede subir: solo fotos JPG o PNG y archivos PDF. Si es una foto del celular, mandala como JPG.',
   ATTACHMENT_LIMIT_REACHED: 'Ya hay 10 archivos en esta compra. Borrá alguno para subir otro.',
   UNSUPPORTED_MEDIA_TYPE: 'No se pudo subir el archivo. Probá de nuevo.',
+  // Etapa 6: aumentos masivos y precios después de una compra (docs/api/precios.md, sección 11).
+  BULK_PREVIEW_OUTDATED:
+    'Los precios cambiaron desde la vista previa. Revisala de nuevo antes de confirmar.',
+  BULK_UPDATE_REQUEST_ID_REUSED:
+    'Ese aumento ya se había aplicado. Mirá la lista de aumentos anteriores.',
+  COST_CHANGED_SINCE_PURCHASE:
+    'El costo de este producto cambió después de esta compra. Cambiá el precio desde Precios.',
+  SUGGESTED_PRICE_CHANGED: 'El precio sugerido cambió. Revisalo y confirmá de nuevo.',
+  CATEGORY_NOT_FOUND: 'La categoría ya no existe. Elegí otra.',
+  SUBCATEGORY_NOT_IN_CATEGORY: 'La subcategoría no es de esa categoría. Elegí otra.',
+  BULK_UPDATE_NO_PRODUCTS: 'No hay productos para aumentar con ese filtro.',
+  BULK_UPDATE_TOO_MANY_PRODUCTS:
+    'Son más de 2000 productos: elegí una subcategoría o un proveedor más chico.',
+  BULK_UPDATE_EXCLUDED_NOT_IN_SCOPE:
+    'Uno de los productos que destildaste ya no está en el aumento. Revisá la vista previa de nuevo.',
+  BULK_UPDATE_AMOUNT_OUT_OF_RANGE:
+    'Un precio o costo nuevo es demasiado grande. Probá con un porcentaje menor.',
+  PRODUCT_NOT_IN_COST_CHANGES: 'Ese producto no cambió de costo en esta compra.',
+  NO_SUGGESTED_PRICE: 'Este producto no tiene precio sugerido (costo $ 0): escribí el precio.',
   FORBIDDEN: 'No tenés permiso para hacer esto. Si lo necesitás, pedíselo al dueño.',
 };
 
