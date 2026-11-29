@@ -1,5 +1,5 @@
 // Textos de las pantallas de aumentos masivos y de precios.
-import { formatPercent } from '@kiosco/shared';
+import { Decimal, formatPercent } from '@kiosco/shared';
 import type {
   BulkPriceSkipReason,
   BulkUpdateTarget,
@@ -52,4 +52,21 @@ export function sourceText(change: PriceChangeItem): string {
     case 'IMPORT':
       return 'Importación';
   }
+}
+
+/** "Distribuidora Sur" o "Golosinas › Caramelos": el filtro de un aumento ya hecho. */
+export function filterText(update: {
+  supplier: { name: string } | null;
+  category: { name: string } | null;
+  subcategory: { name: string } | null;
+}): string {
+  if (update.supplier) return update.supplier.name;
+  const category = update.category?.name ?? 'Categoría';
+  return update.subcategory ? `${category} › ${update.subcategory.name}` : category;
+}
+
+/** "+10,13 %" o "-2,5 %"; el cero va sin signo. */
+export function signedPercent(value: string): string {
+  const d = new Decimal(value);
+  return `${d.gt(0) ? '+' : ''}${formatPercent(d)}`;
 }

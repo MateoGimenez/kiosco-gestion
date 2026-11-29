@@ -19,6 +19,7 @@ import { SelectField } from '../components/SelectField';
 import { TextAreaField } from '../components/TextAreaField';
 import { TextField } from '../components/TextField';
 import { AttachmentPicker, type PickedFile } from '../components/purchases/AttachmentPicker';
+import { PriceDecisions } from '../components/purchases/PriceDecisions';
 import { PurchaseLineRow } from '../components/purchases/PurchaseLineRow';
 import { ProductSearchBox } from '../components/sales/ProductSearchBox';
 import { ApiError } from '../lib/api';
@@ -677,7 +678,10 @@ function PurchaseForm({ onSaved }: { onSaved: (result: SaveResult) => void }) {
 }
 
 function PurchaseSaved({ result, onAnother }: { result: SaveResult; onAnother: () => void }) {
-  const { purchase, costChanges, supplierBalance, isReplay } = result.response;
+  const { purchase, supplierBalance, isReplay } = result.response;
+  // Los cambios de costo con la decisión de precios: se actualizan al guardar (H-76 a).
+  const [costChanges, setCostChanges] = useState(result.response.costChanges);
+  const [dismissed, setDismissed] = useState(false);
   return (
     <div className="page">
       <h1>{isReplay ? 'Esta compra ya estaba cargada' : 'Compra guardada'}</h1>
@@ -711,57 +715,22 @@ function PurchaseSaved({ result, onAnother }: { result: SaveResult; onAnother: (
         </div>
       )}
 
-      <section className="panel panel--wide" aria-labelledby="cost-title">
-        <h2 id="cost-title">Cambios de costo</h2>
-        {costChanges.length === 0 ? (
-          <p>El costo de ningún producto cambió con esta compra.</p>
-        ) : (
-          <>
-            <p>
-              Cambió el costo de {costChanges.length}{' '}
-              {costChanges.length === 1 ? 'producto' : 'productos'}. El precio de venta no se toca
-              solo: revisalo en Precios.
-            </p>
-            <ul className="plist plist--costs" aria-label="Productos con costo nuevo">
-              <li className="plist__head" aria-hidden="true">
-                <span>Producto</span>
-                <span className="plist__num">Costo sin IVA</span>
-                <span className="plist__num">Precio de venta hoy</span>
-                <span />
-              </li>
-              {costChanges.map((c) => {
-                const pct = c.netCostChangePercent;
-                return (
-                  <li key={c.productId} className="plist__row">
-                    <div className="plist__who">
-                      <span className="plist__name">{c.productName}</span>
-                    </div>
-                    <div className="plist__num">
-                      <span className="plist__label">Costo sin IVA</span>
-                      {formatMoneyWithCents(c.previousNetCostPrice)} →{' '}
-                      <strong>{formatMoneyWithCents(c.newNetCostPrice)}</strong>
-                      <span className={`plist__sub${pct?.startsWith('-') ? '' : ' text-bad'}`}>
-                        {pct === null
-                          ? 'Antes no tenía costo'
-                          : `${pct.startsWith('-') ? '' : '+'}${pct.replace('.', ',')} %`}
-                      </span>
-                    </div>
-                    <div className="plist__num">
-                      <span className="plist__label">Precio de venta hoy</span>
-                      {formatMoneyWithCents(c.salePrice)}
-                    </div>
-                    <div className="plist__state">
-                      <Link to={`/pricing/${c.productId}`} className="btn btn--secondary">
-                        Revisar precio
-                      </Link>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </section>
+      {dismissed ? (
+        <Notice variant="info">
+          Los precios quedaron como estaban. Podés decidir los precios después desde el detalle de
+          la compra.
+        </Notice>
+      ) : (
+        <PriceDecisions
+          purchaseId={purchase.id}
+          costChanges={costChanges}
+          onUpdated={setCostChanges}
+          onRefresh={() => {
+            void purchasesApi.get(purchase.id).then((fresh) => setCostChanges(fresh.costChanges));
+          }}
+          onClose={() => setDismissed(true)}
+        />
+      )}
 
       <div className="form__actions">
         <Link to={`/compras/${purchase.id}`} className="btn btn--secondary btn--large">

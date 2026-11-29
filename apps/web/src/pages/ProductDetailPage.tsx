@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
+import { PriceHistory } from '../components/pricing/PriceHistory';
 import { ApiError } from '../lib/api';
 import { catalogApi, keys } from '../lib/catalog/api';
 import { SALE_UNIT_LABELS, isNegative, quantityText } from '../lib/catalog/labels';
@@ -252,6 +253,8 @@ export function ProductDetailPage() {
             </div>
           </section>
         )}
+
+        {canManage && !p.isMiscellaneous && <PriceHistory productId={p.id} />}
       </div>
 
       <p className="page__note">Última modificación: {formatDateTime(p.updatedAt)}</p>

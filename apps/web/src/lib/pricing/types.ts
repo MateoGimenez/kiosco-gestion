@@ -1,10 +1,6 @@
 // Tipos de aumentos masivos, historial de precios y precios después de una compra.
 // Salen de los esquemas Zod de @kiosco/shared (docs/api/precios.md); acá no se duplica ninguno.
-import type {
-  BulkUpdateScope,
-  BulkUpdateTarget,
-  CreateBulkPriceUpdateRequest,
-} from '@kiosco/shared';
+import type { BulkUpdateTarget, CreateBulkPriceUpdateRequest } from '@kiosco/shared';
 
 export type {
   BelowCostItem,

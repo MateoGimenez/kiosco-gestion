@@ -8,6 +8,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { CashDetailPage } from './pages/CashDetailPage';
 import { CashListPage } from './pages/CashListPage';
 import { CloseCashPage } from './pages/CloseCashPage';
+import { BulkUpdateDetailPage } from './pages/BulkUpdateDetailPage';
+import { BulkUpdatePage } from './pages/BulkUpdatePage';
+import { BulkUpdatesPage } from './pages/BulkUpdatesPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { PricingDetailPage } from './pages/PricingDetailPage';
 import { PricingPage } from './pages/PricingPage';
@@ -65,6 +68,9 @@ export const appRoutes: RouteObject[] = [
               { path: '/productos/:id/ajustar', element: <StockAdjustPage /> },
               { path: '/productos/:id/movimientos', element: <StockMovementsPage /> },
               { path: '/pricing', element: <PricingPage /> },
+              { path: '/pricing/aumento-masivo', element: <BulkUpdatePage /> },
+              { path: '/pricing/aumentos', element: <BulkUpdatesPage /> },
+              { path: '/pricing/aumentos/:id', element: <BulkUpdateDetailPage /> },
               { path: '/pricing/:id', element: <PricingDetailPage /> },
               { path: '/categorias', element: <CategoriesPage /> },
               { path: '/reponer', element: <RestockPage /> },

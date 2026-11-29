@@ -58,12 +58,18 @@ export function planRow(
   }
 
   const check = checkMoney(draft.manualText, 'El precio');
-  if (draft.manualText.trim() === '') return { item: null, newPrice: null, error: 'Escribí el precio.' };
-  if (check.value === null) return { item: null, newPrice: null, error: check.error ?? 'El precio no es válido.' };
+  if (draft.manualText.trim() === '')
+    return { item: null, newPrice: null, error: 'Escribí el precio.' };
+  if (check.value === null)
+    return { item: null, newPrice: null, error: check.error ?? 'El precio no es válido.' };
   const text = toApiNumber(check.value);
   const valid = MoneyInputSchema.safeParse(text);
   if (!valid.success) {
-    return { item: null, newPrice: null, error: valid.error.issues[0]?.message ?? 'El precio no es válido.' };
+    return {
+      item: null,
+      newPrice: null,
+      error: valid.error.issues[0]?.message ?? 'El precio no es válido.',
+    };
   }
   if (check.value.eq(current)) return { item: null, newPrice: check.value };
   return {

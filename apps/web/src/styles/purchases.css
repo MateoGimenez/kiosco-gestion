@@ -34,9 +34,6 @@ a.btn.is-disabled,
 .plist--items {
   --plist-cols: minmax(0, 3fr) 10rem 12rem 10rem;
 }
-.plist--costs {
-  --plist-cols: minmax(0, 2fr) minmax(0, 2fr) 9rem 10rem;
-}
 .plist--order {
   --plist-cols: minmax(0, 3fr) 9rem 8rem;
 }
