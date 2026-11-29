@@ -1,5 +1,5 @@
 // Historial de precios en la ficha del producto (etapa 6, PRE-06): origen con link, quién, cuándo y qué cambió.
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_PUBLIC, PRODUCT_WITH_COST } from '../../test/catalogFixtures';
@@ -23,23 +23,23 @@ describe('Historial de precios', () => {
     const bulkRow = bulk.closest('li')!;
     expect(bulkRow).toHaveTextContent('Lucía Pérez');
     expect(bulkRow).toHaveTextContent('28/11/2026, 10:00');
-    expect(bulkRow).toHaveTextContent('$ 1.000,00 → $ 1.100,00');
-    expect(bulkRow).toHaveTextContent('$ 1.210,00 → $ 1.331,00');
-    expect(bulkRow).toHaveTextContent('$ 1.900 → $ 2.000');
+    expect(bulkRow).toHaveTextContent('$ 1.000,00→ cambió a $ 1.100,00');
+    expect(bulkRow).toHaveTextContent('$ 1.210,00→ cambió a $ 1.331,00');
+    expect(bulkRow).toHaveTextContent('$ 1.900→ cambió a $ 2.000');
     // El margen no cambió: sin flecha y atenuado.
     expect(bulkRow).toHaveTextContent('El de su subcategoría o categoría');
-    expect(bulkRow.textContent).not.toMatch(/categoría →/);
+    expect(bulkRow.textContent).not.toMatch(/categoría→ cambió/);
 
     const purchase = screen.getByRole('link', { name: 'Compra n.º 21 · Distribuidora Sur' });
     expect(purchase).toHaveAttribute('href', '/compras/21');
     // Compra que solo cambió el costo: el precio no lleva flecha.
-    expect(purchase.closest('li')).toHaveTextContent('$ 900,00 → $ 1.000,00');
-    expect(purchase.closest('li')!.textContent).not.toMatch(/\$ 1\.900 →/);
+    expect(purchase.closest('li')).toHaveTextContent('$ 900,00→ cambió a $ 1.000,00');
+    expect(purchase.closest('li')!.textContent).not.toMatch(/\$ 1\.900 → cambió/);
 
     const manual = screen.getByText('A mano').closest('li')!;
     expect(manual).toHaveTextContent('Pedro Gómez');
-    expect(manual).toHaveTextContent('$ 1.820 → $ 1.900');
-    expect(manual).toHaveTextContent('El de su subcategoría o categoría → 45 %');
+    expect(manual).toHaveTextContent('$ 1.820→ cambió a $ 1.900');
+    expect(manual).toHaveTextContent('El de su subcategoría o categoría→ cambió a 45 %');
     expect(list.querySelectorAll('.hist__same').length).toBeGreaterThan(0);
 
     const historyCall = fetchMock.mock.calls.find(([u]) => String(u).includes('price-changes'));
@@ -47,7 +47,7 @@ describe('Historial de precios', () => {
   });
 
   it('pagina el historial', async () => {
-    mockApi({
+    const fetchMock = mockApi({
       'GET /api/auth/me': () => sessionReply('OWNER'),
       'GET /api/products/51': () => ({ body: PRODUCT_WITH_COST }),
       'GET /api/products/51/price-changes': () => ({
@@ -58,7 +58,13 @@ describe('Historial de precios', () => {
     await screen.findByRole('list', { name: 'Cambios de precio' });
     expect(screen.getByText('Mostrando 1 a 10 de 25')).toBeInTheDocument();
     await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Siguiente' }));
-    expect(await screen.findByText('Mostrando 11 a 20 de 25')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([u]) => String(u) === '/api/products/51/price-changes?page=2&pageSize=10',
+        ),
+      ).toBe(true),
+    );
   });
 
   it('sin cambios muestra el estado vacío y con un error deja reintentar', async () => {

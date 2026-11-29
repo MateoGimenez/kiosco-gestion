@@ -331,7 +331,8 @@ function DecisionRow({
                 disabled={suggested === null || matches}
                 onChange={() => choose('SUGGESTED')}
               />
-              Usar el sugerido{suggested !== null ? ` (${formatPrice(suggested)})` : ''}
+              Usar el sugerido{' '}
+              {suggested !== null && <span className="nowrap">({formatPrice(suggested)})</span>}
             </label>
             <label className={`segmented__item${draft.choice === 'MANUAL' ? ' is-on' : ''}`}>
               <input
@@ -364,7 +365,7 @@ function DecisionRow({
           )}
           {draft.choice !== 'KEEP' && previewMargin !== null && (
             <p className={previewLoss ? 'text-bad' : 'page__sub'} aria-live="polite">
-              {previewLoss ? 'A pérdida: ' : ''}margen real con este precio:{' '}
+              {previewLoss ? 'A pérdida. ' : ''}Margen real con este precio:{' '}
               {formatPercent(previewMargin)}
             </p>
           )}

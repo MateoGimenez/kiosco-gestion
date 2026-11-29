@@ -25,12 +25,15 @@ function Change({
   after: ReactNode;
 }) {
   if (!changed) return <span className="hist__same">{after}</span>;
+  // Antes arriba (atenuado) y después abajo con la flecha: cada valor entero en su línea.
   return (
     <span className="hist__changed">
       <span className="hist__before">{before}</span>
-      <span aria-hidden="true"> → </span>
-      <span className="sr-only"> cambió a </span>
-      <strong>{after}</strong>
+      <strong className="hist__after">
+        <span aria-hidden="true">→ </span>
+        <span className="sr-only">cambió a </span>
+        {after}
+      </strong>
     </span>
   );
 }

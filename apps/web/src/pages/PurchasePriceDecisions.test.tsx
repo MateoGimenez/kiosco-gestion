@@ -170,7 +170,19 @@ describe('Aviso después de guardar la compra', () => {
           return {
             body: {
               purchaseId: 21,
-              results: [],
+              results: [
+                {
+                  productId: 12,
+                  productName: 'Gaseosa cola 500 ml',
+                  mode: 'SUGGESTED',
+                  previousSalePrice: '1450.00',
+                  salePrice: '1520.00',
+                  changed: true,
+                  priceChangeId: 131,
+                  realMarginPercent: '50.74',
+                  isBelowCost: false,
+                },
+              ],
               costChanges: [updated(COST_CHANGE_COLA, '1520.00'), COST_CHANGE_LOSS],
             },
           };
@@ -183,7 +195,7 @@ describe('Aviso después de guardar la compra', () => {
     await user.click(
       within(rowOf('Gaseosa cola 500 ml')).getByRole('radio', { name: /Usar el sugerido/ }),
     );
-    expect(rowOf('Gaseosa cola 500 ml')).toHaveTextContent('margen real con este precio: 50,0');
+    expect(rowOf('Gaseosa cola 500 ml')).toHaveTextContent('Margen real con este precio: 50,74 %');
     await user.click(screen.getByRole('button', { name: 'Guardar 1 precio' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
@@ -212,8 +224,8 @@ describe('Aviso después de guardar la compra', () => {
     const row = rowOf('Gaseosa cola 500 ml');
     await user.click(within(row).getByRole('radio', { name: 'Otro precio' }));
     await user.type(screen.getByLabelText('Precio de venta de Gaseosa cola 500 ml'), '1500,50');
-    // (1.500,50 ÷ 1,21 − 833,33) ÷ 833,33 = 48,76 %
-    expect(row).toHaveTextContent('margen real con este precio: 48,76 %');
+    // (1.500,50 ÷ 1,21 − 833,33) ÷ 833,33 = 48,81 %
+    expect(row).toHaveTextContent('Margen real con este precio: 48,81 %');
     await user.click(screen.getByRole('button', { name: 'Guardar 1 precio' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ items: [{ productId: 12, mode: 'MANUAL', salePrice: '1500.5' }] });

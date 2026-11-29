@@ -333,3 +333,27 @@
     flex: 1 1 100%;
   }
 }
+
+.nowrap {
+  white-space: nowrap;
+}
+.hist__changed {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.hist__before {
+  font-size: var(--text-sm);
+}
+.plist--history .plist__num:last-child {
+  font-size: var(--text-sm);
+}
+@media (max-width: 52rem) {
+  .hist__changed {
+    align-items: flex-start;
+  }
+}
+.loss-list__nums strong {
+  white-space: nowrap;
+}
