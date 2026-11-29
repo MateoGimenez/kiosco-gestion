@@ -4,7 +4,7 @@
 - **Fecha:** 2026-11-27
 - **Etapa:** 6 (Precios)
 - **Origen:** PRE-05 y PA-23 ("con vista previa antes de confirmar"), plan etapa 6 (tests: "la vista previa no cambia nada", "la confirmación coincide con la vista previa"; seguridad: "que la confirmación no acepte precios mandados por la pantalla (se recalculan)" y "límites razonables").
-- **Relacionado:** ADR 002 (el servidor recalcula todo), `docs/api/precios.md` 4.5, 5 y 6. **Número:** el 006 queda reservado para el ADR de instalación (etapa 8).
+- **Relacionado:** ADR 002 (el servidor recalcula todo), `docs/api/precios.md` 4.5, 5 y 6; decisiones del dueño H-74 c y H-75 a (2026-11-27, `precios.md` 12). **Número:** el 006 queda reservado para el ADR de instalación (etapa 8).
 
 ## Contexto
 
@@ -19,8 +19,9 @@ Un aumento masivo cambia de una vez el precio de decenas o cientos de productos.
 2. **La confirmación manda los mismos parámetros y la huella**, nunca precios. El servidor, dentro de la transacción y con los productos bloqueados, **vuelve a calcular todo** con la misma función de `shared`, arma la huella de nuevo y la compara: si es distinta, responde `409 BULK_PREVIEW_OUTDATED` y no guarda nada; la pantalla pide una vista previa nueva.
 3. **La huella no es un secreto ni hace falta firmarla:** como el servidor recalcula todo, una huella inventada solo pasa si coincide con lo que el servidor calcula en ese momento, es decir, con lo mismo que habría mostrado la vista previa.
 4. **Doble envío:** después del primer aumento los valores de "antes" cambian, la huella ya no coincide y un segundo envío da `409`: el mismo aumento nunca se aplica dos veces. Además, como en el resto de la API, un `clientRequestId` permite que un reintento por WiFi cortado devuelva el mismo resultado (`200`, `isReplay`).
-5. **Lo que la persona puede cambiar después de ver la vista previa** (por ejemplo, destildar productos, si el dueño lo aprueba: H-74) **no entra en la huella**: va aparte en la confirmación y se valida contra la lista recalculada.
-6. **Topes técnicos:** hasta 2000 productos por aumento (tamaño de la respuesta y tiempo de la transacción) y el tope de porcentaje que decida el dueño (H-75).
+5. **La subcategoría elegida sí entra en la huella** (es parte del alcance, como el proveedor o la categoría; `null` si no se eligió): la vista previa de una subcategoría no sirve para confirmar la categoría entera (H-74 c, decisión del dueño del 2026-11-27).
+6. **Los productos destildados no entran en la huella** (H-74 c). La vista previa no recibe exclusiones: siempre muestra **todo el alcance**, y la huella describe ese todo. La persona destilda en la pantalla, sin pedir otra vista previa, y la confirmación manda aparte los ids **destildados** (`excludedProductIds`, nunca los que quiere cambiar). El servidor primero compara la huella del alcance completo y **después** exige que cada destildado esté entre los productos que cambian de la lista recalculada (si no, `422` y no guarda nada); recién ahí los saca. Así la pantalla solo puede **sacar** productos del alcance, nunca sumar uno, y lo que se guarda es exactamente lo que la persona vio tildado. Los destildados sí entran en la huella del pedido (`requestHash`, para los reintentos) y quedan en la auditoría.
+7. **Topes:** hasta 2000 productos por aumento, contados **antes** de destildar (tamaño de la respuesta y tiempo de la transacción; también es el máximo de destildados), y hasta **100 %** por aumento (H-75 a, decisión del dueño: si hace falta más, se hacen dos).
 
 ## Alternativas descartadas
 
@@ -30,6 +31,8 @@ Un aumento masivo cambia de una vez el precio de decenas o cientos de productos.
 | Que la confirmación mande la lista de precios nuevos y el servidor la compare | La pantalla mandaría precios (lo que el plan pide evitar) y el pedido sería grande; comparar la huella es lo mismo, más corto y sin confiar en nada de la pantalla. |
 | Confirmar sin comparar nada (recalcular y aplicar) | Se podría guardar algo distinto de lo que se vio (por ejemplo, un producto que se sumó al proveedor después), y un doble clic aplicaría el aumento dos veces. |
 | Comparar por `updatedAt` de cada producto | No detecta cambios de margen en la categoría o subcategoría ni del paso de redondeo, que también cambian el resultado. |
+| Meter los destildados en la huella (pidiendo otra vista previa con cada casilla) | Un pedido al servidor por cada casilla, y la huella cambiaría con algo que no cambia ningún precio. Validarlos aparte contra la lista recalculada da la misma garantía. |
+| Mandar los productos **a cambiar** en lugar de los destildados | La pantalla elegiría qué se cambia; con los destildados solo puede sacar productos, y el servidor sigue decidiendo el resto con el alcance y la huella. |
 
 ## Consecuencias
 

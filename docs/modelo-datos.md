@@ -270,7 +270,7 @@ Los cambios de IVA del producto se registran en `AuditLog` (no afectan precios).
 
 ### 2.10 `BulkPriceUpdate` (bulk_price_updates) — aumentos masivos
 
-Cabecera de cada aumento; el detalle por producto queda en `PriceChange`. **Etapa 6** (`docs/api/precios.md` 4 a 7 y 13; ADR 007). ⏳ = depende de una pregunta pendiente del dueño (H-72 a H-76, `requisitos.md` 7.10).
+Cabecera de cada aumento; el detalle por producto queda en `PriceChange`. **Etapa 6** (`docs/api/precios.md` 4 a 7 y 13; ADR 007). Decisiones del dueño H-72 a H-76 (2026-11-27, `requisitos.md` 7.10): ya están en esta tabla.
 
 | Campo | Tipo | Oblig. | Descripción |
 |---|---|:---:|---|
@@ -278,12 +278,12 @@ Cabecera de cada aumento; el detalle por producto queda en `PriceChange`. **Etap
 | scope | `BulkUpdateScope` | ✅ | `SUPPLIER` (por proveedor habitual) o `CATEGORY`. |
 | supplierId | Int → Supplier | | Obligatorio si `scope = SUPPLIER`. |
 | categoryId | Int → Category | | Obligatorio si `scope = CATEGORY`. |
-| subcategoryId | Int → Subcategory | | Opcional, solo con `scope = CATEGORY` (⏳ H-74 b). Que sea de esa categoría lo controla el backend. |
-| target | `BulkUpdateTarget` | ✅ | Elegido en cada aumento (PA-23): `COST` (sube costo neto y final en el mismo %, y el precio se recalcula con margen, IVA y redondeo; nunca baja, ⏳ H-72 a) o `SALE_PRICE` (sube el precio y se redondea hacia arriba). |
-| percent | Decimal(6,2) | ✅ | `CHECK (percent > 0)`: **solo aumentos** (PA-23). Tope `<= 100` (⏳ H-75 a). |
+| subcategoryId | Int → Subcategory | | Opcional, solo con `scope = CATEGORY`: el aumento se limita a una subcategoría (H-74 c). Que sea de esa categoría lo controla el backend. |
+| target | `BulkUpdateTarget` | ✅ | Elegido en cada aumento (PA-23): `COST` (sube costo neto y final en el mismo %, y el precio se recalcula con margen, IVA y redondeo; el precio cambia solo si el sugerido es más alto que el actual, si no queda igual y el costo sube igual, H-72 a) o `SALE_PRICE` (sube el precio y se redondea hacia arriba). |
+| percent | Decimal(6,2) | ✅ | `CHECK (percent > 0 AND percent <= 100)`: **solo aumentos** (PA-23), hasta 100 % por aumento (H-75 a). |
 | priceRoundingStep | Decimal(14,2) | ✅ | Paso de redondeo usado (copia de `Setting`), para explicar los precios después. `CHECK (>= 0)`. |
-| productsAffected | Int | ✅ | Cantidad de productos modificados. `CHECK (> 0)`. |
-| productsExcluded | Int | ✅ | Destildados en la vista previa (⏳ H-74 c). Default 0. `CHECK (>= 0)`. |
+| productsAffected | Int | ✅ | Cantidad de productos modificados (sin los destildados). `CHECK (> 0)`. |
+| productsExcluded | Int | ✅ | Cantidad de productos destildados en la vista previa, que no se tocaron (H-74 c). Default 0. `CHECK (>= 0)`. Cuáles fueron queda en la auditoría (`excludedProductIds`). |
 | previewHash | Char(64) | ✅ | Huella de la vista previa confirmada (ADR 007). `CHECK (preview_hash ~ '^[0-9a-f]{64}$')`. |
 | clientRequestId | Uuid | ✅ | Contra doble clic y reintentos, como `Sale` y `Purchase`. **Único.** |
 | requestHash | Char(64) | ✅ | SHA-256 del pedido validado; nunca sale en la API. |
@@ -750,6 +750,7 @@ erDiagram
         string target
         decimal percent
         int productsAffected
+        int productsExcluded
     }
     CashSession {
         int id PK
@@ -944,7 +945,7 @@ Cada operación se hace en **una sola transacción de PostgreSQL** (todo o nada,
 
 **Aumento masivo** (etapa 6; `docs/api/precios.md` 5 y 6, ADR 007)
 1. Calcular la vista previa (no se guarda) con su huella (`previewHash`).
-2. Al confirmar: bloquear los productos que entran (`FOR NO KEY UPDATE`, por `id`), recalcular y comparar la huella (distinta → `409`, nada se guarda); crear `BulkPriceUpdate`; actualizar costos y/o precio de todos en una sentencia y crear un `PriceChange` (`source = BULK_UPDATE`) por producto; `AuditLog` `BULK_PRICE_UPDATE`. Solo productos activos (⏳ H-73 a), nunca "Varios", hasta 2000.
+2. Al confirmar: bloquear los productos que entran (`FOR NO KEY UPDATE`, por `id`), recalcular y comparar la huella (distinta → `409`, nada se guarda); crear `BulkPriceUpdate`; actualizar costos y/o precio de los tildados en una sentencia y crear un `PriceChange` (`source = BULK_UPDATE`) por cada uno; `AuditLog` `BULK_PRICE_UPDATE`. Los destildados (H-74 c) no entran en la huella: se validan contra la lista recalculada y no se tocan (sin `PriceChange`). Solo productos activos (H-73 a), nunca "Varios", hasta 2000 (contados antes de destildar).
 
 **Importación de productos desde Excel** (PA-38; detalles en H-14)
 1. Leer la planilla y mostrar vista previa con errores.
