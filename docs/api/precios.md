@@ -427,6 +427,7 @@ CostChangeSchema = {
 
 - **Se calcula siempre "ahora":** con el costo que dejó **esta** compra y el margen, IVA y redondeo **actuales**. Así el reintento de la compra, el detalle (`GET /api/purchases/:id`) y la respuesta de 8.2 dan lo mismo en el mismo momento.
 - `canUpdatePrice = false` si la compra está **anulada** (`PURCHASE_VOIDED`) o si el costo del producto **ya no es** el que dejó esta compra (`COST_CHANGED_SINCE`: otra compra, un aumento masivo sobre costo o un cambio manual lo tocaron después; se controla el valor **y** que no haya habido un cambio de costo posterior en la historia, aunque el costo haya vuelto al mismo valor). En esos casos el precio se cambia en Precios (`productos-stock.md` 7.3).
+- **Contra qué costo se calculan `realMarginPercent` e `isBelowCost`:** siempre contra el costo que dejó **esta** compra (así es determinista, ver arriba), aunque después el costo del producto haya cambiado. Por eso, cuando `canUpdatePrice` es `false` por `COST_CHANGED_SINCE`, esos dos campos **no describen el costo de hoy** y la pantalla **no** debe mostrar el aviso rojo "A pérdida" ni el margen real de esa fila (solo el motivo de `cannotUpdateReason`); el estado actual del producto se ve en Precios.
 - **`costChanges` también en el detalle:** `PurchaseSchema` suma el campo `costChanges: CostChange[]` (`compras.md` 3.3 y 6.2). La respuesta de `POST /api/purchases` lo sigue trayendo arriba, como en la etapa 5.
 - **Cómo se reconocen las filas de una compra en `PriceChange`:** la compra crea **una** fila `PURCHASE` por producto con el cambio de costo (precio igual antes y después, etapa 5). Las decisiones de 8.2 crean filas `PURCHASE` **posteriores** del mismo producto y la misma compra, con el costo igual y el precio distinto. Para armar `costChanges`, la fila del costo es **la primera** (menor `id`) de ese producto en esa compra y `priceUpdate` es **la última posterior**. No hace falta una columna nueva.
 
@@ -564,7 +565,7 @@ Coca-Cola (id 12) con margen 50 % (subcategoría) y precio 1.450: la compra deja
 
 ### Ejemplo 5 — Compra que deja venta a pérdida
 
-G (id 57, precio 1.000, margen 40 % de categoría) entra en una compra con neto 1.000 e IVA 21 % → final 1.210: `isBelowCost` **true** con el precio de hoy (aviso en rojo).
+G (id 57, precio 1.000, margen 40 % de categoría) parte en este ejemplo con neto **900,00** y final **1.089,00** (no con los 1.000 / 1.210 de la tabla: ahí el costo ya sería el de la compra y no habría cambio de costo). Entra en una compra con neto 1.000 e IVA 21 % → final 1.210 (sube el costo): `isBelowCost` **true** con el precio de hoy (aviso en rojo).
 - `MANUAL` 1.150 → `422 PRICE_BELOW_COST` (`details.items[0]`: `salePrice` 1150.00, `costPrice` 1210.00, `realMarginPercent` −4,96); con `confirmBelowCost: true` → `200`.
 - `SUGGESTED` 1.700 (1.000 × 1,40 × 1,21 = 1.694 → 1.700) → `200` sin confirmación.
 

@@ -658,6 +658,20 @@ describe('confirmar', () => {
     expect(await prisma.bulkPriceUpdate.count()).toBe(1);
     expect(await prisma.priceChange.count()).toBe(4);
   });
+
+  it('dos confirmaciones a la vez con el MISMO id y cuerpo: una 201 y la otra 200 isReplay, sube una sola vez', async () => {
+    const body = await applyBody(ex1());
+    const [r1, r2] = await Promise.all([confirm(body), confirm(body)]);
+    expect([r1.status, r2.status].sort()).toEqual([200, 201]);
+    const created = r1.status === 201 ? r1 : r2;
+    const replay = r1.status === 200 ? r1 : r2;
+    expect(created.body.isReplay).toBe(false);
+    expect(replay.body.isReplay).toBe(true);
+    expect(replay.body.bulkPriceUpdate.id).toBe(created.body.bulkPriceUpdate.id);
+    expect(await prisma.bulkPriceUpdate.count()).toBe(1);
+    expect(await prisma.priceChange.count()).toBe(4);
+    expect(await price(w.p.A)).toBe('2000.00');
+  });
 });
 
 describe('aumentos anteriores', () => {

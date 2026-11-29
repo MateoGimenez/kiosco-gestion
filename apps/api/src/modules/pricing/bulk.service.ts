@@ -496,12 +496,15 @@ export async function createBulkPriceUpdate(
   if (existing) return replayOrConflict(ctx, existing, user.id, requestHash);
 
   try {
-    const createdId = await ctx.prisma.$transaction(async (tx) => {
+    const outcome = await ctx.prisma.$transaction(async (tx) => {
       // Paso 3: proveedor, categoría y subcategoría.
       await loadRefs(tx, ids);
       // Pasos 4 y 5: paso de redondeo, productos bloqueados (por id) y tope.
       const step = await getRoundingStep(tx);
       const rows = await readScope(tx, input, ids, true);
+      // Mismo pedido a la vez: si otro ya lo confirmó mientras esperábamos los bloqueos, es un reintento.
+      const already = await findByClientRequestId(tx, input.clientRequestId);
+      if (already) return { kind: 'replay' as const, existing: already };
       // Paso 6: recalcular TODO el alcance y comparar la huella (sin sacar destildados).
       const ev = evaluate(input, ids, rows, step);
       if (ev.previewHash !== input.previewHash) {
@@ -627,8 +630,12 @@ export async function createBulkPriceUpdate(
         channel: audit.channel,
         ipAddress: audit.ipAddress,
       });
-      return bulk.id;
+      return { kind: 'created' as const, createdId: bulk.id };
     }, TX_OPTIONS);
+    if (outcome.kind === 'replay') {
+      return replayOrConflict(ctx, outcome.existing, user.id, requestHash);
+    }
+    const createdId = outcome.createdId;
 
     const row = await ctx.prisma.bulkPriceUpdate.findUniqueOrThrow({
       where: { id: createdId },
