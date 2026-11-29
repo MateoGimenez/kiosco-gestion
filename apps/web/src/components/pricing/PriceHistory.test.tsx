@@ -74,7 +74,9 @@ describe('Historial de precios', () => {
     renderApp('/productos/51');
     expect(await screen.findByText('No se pudo cargar el historial')).toBeInTheDocument();
     fail = false;
-    await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Reintentar' }));
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Todavía no hay cambios de precio.')).toBeInTheDocument();
   });
 

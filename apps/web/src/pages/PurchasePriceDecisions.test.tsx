@@ -134,7 +134,9 @@ describe('Aviso después de guardar la compra', () => {
     expect(row).not.toHaveTextContent('A pérdida');
 
     // Las tres opciones; "Dejar igual" viene marcada: si no se elige nada, no cambia nada.
-    expect(within(row).getByRole('radio', { name: 'Usar el sugerido ($ 1.520)' })).not.toBeChecked();
+    expect(
+      within(row).getByRole('radio', { name: 'Usar el sugerido ($ 1.520)' }),
+    ).not.toBeChecked();
     expect(within(row).getByRole('radio', { name: 'Otro precio' })).not.toBeChecked();
     expect(within(row).getByRole('radio', { name: 'Dejar igual' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Guardar precios' })).toBeDisabled();
@@ -145,7 +147,9 @@ describe('Aviso después de guardar la compra', () => {
 
   it('marca en rojo el precio que ya queda a pérdida con el costo nuevo', async () => {
     mockApi(
-      handlers({ 'POST /api/purchases': () => savedResponse([COST_CHANGE_COLA, COST_CHANGE_LOSS]) }),
+      handlers({
+        'POST /api/purchases': () => savedResponse([COST_CHANGE_COLA, COST_CHANGE_LOSS]),
+      }),
     );
     renderApp('/compras/nueva');
     await saveAPurchase(userEvent.setup({ delay: null }));
@@ -186,7 +190,9 @@ describe('Aviso después de guardar la compra', () => {
       items: [{ productId: 12, mode: 'SUGGESTED', salePrice: '1520.00' }],
     });
     expect(await screen.findByText(/Listo: se cambió 1 precio/)).toBeInTheDocument();
-    expect(rowOf('Gaseosa cola 500 ml')).toHaveTextContent('Precio cambiado a $ 1.520 por María Gómez');
+    expect(rowOf('Gaseosa cola 500 ml')).toHaveTextContent(
+      'Precio cambiado a $ 1.520 por María Gómez',
+    );
   });
 
   it('"Otro precio" muestra el margen real en vivo y manda el precio escrito', async () => {
@@ -243,7 +249,11 @@ describe('Aviso después de guardar la compra', () => {
             };
           }
           return {
-            body: { purchaseId: 21, results: [], costChanges: [COST_CHANGE_COLA, COST_CHANGE_LOSS] },
+            body: {
+              purchaseId: 21,
+              results: [],
+              costChanges: [COST_CHANGE_COLA, COST_CHANGE_LOSS],
+            },
           };
         },
       }),
@@ -319,7 +329,9 @@ describe('Aviso después de guardar la compra', () => {
     await saveAPurchase(user);
     await user.click(screen.getByRole('button', { name: 'Cerrar sin cambiar precios' }));
     expect(
-      screen.getByText(/Los precios quedaron como estaban\. Podés decidir los precios después desde el detalle de la compra/),
+      screen.getByText(
+        /Los precios quedaron como estaban\. Podés decidir los precios después desde el detalle de la compra/,
+      ),
     ).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
   });
@@ -346,7 +358,9 @@ describe('Decidir después, desde el detalle de la compra', () => {
     const user = userEvent.setup({ delay: null });
     expect(await screen.findByRole('heading', { name: 'Cambios de costo' })).toBeInTheDocument();
     // En el detalle no hay "cerrar": no es un aviso.
-    expect(screen.queryByRole('button', { name: 'Cerrar sin cambiar precios' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Cerrar sin cambiar precios' }),
+    ).not.toBeInTheDocument();
     expect(rowOf('Gomitas')).toHaveClass('is-loss');
 
     await user.click(
@@ -373,7 +387,11 @@ describe('Decidir después, desde el detalle de la compra', () => {
         body: {
           ...PURCHASE,
           costChanges: [
-            { ...COST_CHANGE_COLA, canUpdatePrice: false, cannotUpdateReason: 'COST_CHANGED_SINCE' },
+            {
+              ...COST_CHANGE_COLA,
+              canUpdatePrice: false,
+              cannotUpdateReason: 'COST_CHANGED_SINCE',
+            },
           ],
         },
       }),
