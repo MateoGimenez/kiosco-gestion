@@ -12,9 +12,9 @@ import {
   type Purchase,
 } from '@kiosco/shared';
 import { parseResponse } from '../../errors';
-import type { Prisma } from '../../generated/client';
+import { Prisma } from '../../generated/client';
 import { dateToDateOnly } from '../../lib/dates';
-import { dec, money, pct, qty } from '../../lib/db';
+import { dec, money, pct, qty, type Tx } from '../../lib/db';
 
 export const PURCHASE_INCLUDE = {
   supplier: { select: { id: true, name: true } },
@@ -65,7 +65,39 @@ export const PURCHASE_INCLUDE = {
   },
 } satisfies Prisma.PurchaseInclude;
 
-export type PurchaseRow = Prisma.PurchaseGetPayload<{ include: typeof PURCHASE_INCLUDE }>;
+type PurchaseBase = Prisma.PurchaseGetPayload<{ include: typeof PURCHASE_INCLUDE }>;
+
+/**
+ * La compra con un dato extra: los productos cuyo costo (neto o final) volvió a cambiar DESPUÉS de la
+ * fila de costo de esta compra. Sin esto, un costo que vuelve al mismo valor (A → aumento → B) se
+ * confundiría con "sigue siendo el de esta compra".
+ */
+export type PurchaseRow = PurchaseBase & { laterCostChangeProductIds: Set<number> };
+
+/** Suma a la compra leída los productos con un cambio de costo posterior (mismo `db`/transacción). */
+export async function withLaterCostChanges(
+  db: Tx,
+  row: PurchaseBase | null,
+): Promise<PurchaseRow | null> {
+  if (!row) return null;
+  // La primera fila de cada producto es la de costo de esta compra (ya vienen por id).
+  const costRowByProduct = new Map<number, number>();
+  for (const c of row.priceChanges)
+    if (!costRowByProduct.has(c.productId)) costRowByProduct.set(c.productId, c.id);
+  const later = new Set<number>();
+  if (costRowByProduct.size > 0) {
+    const pairs = [...costRowByProduct].map(([pid, cid]) => Prisma.sql`(${pid}::int, ${cid}::int)`);
+    const found = await db.$queryRaw<{ product_id: number }[]>`
+      SELECT DISTINCT pc.product_id
+      FROM price_changes pc
+      JOIN (VALUES ${Prisma.join(pairs)}) AS v(product_id, cost_row_id)
+        ON v.product_id = pc.product_id AND pc.id > v.cost_row_id
+      WHERE pc.old_net_cost_price <> pc.new_net_cost_price
+         OR pc.old_cost_price <> pc.new_cost_price`;
+    for (const f of found) later.add(f.product_id);
+  }
+  return { ...row, laterCostChangeProductIds: later };
+}
 
 export const attachmentUrl = (purchaseId: number, attachmentId: number) =>
   `/api/purchases/${purchaseId}/attachments/${attachmentId}`;
@@ -196,8 +228,11 @@ export function costChangesOf(row: PurchaseRow, roundingStep: string): CostChang
     const current = dec(product.salePrice);
     const real = newNet.isZero() ? null : realMargin(current, newNet, dec(product.vatRatePercent));
     const voided = row.status === 'VOIDED';
+    // El costo sigue siendo el de la compra: mismo valor Y sin ningún cambio de costo posterior.
     const costStillTheirs =
-      dec(product.netCostPrice).eq(newNet) && dec(product.costPrice).eq(dec(last.unitCost));
+      dec(product.netCostPrice).eq(newNet) &&
+      dec(product.costPrice).eq(dec(last.unitCost)) &&
+      !row.laterCostChangeProductIds.has(productId);
     const reason = voided ? 'PURCHASE_VOIDED' : !costStillTheirs ? 'COST_CHANGED_SINCE' : null;
     changes.push(
       parseResponse(CostChangeSchema, {

@@ -231,7 +231,7 @@ Con costo 0 el producto **sí** entra (se sube el precio): el control de venta a
 | Activos | **Solo productos activos.** Los desactivados no aparecen ni en `items` ni en `skipped`; la pantalla lo aclara con una línea fija. Si se reactiva uno, su precio se revisa en Precios. | H-73 a |
 | "Varios" | **Nunca** (no tiene costo ni precio guardado, H-09, `productos-stock.md` 7.3). | H-09 |
 | Destildados | Los `excludedProductIds` de la confirmación **no se tocan** (ni costo ni precio, sin `PriceChange`). Cada uno tiene que estar en `items` de la vista previa recalculada: un id de `skipped`, de un producto desactivado, de "Varios", de otro proveedor o categoría, o que no existe → `422 BULK_UPDATE_EXCLUDED_NOT_IN_SCOPE` con los ids que fallan. | H-74 c |
-| Tope | Si `items` tiene más de **2000** productos → `422 BULK_UPDATE_TOO_MANY_PRODUCTS` (`details: { count, max }`), en la vista previa y en la confirmación. Se cuenta **antes** de sacar los destildados (destildar no sirve para pasar el tope: con más de 2000 ni siquiera hay vista previa). Es un **tope técnico** (tamaño de la respuesta y tiempo de la transacción), no una regla del negocio; se divide por subcategoría o por proveedor. | Plan, seguridad etapa 6 |
+| Tope | Si `items` tiene más de **2000** productos → `422 BULK_UPDATE_TOO_MANY_PRODUCTS` (`details: { max }`: se leen a lo sumo max+1 filas, así que no se informa el total), en la vista previa y en la confirmación. Se cuenta **antes** de sacar los destildados (destildar no sirve para pasar el tope: con más de 2000 ni siquiera hay vista previa). Es un **tope técnico** (tamaño de la respuesta y tiempo de la transacción), no una regla del negocio; se divide por subcategoría o por proveedor. | Plan, seguridad etapa 6 |
 
 ### 4.4 Venta a pérdida (regla ya aprobada, cierre de la etapa 2)
 
@@ -275,7 +275,7 @@ La confirmación **no acepta precios de la pantalla** (plan, seguridad): manda *
   1. Valida formato (`400`): `percent` 0, negativo, con 3 decimales o mayor que 100 (H-75 a); `supplierId` con `scope=CATEGORY`; `categoryId` o `subcategoryId` con `scope=SUPPLIER`; `excludedProductIds` (no se acepta acá), etc.
   2. Que exista el proveedor (`422 SUPPLIER_NOT_FOUND`) o la categoría (`422 CATEGORY_NOT_FOUND`); si vino `subcategoryId`, que exista (`422 SUBCATEGORY_NOT_FOUND`, el mismo código de `productos-stock.md`) y que sea de esa categoría (`422 SUBCATEGORY_NOT_IN_CATEGORY`).
   3. Lee los productos que entran (4.3) con sus márgenes (producto, subcategoría, categoría) y el paso de redondeo de `Setting`.
-  4. Más de 2000 → `422 BULK_UPDATE_TOO_MANY_PRODUCTS`.
+  4. Más de 2000 (la lectura y el bloqueo se cortan en 2001 filas: `LIMIT max+1`) → `422 BULK_UPDATE_TOO_MANY_PRODUCTS`.
   5. `calculateBulkPriceItem` para cada uno; arma `items` y `skipped`, los contadores y la huella (4.5).
 - **Response 200:** `BulkPricePreviewSchema`. **Con 0 productos** que cambian también es `200` (`items: []`): la pantalla muestra "No hay productos para aumentar" y no deja confirmar.
 - **No guarda nada ni audita** (test del plan: "la vista previa no cambia nada").
@@ -344,7 +344,7 @@ Como en ventas, compras y pagos: la pantalla genera un UUID **por vista previa**
 | `409` | `BULK_UPDATE_REQUEST_ID_REUSED` | 6.2. | `{ bulkPriceUpdateId, createdAt }` |
 | `409` | `BULK_PREVIEW_OUTDATED` | Paso 6: algo cambió desde la vista previa. | — |
 | `422` | `SUPPLIER_NOT_FOUND` / `CATEGORY_NOT_FOUND` / `SUBCATEGORY_NOT_FOUND` / `SUBCATEGORY_NOT_IN_CATEGORY` | Paso 3. | — |
-| `422` | `BULK_UPDATE_TOO_MANY_PRODUCTS` | Paso 5. | `{ count, max }` |
+| `422` | `BULK_UPDATE_TOO_MANY_PRODUCTS` | Paso 5. | `{ max }` |
 | `422` | `BULK_UPDATE_EXCLUDED_NOT_IN_SCOPE` | Paso 7 (H-74 c). | `{ productIds }` |
 | `422` | `BULK_UPDATE_NO_PRODUCTS` | Paso 8. | — |
 | `422` | `PRICE_BELOW_COST` | Paso 9. | `{ items }` |
@@ -426,7 +426,7 @@ CostChangeSchema = {
 ```
 
 - **Se calcula siempre "ahora":** con el costo que dejó **esta** compra y el margen, IVA y redondeo **actuales**. Así el reintento de la compra, el detalle (`GET /api/purchases/:id`) y la respuesta de 8.2 dan lo mismo en el mismo momento.
-- `canUpdatePrice = false` si la compra está **anulada** (`PURCHASE_VOIDED`) o si el costo del producto **ya no es** el que dejó esta compra (`COST_CHANGED_SINCE`: otra compra, un aumento masivo sobre costo o un cambio manual lo tocaron después). En esos casos el precio se cambia en Precios (`productos-stock.md` 7.3).
+- `canUpdatePrice = false` si la compra está **anulada** (`PURCHASE_VOIDED`) o si el costo del producto **ya no es** el que dejó esta compra (`COST_CHANGED_SINCE`: otra compra, un aumento masivo sobre costo o un cambio manual lo tocaron después; se controla el valor **y** que no haya habido un cambio de costo posterior en la historia, aunque el costo haya vuelto al mismo valor). En esos casos el precio se cambia en Precios (`productos-stock.md` 7.3).
 - **`costChanges` también en el detalle:** `PurchaseSchema` suma el campo `costChanges: CostChange[]` (`compras.md` 3.3 y 6.2). La respuesta de `POST /api/purchases` lo sigue trayendo arriba, como en la etapa 5.
 - **Cómo se reconocen las filas de una compra en `PriceChange`:** la compra crea **una** fila `PURCHASE` por producto con el cambio de costo (precio igual antes y después, etapa 5). Las decisiones de 8.2 crean filas `PURCHASE` **posteriores** del mismo producto y la misma compra, con el costo igual y el precio distinto. Para armar `costChanges`, la fila del costo es **la primera** (menor `id`) de ese producto en esa compra y `priceUpdate` es **la última posterior**. No hace falta una columna nueva.
 
@@ -442,7 +442,7 @@ CostChangeSchema = {
 | 2 | Bloquear la compra (`SELECT ... FOR SHARE`: espera a una anulación en curso, que la bloquea `FOR UPDATE`). No existe → `404`. Anulada → no se guarda nada. | `404`; `409 PURCHASE_ALREADY_VOIDED` |
 | 3 | Cada `productId` tiene que estar en los `costChanges` de esa compra. | `422 PRODUCT_NOT_IN_COST_CHANGES`, `details: { productIds }` |
 | 4 | Bloquear los productos (`FOR UPDATE`, `ORDER BY id`, como `/pricing`). | — |
-| 5 | El costo neto y final del producto tienen que seguir siendo los que dejó esta compra. | `409 COST_CHANGED_SINCE_PURCHASE`, `details: { items: [{ productId, netCostPrice, costPrice }] }` |
+| 5 | El costo neto y final del producto tienen que seguir siendo los que dejó esta compra, y no puede haber un cambio de costo posterior en la historia (`PriceChange` con id mayor que el de costo de esta compra que haya cambiado el neto o el final), aunque el valor haya vuelto. | `409 COST_CHANGED_SINCE_PURCHASE`, `details: { items: [{ productId, netCostPrice, costPrice }] }` |
 | 6 | `mode = SUGGESTED`: el servidor calcula el sugerido **ahora** (8.1) y lo **compara** con `salePrice`; si es distinto (alguien cambió un margen, el IVA o el redondeo mientras estaba el aviso) → no se guarda nada y la pantalla muestra el sugerido nuevo para confirmar otra vez (como H-33 a). Si el sugerido es `null` (costo 0) → `422`. `mode = MANUAL`: se usa `salePrice` tal cual (PRE-04). | `409 SUGGESTED_PRICE_CHANGED`, `details: { items: [{ productId, suggestedPrice }] }`; `422 NO_SUGGESTED_PRICE` |
 | 7 | Venta a pérdida (4.4) en algún precio elegido, sin `confirmBelowCost: true`. | `422 PRICE_BELOW_COST`, `details.items` |
 | 8 | Por cada producto **cuyo precio cambia**: `UPDATE products SET sale_price` y **un** `PriceChange` `source = PURCHASE`, `purchaseId`, costo igual antes y después, precio anterior y nuevo, margen propio igual. Si el precio elegido es igual al actual, no se guarda nada para ese producto (`changed: false`). | — |

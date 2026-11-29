@@ -276,12 +276,12 @@ describe('vista previa', () => {
     expect(b.items.map((i: { productId: number }) => i.productId)).toEqual([w.p.G]);
   });
 
-  it('más de 2000 productos → 422 con count y max (tope bajado en el test)', async () => {
+  it('más de 2000 productos → 422 con max (tope bajado en el test)', async () => {
     bulkPriceLimits.maxProducts = 3;
     const res = await preview(ex1());
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('BULK_UPDATE_TOO_MANY_PRODUCTS');
-    expect(res.body.error.details).toEqual({ count: 5, max: 3 });
+    expect(res.body.error.details).toEqual({ max: 3 });
   });
 
   it('un valor nuevo que no entra en 9 enteros → 422 con los productos', async () => {
@@ -646,7 +646,7 @@ describe('confirmar', () => {
     const res = await confirm(body);
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('BULK_UPDATE_TOO_MANY_PRODUCTS');
-    expect(res.body.error.details).toEqual({ count: 5, max: 3 });
+    expect(res.body.error.details).toEqual({ max: 3 });
   });
 
   it('dos confirmaciones a la vez con distinto id: una gana y la otra recibe 409', async () => {

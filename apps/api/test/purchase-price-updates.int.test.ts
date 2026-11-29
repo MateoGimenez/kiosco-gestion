@@ -378,6 +378,33 @@ describe('POST /api/purchases/:id/price-updates', () => {
     expect(res.body.error.code).toBe('COST_CHANGED_SINCE_PURCHASE');
   });
 
+  it('A → aumento → B que vuelve al mismo costo: A sigue cerrada (se mira la historia, no solo el valor)', async () => {
+    const a = await buy([line(coke, '833.33')]);
+    const patch = await w.client.patch(
+      `/api/products/${coke}/pricing`,
+      { netCostPrice: '850' },
+      w.manager,
+    );
+    expect(patch.status).toBe(200);
+    const b = await buy([line(coke, '833.33')]);
+    // El costo vigente vuelve a ser el de A (mismo valor), pero hubo un cambio de costo en el medio.
+    expect((await product(coke)).netCostPrice.toFixed(2)).toBe('833.33');
+    const detailA = await w.client.get(`/api/purchases/${a.purchase.id}`, w.manager);
+    expect(detailA.body.costChanges[0]).toMatchObject({
+      canUpdatePrice: false,
+      cannotUpdateReason: 'COST_CHANGED_SINCE',
+    });
+    const res = await decide(a.purchase.id, [
+      { productId: coke, mode: 'MANUAL', salePrice: '1500' },
+    ]);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('COST_CHANGED_SINCE_PURCHASE');
+    expect(await salePrice(coke)).not.toBe('1500.00');
+    // La última compra (B) sí es la dueña del costo vigente.
+    const detailB = await w.client.get(`/api/purchases/${b.purchase.id}`, w.manager);
+    expect(detailB.body.costChanges[0]).toMatchObject({ canUpdatePrice: true });
+  });
+
   it('compra inexistente → 404; cuerpo inválido → 400; ids repetidos → 400', async () => {
     const item = { productId: coke, mode: 'MANUAL', salePrice: '1500' };
     expect((await decide(9999, [item])).status).toBe(404);

@@ -175,7 +175,17 @@ async function readScope(
     LEFT JOIN suppliers sup ON sup.id = p.default_supplier_id
     WHERE p.is_active AND NOT p.is_miscellaneous AND ${where}
     ORDER BY p.id
+    LIMIT ${bulkPriceLimits.maxProducts + 1}
     ${lock ? Prisma.sql`FOR NO KEY UPDATE OF p` : Prisma.empty}`;
+  // Tope: se leyó (y bloqueó) a lo sumo max+1 filas, así un alcance enorme no se carga entero.
+  if (rows.length > bulkPriceLimits.maxProducts) {
+    throw new AppError(
+      422,
+      ERROR_CODES.BULK_UPDATE_TOO_MANY_PRODUCTS,
+      `Son más de ${bulkPriceLimits.maxProducts} productos: elegí una categoría, subcategoría o proveedor más chico.`,
+      { max: bulkPriceLimits.maxProducts },
+    );
+  }
   return rows.map((r) => {
     const m = effectiveMargin(r.margin_percent, r.sub_margin, r.cat_margin);
     return {
@@ -206,14 +216,6 @@ interface Evaluated {
 
 /** Cuenta, calcula producto por producto (shared) y arma la huella del alcance COMPLETO. */
 function evaluate(sel: Selection, ids: ScopeIds, rows: ScopeRow[], step: string): Evaluated {
-  if (rows.length > bulkPriceLimits.maxProducts) {
-    throw new AppError(
-      422,
-      ERROR_CODES.BULK_UPDATE_TOO_MANY_PRODUCTS,
-      `Son más de ${bulkPriceLimits.maxProducts} productos: elegí una categoría, subcategoría o proveedor más chico.`,
-      { count: rows.length, max: bulkPriceLimits.maxProducts },
-    );
-  }
   const items: Evaluated['items'] = [];
   const skipped: Evaluated['skipped'] = [];
   for (const row of rows) {

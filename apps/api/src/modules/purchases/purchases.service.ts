@@ -31,7 +31,13 @@ import { fieldsError } from '../../lib/owner-fields';
 import { denyRemote } from '../../middleware/route';
 import { getRoundingStep } from '../settings/settings.service';
 import { lockSupplier, assertPaymentWithinBalance, supplierBalance } from '../suppliers/account';
-import { costChangesOf, PURCHASE_INCLUDE, toPurchase, type PurchaseRow } from './purchases.mapper';
+import {
+  costChangesOf,
+  PURCHASE_INCLUDE,
+  toPurchase,
+  withLaterCostChanges,
+  type PurchaseRow,
+} from './purchases.mapper';
 
 /** Una compra con muchas líneas hace varias consultas: más margen que los 5 s por defecto de Prisma. */
 const TX_OPTIONS = { timeout: 20_000, maxWait: 5_000 } as const;
@@ -86,8 +92,11 @@ export function hashPurchaseRequest(input: CreatePurchaseRequest): string {
 
 // --- Lecturas -----------------------------------------------------------------------------------------
 
-export const findPurchase = (db: Tx, id: number) =>
-  db.purchase.findUnique({ where: { id }, include: PURCHASE_INCLUDE });
+export const findPurchase = async (db: Tx, id: number) =>
+  withLaterCostChanges(
+    db,
+    await db.purchase.findUnique({ where: { id }, include: PURCHASE_INCLUDE }),
+  );
 
 async function findPurchaseOrThrow(db: Tx, id: number): Promise<PurchaseRow> {
   const row = await findPurchase(db, id);
@@ -264,8 +273,11 @@ async function lockProducts(tx: Tx, ids: number[]): Promise<Map<number, LockedPr
   );
 }
 
-const findByClientRequestId = (db: Tx, clientRequestId: string) =>
-  db.purchase.findUnique({ where: { clientRequestId }, include: PURCHASE_INCLUDE });
+const findByClientRequestId = async (db: Tx, clientRequestId: string) =>
+  withLaterCostChanges(
+    db,
+    await db.purchase.findUnique({ where: { clientRequestId }, include: PURCHASE_INCLUDE }),
+  );
 
 export async function createPurchase(
   ctx: AppContext,

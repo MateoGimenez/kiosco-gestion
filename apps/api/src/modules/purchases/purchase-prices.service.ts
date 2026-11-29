@@ -18,7 +18,7 @@ import { Prisma } from '../../generated/client';
 import { dec, isNumericOverflow, money, type Tx } from '../../lib/db';
 import { belowCostError } from '../pricing/below-cost';
 import { getRoundingStep } from '../settings/settings.service';
-import { costChangesOf, PURCHASE_INCLUDE } from './purchases.mapper';
+import { costChangesOf, PURCHASE_INCLUDE, withLaterCostChanges } from './purchases.mapper';
 
 const TX_OPTIONS = { timeout: 10_000, maxWait: 5_000 } as const;
 
@@ -65,8 +65,11 @@ async function lockProducts(tx: Tx, ids: number[]): Promise<Map<number, LockedPr
   );
 }
 
-const loadPurchase = (db: Tx, id: number) =>
-  db.purchase.findUnique({ where: { id }, include: PURCHASE_INCLUDE });
+const loadPurchase = async (db: Tx, id: number) =>
+  withLaterCostChanges(
+    db,
+    await db.purchase.findUnique({ where: { id }, include: PURCHASE_INCLUDE }),
+  );
 
 export async function updatePurchasePrices(
   ctx: AppContext,
