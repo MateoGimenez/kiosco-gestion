@@ -32,7 +32,7 @@ Ejemplo con el **Alfajor triple** (margen propio de 30 %, IVA 21 %). Hoy cuesta 
 
 1. Entrá a **Precios** y tocá **Aumento masivo**.
 2. En **¿Qué productos?**, elegí una opción:
-   - **Proveedor**: se eligen los productos que tienen a ese proveedor como habitual. También aparecen los proveedores desactivados, marcados como tales. <!-- PENDIENTE: texto de la marca de proveedor desactivado en la lista -->
+   - **Proveedor**: se eligen los productos que tienen a ese proveedor como habitual. También aparecen los proveedores desactivados, que se ven como **"Nombre (desactivado)"**. Siguen apareciendo porque sus productos activos pueden entrar en un aumento.
    - **Categoría**: se eligen los productos de esa categoría. Después podés elegir una **Subcategoría**. Si dejás **Todas**, entran todas las subcategorías de la categoría.
 3. En **¿Qué sube?**, elegí **El costo** o **El precio** (ver la tabla de arriba).
 4. En **Porcentaje**, escribí el aumento con números. Por ejemplo, `8` para 8 %, o `7,5` para 7,5 %. Tiene que ser mayor que 0 y no más de 100 (ver "Tope de 100 %").
@@ -40,7 +40,7 @@ Ejemplo con el **Alfajor triple** (margen propio de 30 %, IVA 21 %). Hoy cuesta 
 6. Revisá la vista previa (ver la sección siguiente).
 7. Si hay productos que no querés cambiar, **destildalos**.
 8. Mirá el resumen de arriba de la tabla.
-9. Tocá **Aplicar aumento a N productos**, donde N es la cantidad de productos tildados. Confirmá en el diálogo. <!-- PENDIENTE: texto del botón que confirma el aumento en el diálogo -->
+9. Tocá **Aplicar aumento a N productos**, donde N es la cantidad de productos tildados. Confirmá en el diálogo tocando **Aplicar aumento**. El diálogo muestra cuántos productos sin tildar no cambian, y avisa: "Un aumento no se deshace. Si te equivocás, se corrige con otro aumento o precio por precio." Para no aplicarlo, tocá **Cancelar**.
 10. Aparece "Listo: se actualizaron N precios", con un link para ver el aumento.
 
 > [!NOTE]
@@ -66,8 +66,8 @@ Hay dos marcas que conviene mirar:
 Debajo de la tabla, plegado, está **No cambian (N)**. Son los productos que no entran en el aumento, con el motivo. No tienen casilla:
 
 - **Sin costo cargado**: el producto tiene costo $ 0 y no hay de dónde calcular el precio (en un aumento sobre costo).
-- Precio en $ 0 (en un aumento sobre precio). <!-- PENDIENTE: texto exacto del motivo ZERO_PRICE -->
-- El redondeo deja todo igual. <!-- PENDIENTE: texto exacto del motivo NO_CHANGE -->
+- **Tiene el precio en $ 0** (en un aumento sobre precio).
+- **El redondeo lo deja igual**.
 
 Hay además una línea fija: **"Los productos desactivados no se tocan."**
 
@@ -105,7 +105,7 @@ Un producto queda **a pérdida** cuando el precio nuevo es menor que su costo co
 
 Ejemplo: las **Gomitas** cuestan $ 1.000 sin IVA ($ 1.210 con IVA) y se venden a $ 1.000. Con un aumento del 10 % sobre precio, el precio nuevo es $ 1.100. Sigue por debajo de $ 1.210, así que queda **a pérdida**.
 
-Si entre los productos **tildados** hay alguno a pérdida, al tocar **Aplicar aumento** aparece un diálogo que los nombra. Para aplicar el aumento, hay que confirmar ahí. <!-- PENDIENTE: texto del botón que confirma en el diálogo de productos a pérdida --> Si no confirmás, no se cambia nada.
+Si entre los productos **tildados** hay alguno a pérdida, al tocar **Aplicar aumento** aparece un diálogo que los lista y avisa que quedarían a pérdida. Para aplicar el aumento igual, hay que tocar **Aplicar igual, a pérdida**. Si preferís revisarlo, tocá **Volver a la vista previa**. Si no confirmás, no se cambia nada.
 
 Si destildás el producto que queda a pérdida, el resto del aumento se puede aplicar sin confirmar.
 

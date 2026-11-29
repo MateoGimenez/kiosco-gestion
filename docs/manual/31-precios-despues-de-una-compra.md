@@ -44,13 +44,13 @@ Si un producto tiene costo $ 0, no tiene precio sugerido. Para ese producto solo
 
 ## Venta a pérdida
 
-Si el precio que elegís queda **por debajo del costo con IVA** del producto, el sistema pide confirmar antes de guardar. <!-- PENDIENTE: texto del botón y del diálogo de confirmación de venta a pérdida en compras --> Si no confirmás, no se guarda nada.
+Si el precio que elegís queda **por debajo del costo con IVA** del producto, aparece el diálogo **"Hay precios que quedan a pérdida"** antes de guardar. Para guardar igual, tocá **Guardar igual, a pérdida**. Si preferís cambiarlos, tocá **Revisar precios**. Si no confirmás, no se guarda nada.
 
 **Dejar igual** no pide confirmación, porque no se guarda nada. Pero si el precio de hoy queda a pérdida con el costo nuevo, la fila sigue marcada en rojo, para que lo veas.
 
 ## Si cerrás el aviso sin decidir
 
-Si cerrás el aviso sin elegir nada, **ningún precio cambia**: todo queda como estaba. <!-- PENDIENTE: texto del botón para cerrar el aviso sin guardar --> Al cerrarlo, aparece una línea que dice: **"Podés decidir los precios después desde el detalle de la compra."**
+Si cerrás el aviso sin elegir nada, **ningún precio cambia**: todo queda como estaba. Para cerrarlo, tocá **Cerrar sin cambiar precios**. Al cerrarlo, aparece una línea que dice: **"Podés decidir los precios después desde el detalle de la compra."**
 
 ## Decidir después, desde el detalle de la compra
 
