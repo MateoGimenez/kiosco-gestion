@@ -435,8 +435,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | arquitecto | Contratos de cada reporte (filtros, columnas, totales, quién lo ve) y formato de exportación. |
-| 2 | base-datos | Revisar las consultas y agregar índices si hace falta. |
+| 1 | arquitecto | Contratos de cada reporte (filtros, columnas, totales, quién lo ve) y formato de exportación. **Hecho:** `docs/api/reportes.md` y ADR 008 (consultas en vivo, `write-excel-file`, dinero en celdas, inyección de fórmulas, límites); preguntas **H-77 a H-81** (`reportes.md` 11, `requisitos.md` 7.11), pendientes del dueño. |
+| 2 | base-datos | Revisar las consultas y agregar índices si hace falta. Script de volumen (un año) y `EXPLAIN` de cada reporte de 366 días; sin tablas nuevas (`reportes.md` 12). |
 | 3 | backend | Consultas: ventas por día de trabajo, turno y medio de pago (recargo aparte); más vendidos y sin movimiento; ganancia sobre el neto por período y categoría (sin recargo; "Varios" aparte, H-09); stock valorizado a costo neto (H-17; negativos aparte); diferencias de caja; deuda con proveedores; para reponer; ventas de "Varios". Exportación `.xlsx` (por ejemplo, con `exceljs`) con formato es-AR. |
 | 4 | frontend (`/impeccable`) | Pantalla de reportes con filtro de fechas, tablas legibles en celular y botón "Exportar a Excel". |
 | 5 | qa | Tests (abajo). |
@@ -444,13 +444,13 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | 7 | documentacion | Manual: cada reporte, qué muestra y cómo se calcula. |
 
 **Tests de QA:**
-- Integración, con datos armados a propósito: ventas a las 02:30 cuentan para el día anterior; anuladas excluidas; ganancia del ejemplo de `requisitos.md` ($1.210 con IVA 21% y costo neto $700 → $300); recargo fuera de la ganancia; stock valorizado sin negativos; encargado pidiendo ganancia o stock valorizado → 403; el Excel se abre y tiene los mismos totales que la pantalla.
+- Integración, con datos armados a propósito: ventas a las 02:30 cuentan para el día anterior; anuladas excluidas; ganancia del ejemplo de `requisitos.md` ($1.210 con IVA 21% y costo neto $700 → $300); recargo fuera de la ganancia; stock valorizado sin negativos; encargado pidiendo ganancia o stock valorizado → 403; el Excel se abre y tiene los mismos totales que la pantalla. Datos armados y resultados esperados con números concretos: `docs/api/reportes.md` 9 y 14.
 - e2e: filtrar un reporte y descargar el Excel.
 
 **Seguridad revisa en especial:** que cada reporte respete el rol (ganancia y stock valorizado solo el dueño), inyección de fórmulas en Excel (textos que empiezan con `=`, `+`, `-` o `@` escritos por usuarios, como descripciones o notas) y consultas pesadas con rangos de fechas enormes.
 
 **Deuda de la revisión de seguridad de la etapa 3 (a resolver en esta etapa):**
-- **B4: reporte de "Varios" por vendedor.** Evaluar con el dueño si hace falta un reporte de las ventas de "Varios" por vendedor (la lista de ventas ya muestra "con Varios", pero no hay un total por persona). Es una decisión de negocio: no se implementa hasta que el dueño la tome.
+- **B4: reporte de "Varios" por vendedor.** Evaluar con el dueño si hace falta un reporte de las ventas de "Varios" por vendedor (la lista de ventas ya muestra "con Varios", pero no hay un total por persona). Es una decisión de negocio: no se implementa hasta que el dueño la tome. **Pregunta H-77** (`reportes.md` 11; recomendación b: resumen por vendedor dentro del reporte de "Varios").
 
 **Cómo probarlo (dueño):**
 1. Con el seed y las ventas de las etapas anteriores, abrir cada reporte y filtrar por una semana.
