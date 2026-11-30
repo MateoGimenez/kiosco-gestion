@@ -225,4 +225,6 @@ En H-67 a H-71 se aceptaron todas las recomendaciones del arquitecto (`requisito
 | H-75 Tope del porcentaje | Hasta **100 %** por aumento. Si hace falta más, se hacen dos aumentos. |
 | H-76 Precio después de una compra | La **compra siempre se guarda**. Al guardarla aparece el aviso con el **precio sugerido** de cada producto con costo nuevo. Si se cierra sin decidir, el precio queda como estaba y se puede **decidir después desde el detalle de la compra**, mientras el costo siga siendo el de esa compra. Si el precio de hoy queda **a pérdida**, se marca **en rojo**. |
 
+| Volver a decidir el precio desde la compra | Un precio ya decidido desde el detalle de una compra se puede **volver a cambiar** mientras el costo siga siendo el de esa compra (mismo permiso que cambiarlo en Precios). Aceptado por el dueño al aprobar la etapa (2026-11-30). |
+
 En H-72 a H-76 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.10, `docs/api/precios.md` 12).

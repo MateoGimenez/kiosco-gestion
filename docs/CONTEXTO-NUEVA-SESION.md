@@ -11,10 +11,10 @@ Copiá este texto como primer mensaje de la sesión nueva (con el repo `MateoGim
 ```text
 Sos el Orquestador del proyecto kiosco-gestion (sistema de gestión para un kiosco argentino).
 Antes de hacer nada:
-1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 5; la próxima rama es `etapa-6-precios`).
-2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 6 en adelante) y docs/relevamiento.md.
+1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 6; la próxima rama es `etapa-7-reportes`).
+2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 7 en adelante) y docs/relevamiento.md.
 3. Prendé PostgreSQL si está apagado y verificá que lint, typecheck y `npm test` den verde (ver sección 6 del archivo de contexto).
-4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 6 (precios).
+4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 7 (reportes y Excel).
 Seguí las mismas reglas de trabajo que figuran en el archivo de contexto (sección 3): preguntar siempre las reglas de negocio, coordinar a los agentes de .claude/agents/, commits chicos que hacés vos, y explicarme todo en español simple.
 ```
 
@@ -48,7 +48,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 6. **Verificar siempre** lo que reportan los agentes corriendo los tests uno mismo antes de commitear y de informar al dueño. Revisar a ojo las capturas (`/tmp/.../scratchpad/etapaN/`) y mandarlas al dueño.
 7. Si un agente se corta por **límite de uso**, revisar su diff parcial (buscar cosas sospechosas), commitearlo como `wip` y retomarlo con un mensaje (o lanzar uno nuevo con el contexto).
 
-## 4. Estado actual (2026-11-27, Etapa 5 cerrada)
+## 4. Estado actual (2026-11-30, Etapa 6 cerrada)
 
 | # | Etapa | Estado |
 |---|---|---|
@@ -57,7 +57,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 | 3 | Ventas | ✅ en `main` |
 | 4 | Caja | ✅ en `main` |
 | 5 | Proveedores y compras | ✅ en `main` (aprobada 2026-11-27) |
-| 6 | Precios (aumentos masivos, aviso de cambio de costo, historial) | ⏳ |
+| 6 | Precios (aumentos masivos, aviso de cambio de costo, historial) | ✅ en `main` (aprobada 2026-11-30) |
 | 7 | Reportes y Excel | ⏳ |
 | 8 | Instalación Windows, servicios, backups a Google Drive, importación Excel | ⏳ |
 | 9 | Acceso remoto con Tailscale | ⏳ |
@@ -76,6 +76,11 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 4. ✅ **Implementar la devolución:** base-datos (15.7, dos migraciones) → backend (15.2–15.6, 15.8) y frontend (15.9) → qa (15.10, 15.11) y seguridad → documentacion (guías 27 y 28: sacar el "consultá con el dueño").
 5. ✅ Verificación final + CI verde + mostrar "Cómo probarlo" (Etapa 5 en `docs/plan.md`, ahora con paso 8) + **pedir aprobación para unir a `main`**.
 6. ✅ Al cerrar: actualizar `README.md` (línea de estado), `CLAUDE.md` (fase 4 "en curso: Etapas 1 a 5 ✅…") y `CHANGELOG.md`.
+
+### Etapa 6: cómo se cerró (2026-11-30)
+- Contrato `docs/api/precios.md` y ADR 007 (vista previa y confirmación con huella). Decisiones H-72 a H-76 (todas las recomendadas) y "volver a decidir el precio desde la compra" aceptado al aprobar.
+- Verificado al cierre: api 742, web 241, shared 310 tests y 60 e2e en verde; CI verde. Seguridad sin críticos, altos ni medios. Manual: guías 30 y 31, historial en la 07.
+- Nota abierta para el dueño: en un aumento sobre costo el precio pasa al sugerido; si un producto estaba muy por debajo del sugerido, el salto puede ser grande (no se cambió; se puede plantear como regla nueva).
 
 ## 5. Decisiones importantes ya tomadas (resumen)
 
