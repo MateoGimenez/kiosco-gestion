@@ -37,3 +37,13 @@ info, success, warning), `ConfirmDialog` (`<dialog>` nativo, foco inicial en "Ca
 - Login: tarjeta centrada, foco en Usuario, Enter envía, error arriba del formulario con el texto por `code`.
 - Lista de usuarios: filas en pantallas anchas y fichas apiladas bajo 52rem; desactivado = texto atenuado + insignia con texto.
 - Crear usuario y resetear contraseña se deshabilitan o explican con "solo desde el local" si la sesión es REMOTE.
+
+## Precios (Etapa 6)
+Estilos en `styles/pricing.css`; lógica sin React en `lib/pricing/` (tipos y esquemas salen de `@kiosco/shared`).
+- **Aumento masivo** (`/pricing/aumento-masivo`): filtro en 3 pasos, vista previa con casillas (todas tildadas al abrir),
+  resumen "N de M" en una barra fija abajo con el botón de aplicar. Una fila destildada se apaga y dice "No cambia";
+  una fila a pérdida lleva borde y fondo rojos más la insignia "A pérdida" (nunca solo color). Solo se mandan filtro,
+  huella, destildados y `clientRequestId`.
+- **Precios después de una compra** (`components/purchases/PriceDecisions`): se usa en el aviso al guardar y en el detalle.
+  Tres opciones por producto (usar sugerido, otro precio, dejar igual; "dejar igual" viene marcada).
+- **Historial** (`components/pricing/PriceHistory`): antes arriba atenuado, después abajo en negrita solo en lo que cambió.

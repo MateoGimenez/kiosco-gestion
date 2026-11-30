@@ -2,6 +2,28 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
+## Etapa 6: Precios
+
+Aprobada por el dueño el 2026-11-30 con los pasos de "Cómo probarlo" del plan.
+
+### Agregado
+
+- **Aumentos masivos.** En **Precios > Aumento masivo**, por proveedor o por categoría (con subcategoría opcional), sobre costo o sobre precio, con porcentaje de hasta 100 % por aumento. Antes de aplicar, vista previa con el antes y el después de cada producto, y casillas para destildar productos. Solo productos activos. Un aumento nunca baja un precio: si el precio puesto a mano es más alto que el sugerido, queda igual y el costo sube. El precio sobre costo se redondea hacia arriba al paso de Configuración. Las ventas a pérdida se marcan y piden confirmación.
+- **Aumentos anteriores.** Lista de cada aumento aplicado, con su detalle (antes y después por producto). No se anulan: un error se corrige con otro aumento o precio por precio.
+- **Precio después de una compra.** Al guardar una compra con costos nuevos aparece el aviso con el costo anterior y el nuevo, el precio sugerido y el margen real. Por producto: usar el sugerido, escribir otro precio o dejar igual (valor por defecto). Venta a pérdida en rojo. La compra se guarda siempre; si se cierra el aviso sin decidir, el precio se puede elegir después desde el detalle de la compra, mientras el costo siga siendo el de esa compra.
+- **Historial de precios.** En la pantalla de Precios de cada producto: fecha, quién, origen (manual, compra con su número, aumento masivo con su número), y costo sin IVA, costo con IVA, precio y margen propio, con antes y después. Lo ven encargado y dueño.
+- **Permisos.** Aumentos masivos, decisiones de precio después de una compra e historial: encargado y dueño, también desde afuera del local. El empleado recibe `403`.
+- **Documentación.** Contrato de la API de precios (`docs/api/precios.md`) y decisiones H-72 a H-76 (aceptadas por el dueño el 2026-11-27, ver `docs/requisitos.md` 7.10). Manual de uso con las guías 30 (aumentos masivos) y 31 (precios después de una compra), historial de precios en la guía 07, y link al aviso de precios en la guía 25. Índice del manual actualizado.
+
+### Cambios en guías anteriores
+
+- La guía 25 (cargar una compra) ya no dice que el precio se revisa solo en Precios: describe el aviso de precios después de guardar, con link a la guía 31. El botón "Revisar precio" de la etapa 5 se reemplaza por el aviso de la etapa 6.
+- La guía 07 (precios y costos) suma la sección "Historial de precios".
+
+### Pendiente
+
+- Textos de algunos botones y diálogos de la pantalla de aumentos masivos y del aviso de compras, que se confirman al terminar la pantalla (marcados como pendientes en las guías 30 y 31).
+
 ## Etapa 5: Proveedores y compras
 
 Aprobada por el dueño el 2026-11-27 con los pasos de "Cómo probarlo" del plan.

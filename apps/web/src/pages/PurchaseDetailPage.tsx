@@ -11,6 +11,7 @@ import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
 import { TextAreaField } from '../components/TextAreaField';
 import { AttachmentGallery } from '../components/purchases/AttachmentGallery';
+import { PriceDecisions } from '../components/purchases/PriceDecisions';
 import { friendlyMessage } from '../lib/apiMessages';
 import { formatDateTime } from '../lib/format';
 import { keys } from '../lib/catalog/api';
@@ -211,6 +212,15 @@ export function PurchaseDetailPage() {
           ))}
         </ul>
       </section>
+
+      <PriceDecisions
+        purchaseId={p.id}
+        costChanges={p.costChanges}
+        onUpdated={(costChanges) =>
+          queryClient.setQueryData(purchaseKeys.detail(purchaseId), { ...p, costChanges })
+        }
+        onRefresh={() => void purchase.refetch()}
+      />
 
       <section className="panel" aria-labelledby="totals-title">
         <h2 id="totals-title">Totales</h2>

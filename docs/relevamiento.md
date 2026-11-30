@@ -214,3 +214,17 @@ Se aceptan todas las recomendaciones del arquitecto (ver `requisitos.md` 7.9): s
 | H-71 Cómo se corrige un error | **No se anula ni se edita** (como los pagos): el dueño carga un ajuste en la cuenta corriente y, si entró efectivo a la caja, se registra una salida "Otro" en la caja abierta. |
 
 En H-67 a H-71 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.9, `docs/api/proveedores.md` 16).
+
+## Etapa 6: precios (decisiones del dueño, 2026-11-27)
+
+| Tema | Decisión |
+|---|---|
+| H-72 Aumento sobre costo con precio puesto a mano | En un aumento **sobre el costo**, el precio cambia **solo si el calculado (con el margen y el redondeo) es más alto** que el actual; si no, el precio **queda igual**. El costo sube igual. Se descartaron: que el precio pase siempre al calculado aunque baje, y que suba el mismo % que el costo sin mirar el margen. |
+| H-73 Productos desactivados | El aumento masivo toca **solo productos activos**. Si se reactiva uno, su precio se revisa en Precios. |
+| H-74 Qué productos entran | Se elige **proveedor o categoría**, con **subcategoría opcional**, y en la vista previa se pueden **destildar productos sueltos** antes de confirmar: los destildados no cambian. |
+| H-75 Tope del porcentaje | Hasta **100 %** por aumento. Si hace falta más, se hacen dos aumentos. |
+| H-76 Precio después de una compra | La **compra siempre se guarda**. Al guardarla aparece el aviso con el **precio sugerido** de cada producto con costo nuevo. Si se cierra sin decidir, el precio queda como estaba y se puede **decidir después desde el detalle de la compra**, mientras el costo siga siendo el de esa compra. Si el precio de hoy queda **a pérdida**, se marca **en rojo**. |
+
+| Volver a decidir el precio desde la compra | Un precio ya decidido desde el detalle de una compra se puede **volver a cambiar** mientras el costo siga siendo el de esa compra (mismo permiso que cambiarlo en Precios). Aceptado por el dueño al aprobar la etapa (2026-11-30). |
+
+En H-72 a H-76 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.10, `docs/api/precios.md` 12).

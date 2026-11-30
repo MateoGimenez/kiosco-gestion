@@ -210,18 +210,18 @@ describe('settings y price_changes', () => {
     );
   });
 
-  it('un cambio de compra o de aumento masivo tiene que decir de cuál viene', async () => {
+  it('un cambio de compra o de aumento masivo tiene que decir de cuál viene (reemplazado en la etapa 6 por source_refs_check)', async () => {
     await rejects(
       prisma.$executeRaw`
         INSERT INTO price_changes (product_id, source, old_net_cost_price, new_net_cost_price, old_cost_price, new_cost_price, old_sale_price, new_sale_price, user_id)
-        VALUES (${productId}, 'PURCHASE', 1, 1, 1, 1, 1, 1, ${userId})`,
-      'price_changes_purchase_source_check',
+        VALUES (${productId}, 'PURCHASE', 1, 1, 1, 1, 1, 2, ${userId})`,
+      'price_changes_source_refs_check',
     );
     await rejects(
       prisma.$executeRaw`
         INSERT INTO price_changes (product_id, source, old_net_cost_price, new_net_cost_price, old_cost_price, new_cost_price, old_sale_price, new_sale_price, user_id)
-        VALUES (${productId}, 'BULK_UPDATE', 1, 1, 1, 1, 1, 1, ${userId})`,
-      'price_changes_bulk_source_check',
+        VALUES (${productId}, 'BULK_UPDATE', 1, 1, 1, 1, 1, 2, ${userId})`,
+      'price_changes_source_refs_check',
     );
   });
 });

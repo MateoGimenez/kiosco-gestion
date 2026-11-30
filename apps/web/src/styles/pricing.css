@@ -1,0 +1,359 @@
+/* Etapa 6: aumento masivo, aumentos anteriores, historial de precios y precios después de una compra. */
+
+/* Listas con columnas propias (reusan .plist) */
+.plist--bulks {
+  --plist-cols: minmax(0, 3fr) minmax(0, 2fr) 11rem 9rem;
+}
+.plist--bulk-items {
+  --plist-cols: minmax(0, 3fr) 16rem;
+}
+.plist--bulk-items-cost {
+  --plist-cols: minmax(0, 3fr) 15rem 15rem;
+}
+.plist--history {
+  --plist-cols: minmax(0, 2.4fr) repeat(4, minmax(0, 1.3fr));
+}
+.plist--bulks .plist__row > div:not(.plist__who):not(.plist__num) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 52rem) {
+  .plist--bulks .plist__row > div:not(.plist__who) {
+    grid-column: 1 / -1;
+  }
+  .plist--bulks .plist__row > .plist__num:nth-of-type(n + 3) {
+    grid-column: auto;
+  }
+}
+
+/* Visto en el historial: lo que no cambió queda atenuado, lo que cambió se destaca */
+.hist__same {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.hist__before {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.hist__origin {
+  font-weight: 650;
+}
+
+/* Aumento masivo: vista previa con casillas */
+.bulk h2:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+.blist {
+  --plist-cols: 2.75rem minmax(0, 3fr) 14rem 14rem 8rem;
+}
+.blist--price {
+  --plist-cols: 2.75rem minmax(0, 3fr) 16rem 8rem;
+}
+.blist__head,
+.blist__row {
+  padding-inline: var(--space-3) var(--space-5);
+}
+.blist__row {
+  display: grid;
+  grid-template-columns: var(--plist-cols);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  min-height: 4.25rem;
+  border-left: 4px solid transparent;
+}
+.blist__row + .blist__row {
+  border-top: 1px solid var(--color-border);
+}
+.blist__row.is-off {
+  background: var(--color-surface-sunken);
+}
+.blist__row.is-off .plist__name,
+.blist__row.is-off .blist__cell {
+  color: var(--color-text-muted);
+  font-weight: 450;
+}
+.blist__row.is-loss {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.blist__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  cursor: pointer;
+}
+.blist__check input,
+.blist__all input {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-primary);
+}
+.blist__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.blist__keeps {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-warning);
+}
+.blist__all {
+  align-self: flex-start;
+}
+.blist__cell {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 52rem) {
+  .blist__head {
+    display: none;
+  }
+  .blist__row {
+    grid-template-columns: 2.75rem 1fr 1fr;
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-2);
+  }
+  .blist__row .plist__who {
+    grid-column: 2 / -1;
+  }
+  .blist__row .blist__cell {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+  .blist__row .blist__cell + .blist__cell {
+    grid-column: 2 / -1;
+  }
+}
+
+/* "No cambian" plegado */
+.skipped {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.skipped summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-large);
+  padding-inline: var(--space-5);
+  font-weight: 650;
+  cursor: pointer;
+}
+.skipped__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.skipped__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  justify-content: space-between;
+}
+.skipped__name {
+  font-weight: 600;
+}
+
+/* Barra de "Aplicar": se queda abajo mientras se tilda o destilda */
+.applybar {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 -2px 12px oklch(0.3 0.03 160 / 0.12);
+}
+.applybar__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.applybar__summary p {
+  margin: 0;
+}
+.applybar__main {
+  font-size: var(--text-lg);
+}
+@media (max-width: 40rem) {
+  .applybar .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Productos a pérdida (lista dentro de un diálogo) */
+.loss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  border: 1.5px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+}
+.loss-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+.loss-list__item + .loss-list__item {
+  border-top: 1px solid var(--color-danger-border);
+}
+.loss-list__name {
+  font-weight: 650;
+}
+.loss-list__nums {
+  font-size: var(--text-sm);
+}
+.dialog:has(.loss-list) {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+/* Precios después de una compra */
+.decisions__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid transparent;
+}
+.decision + .decision {
+  border-top: 1px solid var(--color-border);
+}
+.decision.is-loss {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.decision__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.decision__name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  text-underline-offset: 0.2em;
+}
+.decision__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+.decision__facts dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.decision__facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.decision__aside {
+  font-size: var(--text-sm);
+  font-weight: 450;
+  color: var(--color-text-muted);
+}
+.decision__aside.text-bad {
+  font-weight: 600;
+}
+.decision__choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.decision__choice .field {
+  max-width: 22rem;
+}
+.decision__readonly {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 550;
+}
+.decision__done {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-success);
+}
+.segmented__item.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.decisions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+@media (max-width: 40rem) {
+  .decision {
+    padding-inline: var(--space-4);
+  }
+  .decision__choice .segmented {
+    flex-direction: column;
+  }
+  .decision__choice .segmented__item {
+    width: 100%;
+  }
+  .decisions__actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+.hist__changed {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.hist__before {
+  font-size: var(--text-sm);
+}
+.plist--history .plist__num:last-child {
+  font-size: var(--text-sm);
+}
+@media (max-width: 52rem) {
+  .hist__changed {
+    align-items: flex-start;
+  }
+}
+.loss-list__nums strong {
+  white-space: nowrap;
+}

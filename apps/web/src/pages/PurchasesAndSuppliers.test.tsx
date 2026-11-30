@@ -52,6 +52,19 @@ const SAVED = {
       newCostPrice: '1008.33',
       netCostChangePercent: '6.84',
       salePrice: '1450.00',
+      // Etapa 6: precio sugerido y estado de la decisión de precio (precios.md 8.1).
+      vatRatePercent: '21.00',
+      effectiveMarginPercent: '50.00',
+      marginSource: 'SUBCATEGORY',
+      priceRoundingStep: '10.00',
+      suggestedPrice: '1520.00',
+      currentSalePrice: '1450.00',
+      realMarginPercent: '43.80',
+      isBelowCost: false,
+      matchesSuggestedPrice: false,
+      canUpdatePrice: true,
+      cannotUpdateReason: null,
+      priceUpdate: null,
     },
   ],
   supplierBalance: '24200.00',
@@ -135,7 +148,7 @@ describe('Cargar una compra', () => {
     await user.dblClick(save);
     expect(await screen.findByText('Compra guardada')).toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: 'Revisar precio' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Gaseosa cola 500 ml' })).toHaveAttribute(
       'href',
       '/pricing/12',
     );

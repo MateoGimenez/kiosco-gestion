@@ -3,7 +3,7 @@
 Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el personal del kiosco, sin conocimientos técnicos.
 
 > [!NOTE]
-> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias) y la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido). Las guías de reportes se agregan en cada etapa.
+> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias) y la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido) y la **etapa 6** (aumentos masivos, precios después de una compra e historial de precios). Las guías de reportes se agregan en cada etapa.
 
 ## Guías
 
@@ -22,7 +22,7 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | Guía | Para quién | Qué resuelve |
 |---|---|---|
 | [06. Productos](06-productos.md) | Todos (el empleado sin costos) | Buscar con el lector o por nombre, ver la ficha, dar de alta, editar, desactivar y reactivar. |
-| [07. Precios y costos](07-precios.md) | Encargado y dueño | Costo con o sin IVA, margen, precio sugerido, precio a mano, margen real y el aviso de venta a pérdida. |
+| [07. Precios y costos](07-precios.md) | Encargado y dueño | Costo con o sin IVA, margen, precio sugerido, precio a mano, margen real, el aviso de venta a pérdida y el historial de precios. |
 | [08. Categorías y subcategorías](08-categorias-y-subcategorias.md) | Encargado y dueño | Quién crea y quién cambia márgenes, y por qué no se desactiva una categoría con productos activos. |
 | [09. Ajustar stock](09-ajustar-stock.md) | Encargado y dueño, desde el local | Los motivos del ajuste, cuándo suma o resta, la corrección por conteo y el historial. |
 | [10. Para reponer y stock negativo](10-para-reponer-y-stock-negativo.md) | Encargado y dueño | Qué productos aparecen para reponer y cómo corregir el stock negativo. |
@@ -61,12 +61,19 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | [28. Cuenta corriente y pagos](28-cuenta-corriente-y-pagos.md) | Encargado y dueño (saldo inicial y correcciones, solo dueño) | Leer la cuenta, los cuatro orígenes de un pago, el efectivo de la caja, pagar de más, la devolución del proveedor, el saldo inicial y las correcciones. |
 | [29. Pedido sugerido](29-pedido-sugerido.md) | Encargado y dueño | Qué productos aparecen, cuánto se sugiere, cómo editarlo, "Copiar" y "Abrir WhatsApp". |
 
+### Etapa 6: precios
+
+| Guía | Para quién | Qué resuelve |
+|---|---|---|
+| [30. Aumentos masivos](30-aumentos-masivos.md) | Encargado y dueño (desde el local o desde afuera) | Aumentar por proveedor o por categoría, sobre costo o sobre precio, la vista previa, destildar productos, "Queda igual", venta a pérdida, tope de 100 % y "Aumentos anteriores". |
+| [31. Precios después de una compra](31-precios-despues-de-una-compra.md) | Encargado y dueño (desde el local o desde afuera) | El aviso al guardar la compra, usar el sugerido, otro precio o dejar igual, y decidir después desde el detalle de la compra. |
+
 ## Roles
 
 | Rol | Qué puede hacer |
 |---|---|
 | **Dueño** | Todo lo que hace el sistema, incluida la gestión de usuarios (menú **Usuarios**), los márgenes y la **Configuración**. |
-| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve el menú **Usuarios** ni **Configuración**. No carga el saldo inicial de un proveedor ni corrige cuentas. |
+| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, hacer aumentos masivos y elegir los precios después de una compra, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve el menú **Usuarios** ni **Configuración**. No carga el saldo inicial de un proveedor ni corrige cuentas. |
 | **Empleado** | Entrar, cambiar su contraseña y cambiar de usuario. Buscar y ver productos, sin costos. Abrir la caja y vender (con cobro y sin descuentos). Cerrar la caja que abrió él. No ve el menú **Usuarios**, ni **Ventas**, ni **Caja**, ni **Proveedores** y **Compras**. Solo entra desde el local. |
 
 Los permisos de reportes se suman en la etapa siguiente. El servidor es el que controla los permisos de verdad: esconder un botón no alcanza.

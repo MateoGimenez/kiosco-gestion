@@ -45,11 +45,21 @@ export function PricingPage() {
 
   return (
     <div className="page">
-      <div>
-        <h1>Precios</h1>
-        <p className="page__sub">
-          Elegí un producto para ver su costo, su margen y su precio sugerido.
-        </p>
+      <div className="page__header">
+        <div>
+          <h1>Precios</h1>
+          <p className="page__sub">
+            Elegí un producto para ver su costo, su margen y su precio sugerido.
+          </p>
+        </div>
+        <div className="page__actions">
+          <Link to="/pricing/aumento-masivo" className="btn">
+            Aumento masivo
+          </Link>
+          <Link to="/pricing/aumentos" className="btn btn--secondary">
+            Aumentos anteriores
+          </Link>
+        </div>
       </div>
 
       <div className="field searchbar__field">

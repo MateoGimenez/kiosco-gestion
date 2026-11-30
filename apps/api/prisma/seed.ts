@@ -81,6 +81,8 @@ interface ProductSeed {
   vat?: string;
   /** Margen propio del producto (si no, hereda el de la subcategoría o categoría). */
   margin?: string;
+  /** Precio puesto a mano (más alto que el sugerido), para probar que un aumento por costo lo respeta (H-72 a). */
+  salePrice?: string;
   /** Stock inicial. Un valor negativo carga stock y después un ajuste que lo deja en negativo. */
   stock: string;
   min: string;
@@ -95,6 +97,8 @@ const PRODUCTS: ProductSeed[] = [
     name: 'Gaseosa cola 1,5 L',
     sub: 'Gaseosas',
     net: '1450',
+    // Precio a mano más alto que el sugerido (30 % de la subcategoría): un aumento por costo lo deja igual.
+    salePrice: '2500',
     stock: '24',
     min: '12',
     unitsPerPack: '6',
@@ -775,7 +779,8 @@ async function main(): Promise<void> {
             vatRatePercent: vat,
             marginPercent: p.margin ?? null,
             // Precio sugerido (costo neto x margen x IVA), redondeado hacia arriba al paso de la configuración.
-            salePrice: suggestedPrice(p.net, p.margin ?? sub.margin, vat, step).toString(),
+            salePrice:
+              p.salePrice ?? suggestedPrice(p.net, p.margin ?? sub.margin, vat, step).toString(),
             minStock: p.min,
             unitsPerPack: p.unitsPerPack ?? null,
           },

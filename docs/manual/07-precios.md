@@ -113,6 +113,33 @@ Cuando intentás guardar un precio así (en **Precios** o al dar de alta un prod
 > [!NOTE]
 > El aviso no aparece si el costo es $0, si el producto es "Varios", ni si cambiás solo el margen.
 
+## Historial de precios
+
+Cada vez que cambia el costo, el margen propio o el precio de venta de un producto, queda una fila en su **historial de precios**. Para verlo, entrá a **Precios** y tocá el producto, o desde su ficha tocá el enlace **Ir a precios**. El historial está en la sección **Historial de precios**. Lo ven el encargado y el dueño. El empleado no lo ve.
+
+Cada fila muestra:
+
+- **La fecha y la hora**, y quién hizo el cambio.
+- **El origen** del cambio:
+  - **Manual**: se cambió desde la pantalla de Precios.
+  - **Compra #N, con el nombre del proveedor**: vino de una compra. Tocá el número para abrirla.
+  - **Aumento #N, con el porcentaje**, por ejemplo "Aumento #7 (+10 % sobre costo)": vino de un aumento masivo ([guía 30](30-aumentos-masivos.md)). Tocá el número para verlo.
+- **El costo sin IVA, el costo con IVA, el precio de venta y el margen propio**, cada uno con el valor de **antes → después**. Solo se resalta lo que cambió en esa fila.
+
+Si el margen dice **"el de la subcategoría o categoría"**, el producto no tiene margen propio: usa el de su subcategoría o el de su categoría.
+
+El historial empieza con el primer cambio. El alta del producto no aparece en la lista. Las filas más nuevas van primero, y la lista se muestra por páginas.
+
+Ejemplo de dos filas del **Chocolate Águila 100 g**:
+
+| Fecha | Origen | Costo sin IVA | Costo con IVA | Precio de venta |
+|---|---|---|---|---|
+| 28/11, 10:00 | Aumento #7 (+10 % sobre costo) | $ 1.000 → $ 1.100 | $ 1.210 → $ 1.331 | $ 1.900 → $ 2.000 |
+| 25/11, 10:20 | Manual | sin cambio | sin cambio | $ 1.820 → $ 1.900 |
+
+> [!NOTE]
+> Los precios que ya se cobraron no cambian. El historial guarda lo que se cambió, pero no modifica las ventas viejas.
+
 ## Varios
 
 El producto **"Varios"** no tiene costo ni precio guardado. En **Precios** aparece el aviso: "'Varios' no tiene costo ni precio guardado: el precio se escribe en cada venta."

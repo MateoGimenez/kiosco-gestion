@@ -30,6 +30,8 @@ export type {
   PurchaseItem,
   PurchaseListItem,
   PurchasePayNow,
+  PurchasePriceUpdateRequest,
+  PurchasePriceUpdateResponse,
   PurchaseStatus,
   SaleUnit,
   Supplier,

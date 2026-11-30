@@ -75,3 +75,30 @@ export const SEED_REFUND = {
   supplier: { name: 'Proveedor Devoluciones E2E' },
   product: { name: 'Turrón Devolución E2E', barcode: '7790000002031' },
 } as const;
+
+/**
+ * Proveedores y productos de la etapa 6 (precios.spec.ts). Los crea el propio spec por la base de
+ * pruebas y nadie más los toca. Todos en Bebidas › Gaseosas (margen 30 %, IVA 21 %, paso de redondeo $ 10).
+ */
+export const SEED_PRICING = {
+  bulkSupplier: { name: 'Mayorista Precios E2E' },
+  /** Neto 1.000, precio 1.500: con 8 % sobre costo pasa a neto 1.080 y precio 1.700. */
+  cookies: { name: 'Galletas Precios E2E', barcode: '7790000003014' },
+  /** Neto 500, precio 800: con 8 % pasa a neto 540 y precio 850. */
+  nougat: { name: 'Turrón Precios E2E', barcode: '7790000003021' },
+  /** Neto 2.000, precio 3.000: se DESTILDA, no tiene que cambiar. */
+  gum: { name: 'Pastillas Precios E2E', barcode: '7790000003038' },
+  purchaseSupplier: { name: 'Distribuidora Compras Precios E2E' },
+  /** Neto 700, precio 1.200: la compra lo deja en neto 833,33 y el sugerido es 1.320. */
+  soda: { name: 'Gaseosa Precios E2E', barcode: '7790000003045' },
+  /** Categoría propia con dos subcategorías, para el aumento sobre el precio (redondeo a $ 10). */
+  category: {
+    name: 'Dulces Precios E2E',
+    candy: 'Masticables Precios E2E',
+    chocolate: 'Barritas Precios E2E',
+  },
+  /** Precio 1.000 y 1.234 (Caramelos), 800 (Chocolates). */
+  candyA: { name: 'Caramelo A Precios E2E', barcode: '7790000003052' },
+  candyB: { name: 'Caramelo B Precios E2E', barcode: '7790000003069' },
+  bar: { name: 'Barra Precios E2E', barcode: '7790000003076' },
+} as const;

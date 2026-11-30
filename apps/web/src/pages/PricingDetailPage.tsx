@@ -13,6 +13,8 @@ import { TextField } from '../components/TextField';
 import { ApiError } from '../lib/api';
 import { serverErrorToFields } from '../lib/formErrors';
 import { catalogApi, keys } from '../lib/catalog/api';
+import { pricingKeys } from '../lib/pricing/api';
+import { purchaseKeys } from '../lib/purchases/api';
 import { belowCostDetails, sellsBelowCost, type BelowCostDetails } from '../lib/catalog/belowCost';
 import { toApiNumber, toInputText } from '../lib/catalog/decimalInput';
 import {
@@ -143,6 +145,8 @@ function PricingEditor({ pricing }: { pricing: ProductPricing }) {
       setMarginText(toInputText(data.marginPercent));
       setPriceText(toInputText(data.salePrice));
       await queryClient.invalidateQueries({ queryKey: keys.products });
+      await queryClient.invalidateQueries({ queryKey: pricingKeys.historyAll });
+      await queryClient.invalidateQueries({ queryKey: purchaseKeys.all });
       setBelowCost(null);
       setSaved('Se guardó. Cada cambio queda registrado en el historial de precios.');
     },

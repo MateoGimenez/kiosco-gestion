@@ -390,32 +390,34 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 **Tablas:** `BulkPriceUpdate`, `PriceChange`, `Product`.
 
+**Contrato:** `docs/api/precios.md` (más cambios en `compras.md` y `productos-stock.md`) y **ADR 007** (vista previa y confirmación con huella). **Decisiones del dueño (2026-11-27):** H-72 a) sobre costo, el precio cambia solo si el calculado es más alto que el actual (el costo sube igual); H-73 a) solo productos activos; H-74 c) proveedor o categoría, con subcategoría opcional, y destildar productos en la vista previa; H-75 a) hasta 100 % por aumento; H-76 a) la compra siempre se guarda y el precio se puede decidir después desde el detalle de la compra (`precios.md` 12, `requisitos.md` 7.10, `relevamiento.md` "Etapa 6").
+
 **Tareas:**
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | arquitecto | Contratos: vista previa y confirmación de aumento masivo (por proveedor o categoría, sobre costo o precio), historial por producto, precio sugerido en la compra. |
-| 2 | base-datos | Tabla `BulkPriceUpdate` y sus `CHECK`s. |
-| 3 | backend | Vista previa sin guardar; confirmación en una transacción con `PriceChange` por producto; **solo aumentos**; sobre costo (sube neto y final y recalcula el precio con margen, IVA y redondeo) o sobre precio (sube y redondea). En la compra: detectar el cambio de costo y devolver el precio sugerido; guardar el precio elegido. |
-| 4 | frontend (`/impeccable`) | Pantalla de aumento masivo con vista previa (antes y después por producto); en la compra, aviso por línea con costo anterior, costo nuevo y precio sugerido (aceptar, modificar o dejar igual); historial de precios en la ficha del producto. |
+| 1 | arquitecto | Contratos: vista previa y confirmación de aumento masivo (por proveedor o categoría, con subcategoría opcional y productos destildados; sobre costo o precio), historial por producto, precio sugerido en la compra. **Hecho:** `docs/api/precios.md`, ADR 007, cambios en `compras.md`, `productos-stock.md` y `modelo-datos.md` 2.10; H-72 a H-76 resueltas. |
+| 2 | base-datos | Tabla `BulkPriceUpdate` (con `subcategoryId` y `productsExcluded`) y sus `CHECK`s (`percent` entre 0 y 100); FK y `CHECK`s nuevos de `PriceChange` (`precios.md` 13). |
+| 3 | backend | Vista previa sin guardar; confirmación en una transacción con `PriceChange` por producto; **solo aumentos**; sobre costo (sube neto y final y recalcula el precio con margen, IVA y redondeo; el precio solo cambia si el calculado es más alto) o sobre precio (sube y redondea); solo activos; subcategoría opcional; destildados validados contra la vista previa y sin tocar; hasta 100 %. En la compra: detectar el cambio de costo y devolver el precio sugerido; guardar el precio elegido. |
+| 4 | frontend (`/impeccable`) | Pantalla de aumento masivo con subcategoría opcional y vista previa (antes y después por producto, con casilla para destildar); en la compra, aviso por línea con costo anterior, costo nuevo y precio sugerido (aceptar, modificar o dejar igual; a pérdida en rojo; decidir después desde el detalle de la compra); historial de precios en la ficha del producto. |
 | 5 | qa | Tests (abajo). |
 | 6 | seguridad | Revisión (abajo). |
 | 7 | documentacion | Manual: aumentos masivos y precios después de una compra. |
 
 **Tests de QA:**
-- Unitarios: aumento del 10% sobre costo y sobre precio con redondeo; producto con margen propio, de subcategoría y de categoría.
-- Integración: porcentaje negativo o cero → 400; empleado → 403; la vista previa no cambia nada; la confirmación coincide con la vista previa; el historial guarda neto, final, precio y margen; la compra con costo cambiado devuelve el precio sugerido y guarda el elegido.
-- e2e: aumento masivo por proveedor con vista previa y confirmación.
+- Unitarios: aumento del 10% sobre costo y sobre precio con redondeo; producto con margen propio, de subcategoría y de categoría; precio puesto a mano más alto que el calculado, que queda igual (H-72 a); porcentaje hasta 100 (H-75 a).
+- Integración: porcentaje negativo o cero → 400; empleado → 403; la vista previa no cambia nada; la confirmación coincide con la vista previa; el historial guarda neto, final, precio y margen; la compra con costo cambiado devuelve el precio sugerido y guarda el elegido (también después, desde el detalle de la compra); un producto destildado no cambia y un destildado que no está en la vista previa da 422; por subcategoría entran solo los de esa subcategoría; los desactivados no cambian.
+- e2e: aumento masivo por proveedor con vista previa, un producto destildado y confirmación.
 
 **Seguridad revisa en especial:** permisos (encargado y dueño), que la confirmación no acepte precios mandados por la pantalla (se recalculan), auditoría de cada aumento y límites razonables para no actualizar miles de productos por error sin vista previa.
 
-**Nota (PA-03, de la etapa 5):** la respuesta de `POST /api/purchases` (`costChanges`) ya trae el precio de venta actual junto al costo, y la pantalla de compras lo muestra al encargado. PA-03 permite que el encargado vea costos en compras y en precios, así que es coherente, pero el plan no lo anotaba. La etapa 6 agrega el precio sugerido a esa respuesta: confirmar que sigue siendo de encargado y dueño, igual que el costo.
+**Nota (PA-03, de la etapa 5):** la respuesta de `POST /api/purchases` (`costChanges`) ya trae el precio de venta actual junto al costo, y la pantalla de compras lo muestra al encargado. PA-03 permite que el encargado vea costos en compras y en precios, así que es coherente, pero el plan no lo anotaba. La etapa 6 agrega el precio sugerido a esa respuesta: confirmar que sigue siendo de encargado y dueño, igual que el costo. **Confirmado** en `precios.md` 2: el sugerido es solo de encargado y dueño.
 
 **Cómo probarlo (dueño):**
-1. Elegir un proveedor y aplicar un aumento del 8% sobre costo: revisar la vista previa y confirmar.
-2. Abrir un producto de ese proveedor y ver el cambio en el historial.
-3. Cargar una compra con un costo mayor: aparece el aviso con el precio sugerido; aceptarlo y ver el precio nuevo.
-4. Aplicar un aumento sobre precio por categoría y ver el redondeo a $10.
+1. Elegir un proveedor y aplicar un aumento del 8% sobre costo: revisar la vista previa, **destildar un producto** y confirmar.
+2. Abrir un producto de ese proveedor y ver el cambio en el historial; abrir el producto destildado y ver que no cambió.
+3. Cargar una compra con un costo mayor: aparece el aviso con el precio sugerido; aceptarlo y ver el precio nuevo. Cargar otra, cerrar el aviso sin decidir y elegir el precio después desde el detalle de la compra.
+4. Aplicar un aumento sobre precio por categoría (y otro eligiendo una subcategoría) y ver el redondeo a $10.
 
 **Terminada cuando:** se cumple la Definición de terminado y todo cambio de precio queda en el historial con su origen.
 
@@ -605,6 +607,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | `docs/decisiones/002-dinero-redondeos-y-dia-de-trabajo.md` | 1 |
 | `docs/decisiones/003-acceso-local-remoto-y-https.md` (H-01 y PA-39) | 1 (antes del login) |
 | `docs/decisiones/004-bcrypt-fuera-del-hilo-principal.md` (deuda de seguridad de la etapa 1) | 3 |
-| `docs/decisiones/005-instalacion-windows-y-backups.md` | 8 |
+| `docs/decisiones/005-adjuntos-de-compras.md` | 5 |
+| `docs/decisiones/006-instalacion-windows-y-backups.md` (número reservado) | 8 |
+| `docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md` | 6 |
 | `docs/api/README.md` (reglas comunes) y `docs/api/<modulo>.md` | 1 a 9 |
 | Manual de uso, de instalación y de backups (`documentacion`) | Se completa etapa por etapa |
