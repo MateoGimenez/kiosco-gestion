@@ -259,7 +259,7 @@ describe('Más vendidos', () => {
     expect(rows[1]).toHaveTextContent('1. Gaseosa 500 ml');
     expect(rows[2]).toHaveTextContent('0,500 kg');
     expect(rows[2]).toHaveTextContent('$ 3.315');
-    expect(screen.getByText(/Varios \(aparte\): 1 venta por \$ 700/)).toBeInTheDocument();
+    expect(screen.getByText(/Varios \(aparte\): 1 vez por \$ 700/)).toBeInTheDocument();
     expect(screen.getByLabelText('Totales del rango')).toHaveTextContent('$ 10.212');
 
     await userEvent
@@ -329,7 +329,7 @@ describe('Ganancia (solo dueño)', () => {
       screen.getByText(/Recargo de crédito \$ 242 \(no suma a la ganancia\)/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Varios: 1 venta por \$ 700 \(no entran en la ganancia\)/),
+      screen.getByText(/Varios: 1 vez por \$ 700 \(no entran en la ganancia\)/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/sin costo cargado/)).not.toBeInTheDocument();
 

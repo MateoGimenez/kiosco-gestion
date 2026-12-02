@@ -90,7 +90,7 @@ export function MiscSalesPage() {
               ]}
             />
             <AsideNote>
-              Anuladas: {pluralize(data.voided.lineCount, 'venta', 'ventas')} por{' '}
+              Anuladas: {pluralize(data.voided.lineCount, 'vez', 'veces')} por{' '}
               {formatMoney(data.voided.amount)} (no suman).
             </AsideNote>
 

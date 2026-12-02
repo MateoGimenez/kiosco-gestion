@@ -82,7 +82,7 @@ export function TopProductsPage() {
               ]}
             />
             <AsideNote>
-              Varios (aparte): {pluralize(data.miscellaneous.lineCount, 'venta', 'ventas')} por{' '}
+              Varios (aparte): {pluralize(data.miscellaneous.lineCount, 'vez', 'veces')} por{' '}
               {formatMoney(data.miscellaneous.amount)}. No entra en el ranking.
             </AsideNote>
             {data.items.length === 0 ? (

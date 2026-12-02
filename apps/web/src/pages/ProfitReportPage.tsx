@@ -155,7 +155,7 @@ function ProfitBody({ data, groupBy }: { data: ProfitReportResponse; groupBy: Pr
         Recargo de crédito {formatMoney(data.surchargeAmount)} (no suma a la ganancia).
       </AsideNote>
       <AsideNote>
-        Varios: {pluralize(data.miscellaneous.lineCount, 'venta', 'ventas')} por{' '}
+        Varios: {pluralize(data.miscellaneous.lineCount, 'vez', 'veces')} por{' '}
         {formatMoney(data.miscellaneous.amount)} (no entran en la ganancia).
       </AsideNote>
 
