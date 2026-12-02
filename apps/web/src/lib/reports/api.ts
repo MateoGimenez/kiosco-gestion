@@ -48,6 +48,9 @@ export function exportPath(kind: ReportKind, params: QueryParams): string {
   return `/api/reports/${kind}/export${toQuery(filters)}`;
 }
 
+/** Espera antes de liberar la URL temporal del archivo (ms). */
+export const REVOKE_DELAY_MS = 60_000;
+
 /** Baja el .xlsx y lo guarda con el nombre que manda el servidor (o el de respaldo). */
 export async function downloadExcel(path: string, fallbackName: string): Promise<string> {
   const { blob, fileName } = await apiDownload(path);
@@ -59,6 +62,8 @@ export async function downloadExcel(path: string, fallbackName: string): Promise
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Firefox y Safari arrancan la descarga de forma asincrónica: si se revoca la URL
+  // enseguida, el archivo puede no bajarse. Se libera pasado un rato.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
   return name;
 }
