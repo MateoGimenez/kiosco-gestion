@@ -32,7 +32,7 @@ Ese mismo número aparece en el detalle de la venta, como ganancia de esa línea
 
 - **El recargo del crédito.** Se muestra aparte, en gris. Ejemplo: en la gaseosa cobrada con crédito, el recargo de $ 242 no suma a la ganancia. Si sumara, la ganancia del rango daría $ 2.542 en vez de $ 2.300.
 - **Las ventas anuladas.** No suman.
-- **"Varios".** Se muestra aparte, con sus ventas e importe, pero no entra en la ganancia.
+- **"Varios".** Se muestra aparte, con cuántas veces se cargó y su importe, pero no entra en la ganancia.
 
 ### Las tarjetas de arriba
 
@@ -110,7 +110,7 @@ Si el stock negativo restara, el total daría $ 22.000 en vez de $ 22.400. El si
 ### Buscar y filtrar
 
 - Podés filtrar por **Categoría**.
-- La tabla de productos tiene una búsqueda <!-- PENDIENTE: etiqueta del campo de búsqueda de stock valorizado -->.
+- La tabla de productos tiene un buscador: escribí en **Buscar por nombre o código**.
 - Va primero el producto de mayor valor.
 
 > [!TIP]

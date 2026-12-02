@@ -44,7 +44,7 @@ Debajo de las tarjetas, el reporte se divide en cuatro partes. Cada una suma lo 
 - Tarde: sin ventas.
 - Noche: 1 venta, cobrado **$ 4.015**.
 
-**Por caja.** Una fila por cada caja, con el día y el turno de la caja, quién la abrió y quién la cerró. Muestra lo vendido en esa caja. Para ver el detalle de la caja, tocá <!-- PENDIENTE: texto del link al detalle de la caja (ventas) -->.
+**Por caja.** Una fila por cada caja, con el día y el turno de la caja, quién la abrió y quién la cerró. Muestra lo vendido en esa caja. Para ver el detalle de la caja, tocá su link en la columna **Caja**: cada caja aparece con su fecha y turno (por ejemplo "02/11/2026 · Mañana") y debajo "Caja #N". Tocándolo se abre el detalle de esa caja.
 
 - Caja #1 (mañana del 02/11): **$ 3.872**.
 - Caja #2 (noche del 02/11): **$ 4.015**. La venta anulada no entra.
@@ -64,7 +64,7 @@ Sumando todos los medios, da **$ 11.154**, igual que el cobrado de arriba.
 
 ### Filtro de turno
 
-Con el filtro de **Turno** podés ver solo Mañana, Tarde o Noche. Con Noche, por ejemplo, solo aparecen las ventas de las cajas de ese turno.
+Con el filtro de **Turno** podés ver solo Mañana, Tarde o Noche. Con Noche, por ejemplo, solo aparecen las ventas de las cajas de ese turno. Para volver a ver todo, elegí **Todos los turnos**.
 
 > [!TIP]
 > Para comprobar el total de un día a mano, sumá las ventas de esa fecha en la lista de ventas ([guía 14](14-vender.md)). Tiene que dar lo mismo que la fila de "Por día".
@@ -98,7 +98,7 @@ Ordenado por **Cantidad**, la gaseosa y el alfajor empatan en 2 unidades. Como l
 Debajo de la lista hay dos líneas:
 
 - **Total**: 3 productos por **$ 10.212**.
-- **Varios (aparte)**: 1 venta por **$ 700**.
+- **Varios (aparte)**: 1 vez por **$ 700**.
 
 10.212 + 700 = **$ 10.912**, lo mismo que "Vendido" en Ventas.
 

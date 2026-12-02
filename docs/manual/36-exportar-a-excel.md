@@ -10,6 +10,8 @@ Necesitás: un reporte abierto con las fechas y los filtros que querés. Funcion
 3. Mientras se arma el archivo, el botón dice **Armando el Excel…** y queda apagado.
 4. Cuando termina, el archivo se baja a la PC, con el nombre de la tabla de abajo.
 
+Cada exportación queda registrada: quién la hizo, cuándo, qué reporte, los filtros y desde dónde se hizo. El registro no guarda importes.
+
 El Excel tiene **los mismos filtros y los mismos totales** que la pantalla. Si en la pantalla ves $ 10.912 de vendido, en el Excel también.
 
 > [!NOTE]
@@ -69,11 +71,11 @@ Las primeras seis filas quedan fijas al bajar, para que siempre se vean los tít
 - Si Windows está en español (Argentina), los decimales se ven con coma.
 - **Los números son números**: se pueden sumar, ordenar o filtrar en la planilla.
 - **El archivo no tiene fórmulas.** Los totales son los que calculó el sistema. Si cambiás un número a mano, el total no se vuelve a calcular.
-- Los textos que escribió alguien, por ejemplo la descripción de un "Varios", se guardan como texto. Si empiezan con `=`, `+`, `-` o `@`, el Excel no los ejecuta: se ven como texto.
+- Los textos que escribió alguien, por ejemplo la descripción de un "Varios", se guardan como texto. Si empiezan con `=`, `+`, `-` o `@`, aparecen en el Excel con un **apóstrofo adelante** (por ejemplo, `'-Promo`). Es la protección contra fórmulas y es a propósito: así el Excel no los ejecuta como fórmula.
 
 ## Límites
 
-- **Rango**: hasta **366 días de trabajo** por archivo. Para más, bajá un año por vez.
+- **Rango**: hasta **366 días de trabajo** por archivo. Para más, bajá un año por vez. Si el rango es más largo, la pantalla dice: "El rango puede ser de hasta 366 días. Elegí fechas más cercanas o exportá por partes." Si la fecha final es anterior a la inicial, dice: "La fecha final no puede ser anterior a la inicial."
 - **Filas**: un archivo puede tener hasta **20.000 filas** de datos, sumando todas las hojas. Si pasa, la pantalla dice: "Son demasiadas filas para un Excel: elegí menos días o más filtros." En el uso normal del kiosco no pasa; puede pasar con "Varios" o "Sin movimiento" de rangos muy largos.
 - **Una exportación por vez.** Si otra persona está bajando un Excel, el sistema no arranca el tuyo y dice: "Se está armando otro Excel, probá en unos segundos." Esperá unos segundos y tocá **Exportar a Excel** de nuevo.
 - **Tiempo**: si el reporte tarda demasiado, dice: "Tardó demasiado: probá con menos días."

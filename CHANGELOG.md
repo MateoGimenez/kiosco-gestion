@@ -22,7 +22,6 @@ En curso. Pendiente de la prueba del dueño con los pasos de "Cómo probarlo" de
 
 ### Pendiente
 
-- Textos de algunos elementos de la pantalla de reportes que se confirman al terminarla (marcados como pendientes en las guías 33, 34 y 35): link al detalle de la caja, link a la cuenta corriente desde la deuda, etiqueta del filtro de vendedor en "Varios" y etiqueta del buscador de stock valorizado.
 - Visor de auditoría solo para el dueño: no entra en esta etapa, pasa a la etapa 8.
 
 ## Etapa 6: Precios

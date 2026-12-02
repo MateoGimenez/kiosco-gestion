@@ -31,13 +31,13 @@ En **Por empleado**, el reporte dice "Según quién abrió la caja".
 
 - **Por turno**: los tres turnos, con sus faltantes, sobrantes y neto.
 - **Por empleado**: una fila por cada persona que abrió una caja en el rango, con cuántas cajas abrió, cuántas tienen diferencia, faltantes, sobrantes y neto.
-- **Lista de cajas**: una fila por caja, con su día, turno, quién la abrió y quién la cerró, el efectivo inicial, lo esperado, lo contado, la diferencia, la **diferencia de apertura** y la cantidad de notas. Para ver la caja completa, tocá <!-- PENDIENTE: texto del link al detalle de la caja --> en su fila.
+- **Lista de cajas**: una fila por caja, con su día, turno, quién la abrió y quién la cerró, el efectivo inicial, lo esperado, lo contado, la diferencia, la **diferencia de apertura** y la cantidad de notas. Para ver la caja completa, tocá la caja en su fila: en la columna **Caja** cada una es un link con su fecha y turno (por ejemplo "02/11/2026 · Mañana") y debajo "Caja #N". Tocándolo se abre el detalle de esa caja.
 
 La **diferencia de apertura** es informativa: compara el efectivo con el que se abrió la caja con lo contado en el cierre anterior. No se suma a las diferencias de cierre. Cómo se lee, en [guía 22](22-arqueo-y-diferencias.md).
 
 ### Filtros
 
-- **Turno**: Mañana, Tarde o Noche.
+- **Turno**: Mañana, Tarde o Noche. Para ver todos, elegí **Todos los turnos**.
 - **Abrió**: solo las cajas que abrió esa persona.
 - **Solo con diferencia**: muestra solo las cajas con faltante o sobrante (los dos).
 
@@ -107,7 +107,7 @@ Otras columnas:
 - **Última compra**: la fecha de la última compra que todavía estaba vigente a esa fecha (una compra anulada antes de la fecha no cuenta).
 - **Último pago**: la fecha del último pago hasta esa fecha.
 - Los saldos a favor se muestran en otro color.
-- Para ver la cuenta de un proveedor, tocá <!-- PENDIENTE: texto del link a la cuenta corriente del proveedor --> en su fila.
+- Para ver la cuenta de un proveedor, tocá su nombre en la fila: es un link que abre su ficha con la cuenta corriente.
 - **Mostrar los de saldo 0**: agrega a la lista los proveedores que están en cero.
 
 ## Ventas de "Varios"
@@ -142,4 +142,4 @@ Las líneas de ventas anuladas no entran en la lista ni en el resumen: aparecen 
 > [!TIP]
 > El resumen sirve para ver de un vistazo quién usa "Varios" más que los demás. Es para revisar y preguntar, no para sacar conclusiones sin mirar las ventas.
 
-Para ver solo las ventas de una persona, usá el filtro de vendedor <!-- PENDIENTE: etiqueta del filtro de vendedor (Varios) -->. El filtro cambia la lista, el total y el resumen.
+Para ver solo las ventas de una persona, usá el filtro **Vendedor** y elegí su nombre. Para volver a ver todos, elegí **Todos**. El filtro cambia la lista, el total y el resumen.
