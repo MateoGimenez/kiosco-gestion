@@ -444,3 +444,8 @@
     font-size: var(--text-2xl);
   }
 }
+
+/* Tablas cortas (resúmenes): entran en media pantalla sin deslizar */
+.rtable--stack {
+  min-width: 0;
+}
