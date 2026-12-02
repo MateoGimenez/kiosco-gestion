@@ -21,6 +21,7 @@ import { createHealthRouter } from './modules/health/health.routes';
 import { createPaymentMethodsRouter } from './modules/payment-methods/payment-methods.routes';
 import { createPricingRouter } from './modules/pricing/pricing.routes';
 import { createProductsRouter } from './modules/products/products.routes';
+import { createReportsRouter } from './modules/reports/reports.routes';
 import { createPurchasesRouter } from './modules/purchases/purchases.routes';
 import { createSuppliersRouter } from './modules/suppliers/suppliers.routes';
 import { createSalesRouter } from './modules/sales/sales.routes';
@@ -37,6 +38,8 @@ export interface CreateAppOptions {
   loginLimiter?: LoginLimiter;
   /** SOLO PARA TESTS: dirección de socket simulada (ADR 003, punto 10). */
   remoteAddressOverride?: AppContext['remoteAddressOverride'];
+  /** SOLO PARA TESTS: tope de filas de la exportación a Excel. */
+  reportExportMaxRows?: number;
 }
 
 /** Tamaño máximo del cuerpo JSON. Alcanza de sobra para una venta con muchas líneas. */
@@ -52,6 +55,7 @@ export function createApp(options: CreateAppOptions): Express {
     loginLimiter: options.loginLimiter ?? new LoginLimiter(config.login),
     auditThrottle: new AuditThrottle(),
     remoteAddressOverride: options.remoteAddressOverride,
+    reportExportMaxRows: options.reportExportMaxRows,
   };
   const app = express();
 
@@ -113,6 +117,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(createSuppliersRouter(ctx));
   app.use(createPurchasesRouter(ctx));
   app.use(createPricingRouter(ctx));
+  app.use(createReportsRouter(ctx));
   // Acá se montan los módulos de cada etapa (products, sales...). Toda ruta nueva se
   // registra con `defineRoute`: un test falla si alguna no declara `access`.
 

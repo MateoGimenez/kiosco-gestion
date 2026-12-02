@@ -14,3 +14,4 @@ export * from './sales';
 export * from './suppliers';
 export * from './purchases';
 export * from './pricing';
+export * from './reports';

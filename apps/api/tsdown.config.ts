@@ -3,10 +3,12 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  // El worker de bcrypt (ADR 004) es una entrada más: queda como dist/bcrypt.worker.mjs, al lado de server.mjs.
+  // Los workers (bcrypt, ADR 004; Excel, ADR 008) son entradas más: queda como dist/bcrypt.worker.mjs, al lado de server.mjs.
   entry: {
     server: 'src/server.ts',
     'bcrypt.worker': 'src/modules/auth/bcrypt.worker.ts',
+    // El worker que arma el Excel de los reportes (ADR 008): dist/reports.xlsx.worker.mjs.
+    'reports.xlsx.worker': 'src/modules/reports/reports.xlsx.worker.ts',
   },
   format: 'esm',
   platform: 'node',

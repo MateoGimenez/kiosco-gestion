@@ -18,5 +18,7 @@ export interface AppContext {
    * Solo para tests: dirección del socket a usar en lugar de la real, para probar la
    * clasificación por IP (ADR 003, punto 10). El servidor real nunca lo pasa.
    */
+  /** SOLO PARA TESTS: tope de filas de la exportación a Excel (por defecto `REPORT_EXPORT_MAX_ROWS`). */
+  reportExportMaxRows?: number | undefined;
   remoteAddressOverride?: ((req: import('express').Request) => string | undefined) | undefined;
 }

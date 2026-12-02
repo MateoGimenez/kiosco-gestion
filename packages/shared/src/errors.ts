@@ -115,6 +115,11 @@ export const ERROR_CODES = {
   BULK_UPDATE_AMOUNT_OUT_OF_RANGE: 'BULK_UPDATE_AMOUNT_OUT_OF_RANGE',
   PRODUCT_NOT_IN_COST_CHANGES: 'PRODUCT_NOT_IN_COST_CHANGES',
   NO_SUGGESTED_PRICE: 'NO_SUGGESTED_PRICE',
+  // Reportes y exportación a Excel (docs/api/reportes.md, sección 8).
+  /** 422: el Excel tendría más de `REPORT_EXPORT_MAX_ROWS` filas. */
+  REPORT_TOO_LARGE: 'REPORT_TOO_LARGE',
+  /** 503: la consulta del reporte superó el tiempo máximo (15 s). */
+  REPORT_TIMEOUT: 'REPORT_TIMEOUT',
 } as const;
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 

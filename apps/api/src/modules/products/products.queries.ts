@@ -106,15 +106,14 @@ export async function pageProductIds(
   pageSize: number,
 ): Promise<{ ids: number[]; total: number }> {
   const offset = (page - 1) * pageSize;
-  const [rows, totals] = await Promise.all([
-    db.$queryRaw<{ id: number }[]>`
-      SELECT p.id FROM products p JOIN subcategories s ON s.id = p.subcategory_id
-      WHERE ${where}
-      ORDER BY ${orderBy}
-      LIMIT ${pageSize} OFFSET ${offset}`,
-    db.$queryRaw<{ total: number }[]>`
-      SELECT COUNT(*)::int AS total FROM products p JOIN subcategories s ON s.id = p.subcategory_id
-      WHERE ${where}`,
-  ]);
+  // Una consulta por vez: este helper también corre dentro de transacciones (una sola conexión).
+  const rows = await db.$queryRaw<{ id: number }[]>`
+    SELECT p.id FROM products p JOIN subcategories s ON s.id = p.subcategory_id
+    WHERE ${where}
+    ORDER BY ${orderBy}
+    LIMIT ${pageSize} OFFSET ${offset}`;
+  const totals = await db.$queryRaw<{ total: number }[]>`
+    SELECT COUNT(*)::int AS total FROM products p JOIN subcategories s ON s.id = p.subcategory_id
+    WHERE ${where}`;
   return { ids: rows.map((r) => r.id), total: totals[0]?.total ?? 0 };
 }
