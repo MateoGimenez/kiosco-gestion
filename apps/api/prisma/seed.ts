@@ -3,7 +3,8 @@
 // Qué carga: categorías y subcategorías de un kiosco argentino, el producto especial "Varios" (H-09) y
 // unos 50 productos con costos, IVA, márgenes, precios sugeridos y stock inicial.
 //
-// Usuarios: NO se crea ninguno acá (así no hay contraseñas de ejemplo que lleguen a producción).
+// Usuarios: el dueño NO se crea acá (así no hay contraseñas de ejemplo que lleguen a producción). Solo las
+// ventas de ejemplo de los reportes crean 3 usuarios (Ana, Beto, Lucía) con una contraseña al azar que nadie conoce.
 // El dueño se crea con `npm run owner:reset`. Como todo movimiento de stock necesita un usuario,
 // el stock inicial se carga a nombre del primer dueño que exista; si todavía no hay ninguno, los
 // productos quedan con stock 0 y alcanza con volver a correr `npm run db:seed` después de crear al dueño.
@@ -13,11 +14,15 @@
 // habitual recibe uno según su categoría, y a un proveedor se le carga un saldo inicial de ejemplo (a nombre del
 // primer dueño; si todavía no hay dueño, se saltea y se carga al volver a correr el seed).
 //
+// Ventas de ejemplo para los reportes (etapa 7): las carga `seed-report-samples.ts` (usuarios de ejemplo sin
+// contraseña conocida, 7 días de cajas y ventas, compras y pagos a proveedores). Ver ese archivo.
+//
 // Códigos de barras: EAN-13 válidos (dígito verificador correcto) pero INVENTADOS. Empiezan con "299",
 // dentro del rango 200-299 que GS1 reserva para uso interno, así que nunca coinciden con una marca real.
 import { suggestedPrice, finalFromNet } from '@kiosco/shared';
 import { createPrismaClient } from '../src/db/prisma';
 import type { PrismaClient } from '../src/generated/client';
+import { ensureReportSamples } from './seed-report-samples';
 
 type Unit = 'UNIT' | 'KG';
 
@@ -802,6 +807,7 @@ async function main(): Promise<void> {
       `Seed: ${sup.created} proveedores nuevos, ${sup.assigned} productos con proveedor habitual asignado, ` +
         `${sup.openingBalances} saldo(s) inicial(es).`,
     );
+    console.log(`Seed: ${await ensureReportSamples(prisma, owner)}`);
     console.log(
       `Seed: ${CATEGORIES.length} categorías, ${created} productos nuevos` +
         `${createdMisc ? ' y "Varios"' : ''}; stock inicial cargado en ${stockLoaded} productos.`,

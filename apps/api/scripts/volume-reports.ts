@@ -45,7 +45,9 @@ if (command !== 'load' && command !== 'drop') {
   process.exit(1);
 }
 if (!/^kiosco_volume[a-z0-9_]*$/.test(DB_NAME)) {
-  console.error(`Por seguridad, la base tiene que llamarse "kiosco_volume..." (pediste "${DB_NAME}").`);
+  console.error(
+    `Por seguridad, la base tiene que llamarse "kiosco_volume..." (pediste "${DB_NAME}").`,
+  );
   process.exit(1);
 }
 if (!Number.isInteger(DAYS) || DAYS < 1 || DAYS > 366) {
@@ -139,9 +141,19 @@ async function dropDatabase(): Promise<void> {
 // ---------------------------------------------------------------------------------------------------------
 const CATEGORIES: { name: string; subs: string[]; vat: number; margin: number }[] = [
   { name: 'Bebidas', subs: ['Gaseosas', 'Aguas', 'Jugos', 'Cervezas'], vat: 21, margin: 35 },
-  { name: 'Golosinas', subs: ['Chocolates', 'Caramelos', 'Alfajores', 'Chicles'], vat: 21, margin: 45 },
+  {
+    name: 'Golosinas',
+    subs: ['Chocolates', 'Caramelos', 'Alfajores', 'Chicles'],
+    vat: 21,
+    margin: 45,
+  },
   { name: 'Cigarrillos', subs: ['Cigarrillos', 'Encendedores'], vat: 21, margin: 12 },
-  { name: 'Almacén', subs: ['Galletitas', 'Snacks', 'Infusiones', 'Panificados', 'Conservas'], vat: 21, margin: 30 },
+  {
+    name: 'Almacén',
+    subs: ['Galletitas', 'Snacks', 'Infusiones', 'Panificados', 'Conservas'],
+    vat: 21,
+    margin: 30,
+  },
   { name: 'Lácteos', subs: ['Leches', 'Yogures', 'Quesos'], vat: 10.5, margin: 25 },
   { name: 'Fiambrería', subs: ['Fiambres y quesos'], vat: 10.5, margin: 30 },
   { name: 'Limpieza', subs: ['Limpieza del hogar', 'Perfumería'], vat: 21, margin: 38 },
@@ -205,7 +217,9 @@ async function load(): Promise<void> {
   } finally {
     await db.end();
   }
-  console.log(`Listo en ${Math.round((Date.now() - t0) / 1000)} s. Base: ${DB_NAME} (misma conexión que DATABASE_URL, con otro nombre de base).`);
+  console.log(
+    `Listo en ${Math.round((Date.now() - t0) / 1000)} s. Base: ${DB_NAME} (misma conexión que DATABASE_URL, con otro nombre de base).`,
+  );
 }
 
 async function generate(db: pg.Client): Promise<void> {
@@ -216,7 +230,14 @@ async function generate(db: pg.Client): Promise<void> {
 
   // Prisma llena `updated_at` desde el cliente (no tiene DEFAULT en la base): acá, solo en esta base de
   // prueba, se le pone un DEFAULT para poder cargar con SQL directo.
-  for (const t of ['users', 'categories', 'subcategories', 'products', 'suppliers', 'cash_sessions']) {
+  for (const t of [
+    'users',
+    'categories',
+    'subcategories',
+    'products',
+    'suppliers',
+    'cash_sessions',
+  ]) {
     await db.query(`ALTER TABLE "${t}" ALTER COLUMN "updated_at" SET DEFAULT now()`);
   }
 
@@ -233,7 +254,13 @@ async function generate(db: pg.Client): Promise<void> {
   await bulk(
     db,
     'users',
-    [['id', 'int'], ['username', 'text'], ['full_name', 'text'], ['role', 'user_role'], ['password_hash', 'text']],
+    [
+      ['id', 'int'],
+      ['username', 'text'],
+      ['full_name', 'text'],
+      ['role', 'user_role'],
+      ['password_hash', 'text'],
+    ],
     userRows.map((r) => [...r, 'x-sin-login']),
   );
   const employees = [4, 5, 6, 7];
@@ -251,12 +278,39 @@ async function generate(db: pg.Client): Promise<void> {
       subMeta.push({ id, vat: c.vat, margin: c.margin, isMisc: c.name === 'Varios' });
     }
   });
-  await bulk(db, 'categories', [['id', 'int'], ['name', 'text'], ['margin_percent', 'numeric']], catRows);
-  await bulk(db, 'subcategories', [['id', 'int'], ['category_id', 'int'], ['name', 'text']], subRows);
+  await bulk(
+    db,
+    'categories',
+    [
+      ['id', 'int'],
+      ['name', 'text'],
+      ['margin_percent', 'numeric'],
+    ],
+    catRows,
+  );
+  await bulk(
+    db,
+    'subcategories',
+    [
+      ['id', 'int'],
+      ['category_id', 'int'],
+      ['name', 'text'],
+    ],
+    subRows,
+  );
 
   const supplierRows: unknown[][] = [];
-  for (let s = 1; s <= N_SUPPLIERS; s++) supplierRows.push([s, `Proveedor ${String(s).padStart(2, '0')}`]);
-  await bulk(db, 'suppliers', [['id', 'int'], ['name', 'text']], supplierRows);
+  for (let s = 1; s <= N_SUPPLIERS; s++)
+    supplierRows.push([s, `Proveedor ${String(s).padStart(2, '0')}`]);
+  await bulk(
+    db,
+    'suppliers',
+    [
+      ['id', 'int'],
+      ['name', 'text'],
+    ],
+    supplierRows,
+  );
 
   // --- Productos --------------------------------------------------------------------------------------
   // Id 1 = "Varios". Del 2 al N_PRODUCTS+1, productos reales; el orden de popularidad es el orden de id
@@ -265,12 +319,28 @@ async function generate(db: pg.Client): Promise<void> {
   const products: Product[] = [];
   const productRows: unknown[][] = [];
   const miscSub = subMeta.find((s) => s.isMisc)!;
-  productRows.push([1, 'Varios', null, 'UNIT', miscSub.id, '0', '0', '21', '0', '0', null, true, true]);
+  productRows.push([
+    1,
+    'Varios',
+    null,
+    'UNIT',
+    miscSub.id,
+    '0',
+    '0',
+    '21',
+    '0',
+    '0',
+    null,
+    true,
+    true,
+  ]);
   for (let i = 0; i < N_PRODUCTS; i++) {
     const id = i + 2;
     const sub = pick(sellable);
     const unit: 'UNIT' | 'KG' = rnd() < 0.05 ? 'KG' : 'UNIT';
-    const netNum = Math.round(Math.min(15000, Math.max(40, Math.exp(6.4 + rnd() * 2.2 + (unit === 'KG' ? 1 : 0)))));
+    const netNum = Math.round(
+      Math.min(15000, Math.max(40, Math.exp(6.4 + rnd() * 2.2 + (unit === 'KG' ? 1 : 0)))),
+    );
     const vat = String(sub.vat);
     const net = netNum.toFixed(2);
     const cost = roundToCents(toDecimal(net).times(1 + sub.vat / 100)).toFixed(2);
@@ -294,16 +364,34 @@ async function generate(db: pg.Client): Promise<void> {
       false,
       !inactive,
     ]);
-    products.push({ id, name: `Producto ${String(id).padStart(4, '0')}`, unit, net, cost, vat, price, supplierId });
+    products.push({
+      id,
+      name: `Producto ${String(id).padStart(4, '0')}`,
+      unit,
+      net,
+      cost,
+      vat,
+      price,
+      supplierId,
+    });
   }
   await bulk(
     db,
     'products',
     [
-      ['id', 'int'], ['name', 'text'], ['barcode', 'text'], ['sale_unit', 'sale_unit'],
-      ['subcategory_id', 'int'], ['net_cost_price', 'numeric'], ['cost_price', 'numeric'],
-      ['vat_rate_percent', 'numeric'], ['sale_price', 'numeric'], ['stock_quantity', 'numeric'],
-      ['default_supplier_id', 'int'], ['is_miscellaneous', 'boolean'], ['is_active', 'boolean'],
+      ['id', 'int'],
+      ['name', 'text'],
+      ['barcode', 'text'],
+      ['sale_unit', 'sale_unit'],
+      ['subcategory_id', 'int'],
+      ['net_cost_price', 'numeric'],
+      ['cost_price', 'numeric'],
+      ['vat_rate_percent', 'numeric'],
+      ['sale_price', 'numeric'],
+      ['stock_quantity', 'numeric'],
+      ['default_supplier_id', 'int'],
+      ['is_miscellaneous', 'boolean'],
+      ['is_active', 'boolean'],
     ],
     productRows,
   );
@@ -348,7 +436,10 @@ async function generate(db: pg.Client): Promise<void> {
 
   for (let d = 0; d < DAYS; d++) {
     const day = addDays(firstDay, d);
-    const dayTotal = Math.max(150, Math.round(SALES_PER_DAY * (0.8 + rnd() * 0.4) * (d % 7 === 6 ? 0.8 : 1)));
+    const dayTotal = Math.max(
+      150,
+      Math.round(SALES_PER_DAY * (0.8 + rnd() * 0.4) * (d % 7 === 6 ? 0.8 : 1)),
+    );
     const sessionRows: unknown[][] = [];
     const saleRows: unknown[][] = [];
     const itemRows: unknown[][] = [];
@@ -357,7 +448,9 @@ async function generate(db: pg.Client): Promise<void> {
 
     for (const sh of SHIFTS) {
       sessionId++;
-      const openedAt = new Date(Date.parse(`${day}T00:00:00Z`) + (sh.hour + 3) * 3_600_000 + int(0, 10) * 60_000);
+      const openedAt = new Date(
+        Date.parse(`${day}T00:00:00Z`) + (sh.hour + 3) * 3_600_000 + int(0, 10) * 60_000,
+      );
       const closedAt = new Date(openedAt.getTime() + 8 * 3_600_000 + int(0, 20) * 60_000);
       const openedBy = pick(employees);
       const closedBy = rnd() < 0.85 ? openedBy : pick(managers);
@@ -366,9 +459,10 @@ async function generate(db: pg.Client): Promise<void> {
       let cashOut = 0;
 
       // Instantes de venta dentro del turno, en orden.
-      const times = Array.from({ length: nSales }, () => openedAt.getTime() + 60_000 + Math.floor(rnd() * (8 * 3_600_000 - 120_000))).sort(
-        (a, b) => a - b,
-      );
+      const times = Array.from(
+        { length: nSales },
+        () => openedAt.getTime() + 60_000 + Math.floor(rnd() * (8 * 3_600_000 - 120_000)),
+      ).sort((a, b) => a - b);
       for (const ts of times) {
         saleId++;
         const createdAt = new Date(ts);
@@ -376,7 +470,10 @@ async function generate(db: pg.Client): Promise<void> {
 
         // Líneas
         const nLines = weighted([1, 2, 3, 4, 5, 6, 7, 8], LINES_WEIGHTS);
-        const chosen = new Map<number, { p: Product | null; qty: string; price: string; desc: string | null }>();
+        const chosen = new Map<
+          number,
+          { p: Product | null; qty: string; price: string; desc: string | null }
+        >();
         for (let k = 0; k < nLines; k++) {
           const p = pickProduct();
           if (chosen.has(p.id)) continue;
@@ -393,38 +490,64 @@ async function generate(db: pg.Client): Promise<void> {
             p: null,
             qty: '1',
             price: String(int(2, 60) * 50),
-            desc: rnd() < 0.7 ? pick(['Pilas AA', 'Bolsa', 'Fotocopia', 'Recarga', 'Lapicera', 'Cargador']) : null,
+            desc:
+              rnd() < 0.7
+                ? pick(['Pilas AA', 'Bolsa', 'Fotocopia', 'Recarga', 'Lapicera', 'Cargador'])
+                : null,
           });
         }
 
         // Descuento (4 %), cobro (1 o 2 medios) y anulación (5 %)
         const subtotalGuess = calculateSale({
-          lines: lines.map((l) => ({ quantity: l.qty, unitPrice: l.price, vatRatePercent: l.p?.vat ?? '21' })),
+          lines: lines.map((l) => ({
+            quantity: l.qty,
+            unitPrice: l.price,
+            vatRatePercent: l.p?.vat ?? '21',
+          })),
         }).subtotal;
         let discount: { type: 'AMOUNT' | 'PERCENT'; value: string } | null = null;
         if (rnd() < 0.04) {
           discount =
             rnd() < 0.5
               ? { type: 'PERCENT', value: String(pick([5, 10])) }
-              : { type: 'AMOUNT', value: String(Math.min(Math.floor(subtotalGuess.toNumber() / 3), pick([100, 200, 500]))) };
+              : {
+                  type: 'AMOUNT',
+                  value: String(
+                    Math.min(Math.floor(subtotalGuess.toNumber() / 3), pick([100, 200, 500])),
+                  ),
+                };
           if (discount.type === 'AMOUNT' && Number(discount.value) < 1) discount = null;
         }
         const due = calculateSale({
-          lines: lines.map((l) => ({ quantity: l.qty, unitPrice: l.price, vatRatePercent: l.p?.vat ?? '21' })),
+          lines: lines.map((l) => ({
+            quantity: l.qty,
+            unitPrice: l.price,
+            vatRatePercent: l.p?.vat ?? '21',
+          })),
           discount,
         }).amountDue;
-        const m1 = weighted(METHODS, METHODS.map((m) => m.w));
+        const m1 = weighted(
+          METHODS,
+          METHODS.map((m) => m.w),
+        );
         const split = rnd() < 0.15 && due.gte(1000);
         const paymentsIn: { method: (typeof METHODS)[number]; amount: string }[] = [];
         if (split) {
           const m2 = pick(METHODS.filter((m) => m.id !== m1.id));
           const first = due.div(2).floor();
-          paymentsIn.push({ method: m1, amount: first.toFixed(2) }, { method: m2, amount: due.minus(first).toFixed(2) });
+          paymentsIn.push(
+            { method: m1, amount: first.toFixed(2) },
+            { method: m2, amount: due.minus(first).toFixed(2) },
+          );
         } else {
           paymentsIn.push({ method: m1, amount: due.toFixed(2) });
         }
         const calc = calculateSale({
-          lines: lines.map((l) => ({ quantity: l.qty, unitPrice: l.price, vatRatePercent: l.p?.vat ?? '21' })),
+          lines: lines.map((l) => ({
+            quantity: l.qty,
+            unitPrice: l.price,
+            vatRatePercent: l.p?.vat ?? '21',
+          })),
           discount,
           payments: paymentsIn.map((p) => ({ amount: p.amount, surchargePercent: p.method.pct })),
         });
@@ -475,14 +598,30 @@ async function generate(db: pg.Client): Promise<void> {
           payId++;
           const c = calc.payments[i]!;
           payRows.push([
-            payId, saleId, p.method.id, p.amount, c.surchargeBase.toFixed(2), p.method.pct, c.surchargeAmount.toFixed(2),
+            payId,
+            saleId,
+            p.method.id,
+            p.amount,
+            c.surchargeBase.toFixed(2),
+            p.method.pct,
+            c.surchargeAmount.toFixed(2),
           ]);
           if (p.method.kind === 'CASH') {
             cashIn += Number(p.amount);
             if (voided) {
               cashOut += Number(p.amount); // la devolución sale de la caja (PA-17)
               moveId++;
-              moveRows.push([moveId, sessionId, 'OUT', 'SALE_VOID_REFUND', 'Devolución por anulación', p.amount, saleId, pick(managers), voidedAt!.toISOString()]);
+              moveRows.push([
+                moveId,
+                sessionId,
+                'OUT',
+                'SALE_VOID_REFUND',
+                'Devolución por anulación',
+                p.amount,
+                saleId,
+                pick(managers),
+                voidedAt!.toISOString(),
+              ]);
             }
           }
         });
@@ -495,7 +634,17 @@ async function generate(db: pg.Client): Promise<void> {
         const amount = int(2, 30) * 100;
         cashOut += amount;
         moveId++;
-        moveRows.push([moveId, sessionId, 'OUT', 'EXPENSE', 'Gasto menor (ejemplo)', amount.toFixed(2), null, openedBy, new Date(openedAt.getTime() + 3_600_000).toISOString()]);
+        moveRows.push([
+          moveId,
+          sessionId,
+          'OUT',
+          'EXPENSE',
+          'Gasto menor (ejemplo)',
+          amount.toFixed(2),
+          null,
+          openedBy,
+          new Date(openedAt.getTime() + 3_600_000).toISOString(),
+        ]);
       }
 
       // Arqueo
@@ -505,9 +654,19 @@ async function generate(db: pg.Client): Promise<void> {
       const counted = Math.max(0, expected + diff);
       const nextOpening = counted.toFixed(2);
       sessionRows.push([
-        sessionId, sh.shift, day, openedBy, openedAt.toISOString(), openingCash, closedBy, closedAt.toISOString(),
-        counted.toFixed(2), expected.toFixed(2), (counted - expected).toFixed(2),
-        prevSession?.id ?? null, prevSession ? '0.00' : null,
+        sessionId,
+        sh.shift,
+        day,
+        openedBy,
+        openedAt.toISOString(),
+        openingCash,
+        closedBy,
+        closedAt.toISOString(),
+        counted.toFixed(2),
+        expected.toFixed(2),
+        (counted - expected).toFixed(2),
+        prevSession?.id ?? null,
+        prevSession ? '0.00' : null,
       ]);
       prevSession = { id: sessionId, counted: nextOpening };
     }
@@ -516,9 +675,19 @@ async function generate(db: pg.Client): Promise<void> {
       db,
       'cash_sessions',
       [
-        ['id', 'int'], ['shift', 'shift'], ['business_date', 'date'], ['opened_by_id', 'int'], ['opened_at', 'timestamptz'],
-        ['opening_cash', 'numeric'], ['closed_by_id', 'int'], ['closed_at', 'timestamptz'], ['counted_cash', 'numeric'],
-        ['expected_cash', 'numeric'], ['difference', 'numeric'], ['previous_cash_session_id', 'int'], ['opening_difference', 'numeric'],
+        ['id', 'int'],
+        ['shift', 'shift'],
+        ['business_date', 'date'],
+        ['opened_by_id', 'int'],
+        ['opened_at', 'timestamptz'],
+        ['opening_cash', 'numeric'],
+        ['closed_by_id', 'int'],
+        ['closed_at', 'timestamptz'],
+        ['counted_cash', 'numeric'],
+        ['expected_cash', 'numeric'],
+        ['difference', 'numeric'],
+        ['previous_cash_session_id', 'int'],
+        ['opening_difference', 'numeric'],
         ['status', 'cash_session_status'],
       ],
       sessionRows.map((r) => [...r, 'CLOSED']),
@@ -527,10 +696,23 @@ async function generate(db: pg.Client): Promise<void> {
       db,
       'sales',
       [
-        ['id', 'int'], ['cash_session_id', 'int'], ['user_id', 'int'], ['client_request_id', 'uuid'], ['request_hash', 'text'],
-        ['business_date', 'date'], ['status', 'sale_status'], ['subtotal', 'numeric'], ['discount_amount', 'numeric'],
-        ['discount_percent', 'numeric'], ['discount_reason', 'text'], ['surcharge_amount', 'numeric'], ['total', 'numeric'],
-        ['voided_at', 'timestamptz'], ['voided_by_id', 'int'], ['void_reason', 'text'], ['created_at', 'timestamptz'],
+        ['id', 'int'],
+        ['cash_session_id', 'int'],
+        ['user_id', 'int'],
+        ['client_request_id', 'uuid'],
+        ['request_hash', 'text'],
+        ['business_date', 'date'],
+        ['status', 'sale_status'],
+        ['subtotal', 'numeric'],
+        ['discount_amount', 'numeric'],
+        ['discount_percent', 'numeric'],
+        ['discount_reason', 'text'],
+        ['surcharge_amount', 'numeric'],
+        ['total', 'numeric'],
+        ['voided_at', 'timestamptz'],
+        ['voided_by_id', 'int'],
+        ['void_reason', 'text'],
+        ['created_at', 'timestamptz'],
       ],
       saleRows,
     );
@@ -538,10 +720,21 @@ async function generate(db: pg.Client): Promise<void> {
       db,
       'sale_items',
       [
-        ['id', 'int'], ['sale_id', 'int'], ['product_id', 'int'], ['product_name', 'text'], ['custom_description', 'text'],
-        ['sale_unit', 'sale_unit'], ['quantity', 'numeric'], ['unit_price', 'numeric'], ['unit_net_cost', 'numeric'],
-        ['unit_cost', 'numeric'], ['vat_rate_percent', 'numeric'], ['line_subtotal', 'numeric'], ['discount_amount', 'numeric'],
-        ['line_total', 'numeric'], ['line_net_total', 'numeric'],
+        ['id', 'int'],
+        ['sale_id', 'int'],
+        ['product_id', 'int'],
+        ['product_name', 'text'],
+        ['custom_description', 'text'],
+        ['sale_unit', 'sale_unit'],
+        ['quantity', 'numeric'],
+        ['unit_price', 'numeric'],
+        ['unit_net_cost', 'numeric'],
+        ['unit_cost', 'numeric'],
+        ['vat_rate_percent', 'numeric'],
+        ['line_subtotal', 'numeric'],
+        ['discount_amount', 'numeric'],
+        ['line_total', 'numeric'],
+        ['line_net_total', 'numeric'],
       ],
       itemRows,
     );
@@ -549,8 +742,13 @@ async function generate(db: pg.Client): Promise<void> {
       db,
       'sale_payments',
       [
-        ['id', 'int'], ['sale_id', 'int'], ['payment_method_id', 'int'], ['amount', 'numeric'], ['surcharge_base', 'numeric'],
-        ['surcharge_percent', 'numeric'], ['surcharge_amount', 'numeric'],
+        ['id', 'int'],
+        ['sale_id', 'int'],
+        ['payment_method_id', 'int'],
+        ['amount', 'numeric'],
+        ['surcharge_base', 'numeric'],
+        ['surcharge_percent', 'numeric'],
+        ['surcharge_amount', 'numeric'],
       ],
       payRows,
     );
@@ -558,8 +756,15 @@ async function generate(db: pg.Client): Promise<void> {
       db,
       'cash_movements',
       [
-        ['id', 'int'], ['cash_session_id', 'int'], ['direction', 'cash_direction'], ['reason', 'cash_movement_reason'],
-        ['description', 'text'], ['amount', 'numeric'], ['sale_id', 'int'], ['user_id', 'int'], ['created_at', 'timestamptz'],
+        ['id', 'int'],
+        ['cash_session_id', 'int'],
+        ['direction', 'cash_direction'],
+        ['reason', 'cash_movement_reason'],
+        ['description', 'text'],
+        ['amount', 'numeric'],
+        ['sale_id', 'int'],
+        ['user_id', 'int'],
+        ['created_at', 'timestamptz'],
       ],
       moveRows,
     );
@@ -568,25 +773,48 @@ async function generate(db: pg.Client): Promise<void> {
 
   // Las secuencias quedan después del último id cargado a mano.
   for (const [table, max] of [
-    ['users', 7], ['categories', CATEGORIES.length], ['subcategories', subRows.length], ['suppliers', N_SUPPLIERS],
-    ['products', N_PRODUCTS + 1], ['cash_sessions', sessionId], ['sales', saleId], ['sale_items', itemId],
-    ['sale_payments', payId], ['cash_movements', moveId],
+    ['users', 7],
+    ['categories', CATEGORIES.length],
+    ['subcategories', subRows.length],
+    ['suppliers', N_SUPPLIERS],
+    ['products', N_PRODUCTS + 1],
+    ['cash_sessions', sessionId],
+    ['sales', saleId],
+    ['sale_items', itemId],
+    ['sale_payments', payId],
+    ['cash_movements', moveId],
   ] as const) {
     await db.query(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), $1)`, [max]);
   }
   console.log(`Ventas: ${totalSales}, líneas: ${totalItems}, cajas: ${sessionId}.`);
 }
 
-async function loadPurchases(db: pg.Client, products: Product[], firstDay: string, lastDay: string): Promise<void> {
+async function loadPurchases(
+  db: pg.Client,
+  products: Product[],
+  firstDay: string,
+  lastDay: string,
+): Promise<void> {
   const purchaseRows: unknown[][] = [];
   const itemRows: unknown[][] = [];
   const entryRows: unknown[][] = [];
   const bySupplier = new Map<number, Product[]>();
-  for (const p of products) bySupplier.set(p.supplierId, [...(bySupplier.get(p.supplierId) ?? []), p]);
+  for (const p of products)
+    bySupplier.set(p.supplierId, [...(bySupplier.get(p.supplierId) ?? []), p]);
 
   // Saldo inicial a 10 proveedores, el día anterior al primero.
   for (let s = 1; s <= 10; s++) {
-    entryRows.push([s, s, 'OPENING_BALANCE', String(int(5, 80) * 1000) + '.00', addDays(firstDay, -1), null, null, 'Saldo inicial', 1]);
+    entryRows.push([
+      s,
+      s,
+      'OPENING_BALANCE',
+      String(int(5, 80) * 1000) + '.00',
+      addDays(firstDay, -1),
+      null,
+      null,
+      'Saldo inicial',
+      1,
+    ]);
   }
   let entryId = 10;
   let purchaseId = 0;
@@ -599,8 +827,8 @@ async function loadPurchases(db: pg.Client, products: Product[], firstDay: strin
       const supplierId = int(1, N_SUPPLIERS);
       const pool = bySupplier.get(supplierId)!;
       const n = int(4, 14);
-      let netTotal = toDecimal(0);
-      let vatTotal = toDecimal(0);
+      let netTotal = toDecimal('0');
+      let vatTotal = toDecimal('0');
       const used = new Set<number>();
       for (let i = 0; i < n; i++) {
         const p = pick(pool);
@@ -626,37 +854,95 @@ async function loadPurchases(db: pg.Client, products: Product[], firstDay: strin
           unitNet = p.net;
           lineNet = roundToCents(toDecimal(qty).times(unitNet)).toFixed(2);
         }
-        const unitCost = roundToCents(toDecimal(unitNet).times(toDecimal(1).plus(toDecimal(p.vat).div(100)))).toFixed(2);
-        const lineTotal = roundToCents(toDecimal(lineNet).times(toDecimal(1).plus(toDecimal(p.vat).div(100))));
+        const unitCost = roundToCents(
+          toDecimal(unitNet).times(toDecimal('1').plus(toDecimal(p.vat).div(100))),
+        ).toFixed(2);
+        const lineTotal = roundToCents(
+          toDecimal(lineNet).times(toDecimal('1').plus(toDecimal(p.vat).div(100))),
+        );
         netTotal = netTotal.plus(lineNet);
         vatTotal = vatTotal.plus(lineTotal.minus(lineNet));
         itemRows.push([
-          itemId, purchaseId, p.id, pack ? 'PACK' : 'UNIT', packCount, unitsPerPack, packNet, qty, unitNet, p.vat, unitCost,
-          lineNet, lineTotal.toFixed(2), unitNet, unitCost,
+          itemId,
+          purchaseId,
+          p.id,
+          pack ? 'PACK' : 'UNIT',
+          packCount,
+          unitsPerPack,
+          packNet,
+          qty,
+          unitNet,
+          p.vat,
+          unitCost,
+          lineNet,
+          lineTotal.toFixed(2),
+          unitNet,
+          unitCost,
         ]);
       }
-      const other = rnd() < 0.2 ? toDecimal(int(1, 20) * 100) : toDecimal(0);
+      const other = rnd() < 0.2 ? toDecimal(String(int(1, 20) * 100)) : toDecimal('0');
       const total = netTotal.plus(vatTotal).plus(other);
       const voided = rnd() < 0.03;
       const createdAt = new Date(Date.parse(`${day}T15:00:00Z`));
       purchaseRows.push([
-        purchaseId, supplierId, uuidFor('6', purchaseId), HASH64, pick(['INVOICE', 'DELIVERY_NOTE']), String(10000 + purchaseId), day,
-        netTotal.toFixed(2), vatTotal.toFixed(2), other.toFixed(2), total.toFixed(2), voided ? 'VOIDED' : 'CONFIRMED',
-        2, voided ? new Date(createdAt.getTime() + 3_600_000).toISOString() : null, voided ? 2 : null, voided ? 'Cargada dos veces (ejemplo)' : null,
+        purchaseId,
+        supplierId,
+        uuidFor('6', purchaseId),
+        HASH64,
+        pick(['INVOICE', 'DELIVERY_NOTE']),
+        String(10000 + purchaseId),
+        day,
+        netTotal.toFixed(2),
+        vatTotal.toFixed(2),
+        other.toFixed(2),
+        total.toFixed(2),
+        voided ? 'VOIDED' : 'CONFIRMED',
+        2,
+        voided ? new Date(createdAt.getTime() + 3_600_000).toISOString() : null,
+        voided ? 2 : null,
+        voided ? 'Cargada dos veces (ejemplo)' : null,
         createdAt.toISOString(),
       ]);
       entryId++;
-      entryRows.push([entryId, supplierId, 'PURCHASE', total.toFixed(2), day, purchaseId, null, null, 2]);
+      entryRows.push([
+        entryId,
+        supplierId,
+        'PURCHASE',
+        total.toFixed(2),
+        day,
+        purchaseId,
+        null,
+        null,
+        2,
+      ]);
       if (voided) {
         entryId++;
-        entryRows.push([entryId, supplierId, 'PURCHASE_VOID', total.neg().toFixed(2), day, purchaseId, null, null, 2]);
+        entryRows.push([
+          entryId,
+          supplierId,
+          'PURCHASE_VOID',
+          total.neg().toFixed(2),
+          day,
+          purchaseId,
+          null,
+          null,
+          2,
+        ]);
       } else if (rnd() < 0.7) {
         // Pago días después (nunca en el futuro).
         const payDay = addDays(day, int(0, 20));
         if (payDay <= lastDay) {
           entryId++;
           entryRows.push([
-            entryId, supplierId, 'PAYMENT', total.neg().toFixed(2), payDay, null, pick(['BANK_TRANSFER', 'CASH_OUTSIDE_REGISTER']), null, 2,
+            entryId,
+            supplierId,
+            'PAYMENT',
+            total.neg().toFixed(2),
+            payDay,
+            null,
+            pick(['BANK_TRANSFER', 'CASH_OUTSIDE_REGISTER']),
+            null,
+            2,
           ]);
         }
       }
@@ -666,10 +952,23 @@ async function loadPurchases(db: pg.Client, products: Product[], firstDay: strin
     db,
     'purchases',
     [
-      ['id', 'int'], ['supplier_id', 'int'], ['client_request_id', 'uuid'], ['request_hash', 'text'], ['document_type', 'purchase_document_type'],
-      ['document_number', 'text'], ['document_date', 'date'], ['net_total', 'numeric'], ['vat_total', 'numeric'],
-      ['other_charges_amount', 'numeric'], ['total', 'numeric'], ['status', 'purchase_status'], ['user_id', 'int'],
-      ['voided_at', 'timestamptz'], ['voided_by_id', 'int'], ['void_reason', 'text'], ['created_at', 'timestamptz'],
+      ['id', 'int'],
+      ['supplier_id', 'int'],
+      ['client_request_id', 'uuid'],
+      ['request_hash', 'text'],
+      ['document_type', 'purchase_document_type'],
+      ['document_number', 'text'],
+      ['document_date', 'date'],
+      ['net_total', 'numeric'],
+      ['vat_total', 'numeric'],
+      ['other_charges_amount', 'numeric'],
+      ['total', 'numeric'],
+      ['status', 'purchase_status'],
+      ['user_id', 'int'],
+      ['voided_at', 'timestamptz'],
+      ['voided_by_id', 'int'],
+      ['void_reason', 'text'],
+      ['created_at', 'timestamptz'],
     ],
     purchaseRows,
   );
@@ -677,10 +976,21 @@ async function loadPurchases(db: pg.Client, products: Product[], firstDay: strin
     db,
     'purchase_items',
     [
-      ['id', 'int'], ['purchase_id', 'int'], ['product_id', 'int'], ['quantity_mode', 'purchase_quantity_mode'], ['pack_count', 'numeric'],
-      ['units_per_pack', 'numeric'], ['pack_net_cost', 'numeric'], ['quantity', 'numeric'], ['unit_net_cost', 'numeric'],
-      ['vat_rate_percent', 'numeric'], ['unit_cost', 'numeric'], ['line_net_total', 'numeric'], ['line_total', 'numeric'],
-      ['previous_net_cost_price', 'numeric'], ['previous_cost_price', 'numeric'],
+      ['id', 'int'],
+      ['purchase_id', 'int'],
+      ['product_id', 'int'],
+      ['quantity_mode', 'purchase_quantity_mode'],
+      ['pack_count', 'numeric'],
+      ['units_per_pack', 'numeric'],
+      ['pack_net_cost', 'numeric'],
+      ['quantity', 'numeric'],
+      ['unit_net_cost', 'numeric'],
+      ['vat_rate_percent', 'numeric'],
+      ['unit_cost', 'numeric'],
+      ['line_net_total', 'numeric'],
+      ['line_total', 'numeric'],
+      ['previous_net_cost_price', 'numeric'],
+      ['previous_cost_price', 'numeric'],
     ],
     itemRows,
   );
@@ -688,15 +998,28 @@ async function loadPurchases(db: pg.Client, products: Product[], firstDay: strin
     db,
     'supplier_account_entries',
     [
-      ['id', 'int'], ['supplier_id', 'int'], ['type', 'supplier_entry_type'], ['amount', 'numeric'], ['entry_date', 'date'],
-      ['purchase_id', 'int'], ['payment_source', 'supplier_payment_source'], ['description', 'text'], ['user_id', 'int'],
+      ['id', 'int'],
+      ['supplier_id', 'int'],
+      ['type', 'supplier_entry_type'],
+      ['amount', 'numeric'],
+      ['entry_date', 'date'],
+      ['purchase_id', 'int'],
+      ['payment_source', 'supplier_payment_source'],
+      ['description', 'text'],
+      ['user_id', 'int'],
     ],
     entryRows,
   );
-  for (const [table, max] of [['purchases', purchaseId], ['purchase_items', itemId], ['supplier_account_entries', entryId]] as const) {
+  for (const [table, max] of [
+    ['purchases', purchaseId],
+    ['purchase_items', itemId],
+    ['supplier_account_entries', entryId],
+  ] as const) {
     await db.query(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), $1)`, [max]);
   }
-  console.log(`Compras: ${purchaseId}, líneas de compra: ${itemId}, movimientos de cuenta: ${entryId}.`);
+  console.log(
+    `Compras: ${purchaseId}, líneas de compra: ${itemId}, movimientos de cuenta: ${entryId}.`,
+  );
 }
 
 try {
