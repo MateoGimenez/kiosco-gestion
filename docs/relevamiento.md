@@ -239,5 +239,7 @@ En H-72 a H-76 se aceptaron todas las recomendaciones del arquitecto (`requisito
 | H-80 Diferencia de caja por empleado | Se le cuenta a **quien abrió la caja**; en el detalle se ven **los dos nombres** (quién abrió y quién cerró). Se descartaron: a quien la cerró, y dos resúmenes (uno por cada uno). |
 | H-81 Largo máximo del rango | **Hasta 366 días** (un año) por reporte; para más, se pide año por año. Se descartaron: hasta 92 días y sin tope. |
 | Visor de auditoría solo para el dueño | **Queda para más adelante**: no entra en la etapa 7. Anotado como deuda en `plan.md`, etapa 8. |
+| Registrar quién exporta cada Excel (2026-12-02) | **Sí, todas las exportaciones** (`REPORT_EXPORT`): usuario, reporte, filtros, cantidad de filas, puerta e IP; **sin importes** ni contenido del archivo. Recomendación de `seguridad`. Hasta el visor de la etapa 8 se consulta en la base. |
+| Apóstrofo de protección en el Excel (2026-12-02) | **Se deja**: los textos que empiezan con `=`, `+`, `-` o `@` se guardan con `'` adelante y así se ven en el Excel (casi nunca pasa). Es la protección contra fórmulas. |
 
 En H-77 a H-81 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.11, `docs/api/reportes.md` 11).
