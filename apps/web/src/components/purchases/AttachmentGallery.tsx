@@ -5,7 +5,7 @@ import { friendlyMessage } from '../../lib/apiMessages';
 import { purchaseKeys, purchasesApi } from '../../lib/purchases/api';
 import { MAX_ATTACHMENTS, formatFileSize } from '../../lib/purchases/attachments';
 import type { PurchaseAttachment } from '../../lib/purchases/types';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { Button } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { AttachmentPicker, type PickedFile } from './AttachmentPicker';

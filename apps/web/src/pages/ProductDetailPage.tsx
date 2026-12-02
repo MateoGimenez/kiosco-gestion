@@ -17,7 +17,7 @@ import { catalogApi, keys } from '../lib/catalog/api';
 import { SALE_UNIT_LABELS, isNegative, quantityText } from '../lib/catalog/labels';
 import { formatPrice } from '../lib/catalog/pricing';
 import { hasCost } from '../lib/catalog/types';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { isManagerOrOwner, useIsRemote, useRole } from '../lib/useRole';
 
 const MARGIN_SOURCE_LABELS = {

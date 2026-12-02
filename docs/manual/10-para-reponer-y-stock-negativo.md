@@ -28,6 +28,8 @@ Ejemplo: un producto tiene un mínimo de 12 y hay 10. En la lista dice **Hay 10*
 
 Si no hay nada, dice "No hay nada para reponer por ahora. Todo está en orden."
 
+Para llevar la lista a una planilla o guardarla, tocá **Exportar a Excel**. El archivo es una foto de hoy: dice la fecha y la hora en que se hizo. Ver [guía 36](36-exportar-a-excel.md).
+
 > [!TIP]
 > Para ver un producto puntual, usá el buscador de la pantalla: "Buscar por código de barras o nombre".
 

@@ -11,7 +11,7 @@ import { Pagination } from '../components/Pagination';
 import { catalogApi, keys } from '../lib/catalog/api';
 import { MOVEMENT_TYPE_LABELS, quantityText, signedQuantityText } from '../lib/catalog/labels';
 import { REASON_LABELS } from '../lib/catalog/stockAdjustment';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { useRole } from '../lib/useRole';
 
 export function StockMovementsPage() {

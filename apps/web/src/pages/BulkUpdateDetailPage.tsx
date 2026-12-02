@@ -6,7 +6,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { ApiError } from '../lib/api';
 import { formatPrice } from '../lib/catalog/pricing';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { bulkApi, pricingKeys } from '../lib/pricing/api';
 import { TARGET_LABELS, filterText, percentText } from '../lib/pricing/labels';
 

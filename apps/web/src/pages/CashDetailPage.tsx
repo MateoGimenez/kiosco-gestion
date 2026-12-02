@@ -23,7 +23,7 @@ import {
   hasOpeningDifference,
 } from '../lib/cash/labels';
 import type { CashSessionDetail } from '../lib/cash/types';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { salesApi } from '../lib/sales/api';
 import { SHIFT_LABELS, formatBusinessDate } from '../lib/sales/labels';
 import { useIsRemote } from '../lib/useRole';

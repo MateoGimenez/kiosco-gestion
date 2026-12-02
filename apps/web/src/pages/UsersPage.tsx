@@ -10,7 +10,7 @@ import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { ROLE_LABELS } from '../lib/roles';
 
 export function UsersPage() {

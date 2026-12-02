@@ -2,6 +2,29 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
+## Etapa 7: Reportes y Excel
+
+En curso. Pendiente de la prueba del dueño con los pasos de "Cómo probarlo" del plan.
+
+### Agregado
+
+- **Reportes** (menú **Reportes**, encargado y dueño, también desde afuera del local): **Ventas** por día de trabajo, turno, caja y medio de pago, con el recargo aparte; **Más vendidos** por importe o cantidad; **Sin movimiento**; **Diferencias de caja** por turno y por empleado (la diferencia se cuenta a quien abrió la caja); **Deuda con proveedores** de hoy o a una fecha pasada ("Saldos al"); **Ventas de "Varios"** con el resumen por vendedor (cierra la deuda B4 de la etapa 3).
+- **Ganancia** y **Stock valorizado**, solo dueño. La ganancia se calcula sobre el neto, con el costo del momento de la venta, sin el recargo y sin "Varios". El stock se valoriza a costo neto, y los negativos van aparte y no restan.
+- **Para reponer** con el botón **Exportar a Excel**.
+- **Exportar a Excel** en cada reporte: archivo con los mismos totales que la pantalla, formato argentino, sin fórmulas, nombre con el reporte y las fechas. Límites: 366 días de trabajo por consulta y 20.000 filas por archivo; una exportación por vez.
+- **Día de trabajo.** Los reportes usan el día de trabajo guardado en cada venta y caja: una venta de madrugada, antes de la hora de corte, cuenta para el día anterior, y cambiar la hora de corte no mueve los días pasados.
+- **Documentación.** Contrato de la API de reportes (`docs/api/reportes.md`). Manual de uso con las guías 32 a 36 (reportes, ventas, más vendidos y sin movimiento, caja, proveedores y "Varios", ganancia y stock valorizado, exportar a Excel). Guía 10 con el botón de exportar y roles del índice actualizados.
+
+### Cambios en guías anteriores
+
+- La guía 10 (para reponer y stock negativo) suma el botón **Exportar a Excel**.
+- El índice del manual suma la etapa 7 y los permisos de reportes por rol.
+
+### Pendiente
+
+- Textos de algunos elementos de la pantalla de reportes que se confirman al terminarla (marcados como pendientes en las guías 33, 34 y 35): link al detalle de la caja, link a la cuenta corriente desde la deuda, etiqueta del filtro de vendedor en "Varios" y etiqueta del buscador de stock valorizado.
+- Visor de auditoría solo para el dueño: no entra en esta etapa, pasa a la etapa 8.
+
 ## Etapa 6: Precios
 
 Aprobada por el dueño el 2026-11-30 con los pasos de "Cómo probarlo" del plan.

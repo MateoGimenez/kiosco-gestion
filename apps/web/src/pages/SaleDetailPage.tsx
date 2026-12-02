@@ -12,7 +12,7 @@ import { Notice } from '../components/Notice';
 import { TextAreaField } from '../components/TextAreaField';
 import { ApiError } from '../lib/api';
 import { friendlyMessage } from '../lib/apiMessages';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { useIsRemote, useRole } from '../lib/useRole';
 import { salesApi, salesKeys } from '../lib/sales/api';
 import { SHIFT_LABELS } from '../lib/sales/labels';
