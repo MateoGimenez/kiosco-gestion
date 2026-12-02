@@ -3,6 +3,7 @@
 // todo el servidor, tope de filas y errores siempre en JSON (nunca un archivo a medias).
 import type { Request } from 'express';
 import {
+  AUDIT_ACTIONS,
   CashDifferencesExportQuerySchema,
   ERROR_CODES,
   IdleProductsExportQuerySchema,
@@ -67,12 +68,6 @@ import { runReport, type ReportContext } from './reports.tx';
 
 export const XLSX_CONTENT_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-/**
- * Auditoría `REPORT_EXPORT` (PROPUESTA de `docs/api/reportes.md` 6.1, a validar por `seguridad`): apagada
- * hasta que se apruebe. Es la ÚNICA condición: prenderla es cambiar esta constante.
- */
-export const AUDIT_REPORT_EXPORT = false;
 
 /**
  * Deja pasar a los demás pedidos (ADR 008, punto 6: exportar no puede frenar el mostrador). Se llama entre las
@@ -328,7 +323,11 @@ function scopeOf(kind: ReportKind, query: unknown) {
   return { from: q.from, to: q.to };
 }
 
-/** La auditoría (propuesta, apagada): nunca cambia la respuesta si falla. */
+/**
+ * Auditoría `REPORT_EXPORT` (decidida el 2026-12-02): toda exportación deja una fila con usuario, reporte,
+ * filtros, cantidad de filas, puerta e IP. NUNCA se guardan importes ni contenido del archivo. Si escribir
+ * falla, se loguea el error y el archivo se entrega igual.
+ */
 export async function auditReportExport(
   ctx: AppContext,
   req: Request,
@@ -340,7 +339,7 @@ export async function auditReportExport(
   try {
     await writeAudit(ctx.prisma, {
       userId: req.user?.id ?? null,
-      action: 'REPORT_EXPORT',
+      action: AUDIT_ACTIONS.REPORT_EXPORT,
       entityType: 'Report',
       entityId: kind,
       details: JSON.parse(JSON.stringify({ report: kind, filters, rowCount })),
@@ -390,7 +389,7 @@ export async function exportReport(
       generatedAt: new Date(),
       sheets: plan.sheets,
     });
-    if (AUDIT_REPORT_EXPORT) await auditReportExport(ctx, req, kind, plan.filters, rowCount);
+    await auditReportExport(ctx, req, kind, plan.filters, rowCount);
     return { buffer, fileName: plan.fileName, rowCount };
   } finally {
     exportGate.release();

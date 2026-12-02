@@ -801,7 +801,10 @@ describe('Los reportes no cambian datos', () => {
       cash: JSON.stringify(await prisma.cashSession.findMany({ orderBy: { id: 'asc' } })),
       products: JSON.stringify(await prisma.product.findMany({ orderBy: { id: 'asc' } })),
       entries: await prisma.supplierAccountEntry.count(),
-      audit: await prisma.auditLog.count({ where: { action: { not: 'LOGIN' } } }),
+      // Las exportaciones SÍ auditan (REPORT_EXPORT); lo demás de la auditoría no se toca.
+      audit: await prisma.auditLog.count({
+        where: { action: { notIn: ['LOGIN', 'REPORT_EXPORT'] } },
+      }),
     });
     const before = await snapshot();
     for (const k of [
@@ -821,5 +824,8 @@ describe('Los reportes no cambian datos', () => {
     }
     await get('/api/reports/restock/export');
     expect(await snapshot()).toEqual(before);
+    // 6 con rango + 2 de foto + restock = 9 exportaciones, una fila de auditoría cada una.
+    const exported = await prisma.auditLog.count({ where: { action: 'REPORT_EXPORT' } });
+    expect(exported).toBeGreaterThanOrEqual(9);
   });
 });

@@ -424,7 +424,7 @@ MiscSalesResponseSchema = Paginated<MiscSaleItem> & {
   - `Content-Disposition: attachment; filename="ventas-2026-11-02-al-2026-11-03.xlsx"` (6.6)
   - `Cache-Control: no-store` (como toda la API) y `X-Content-Type-Options: nosniff` (`helmet`).
 - **Errores:** en **JSON** con el formato común (README 4), nunca un archivo a medias: `400`, `403 FORBIDDEN`, `422 REPORT_TOO_LARGE`, `503 SERVER_BUSY`, `503 REPORT_TIMEOUT` (sección 8).
-- **Auditoría (propuesta, a validar por `seguridad`):** `REPORT_EXPORT` con `details: { report, filters, rowCount }`, la puerta (`channel`) y la IP, después de generar el archivo. No es un requisito de NF-08: se propone porque un Excel con ganancia o costos es información sensible que sale del sistema (y puede salir desde afuera). Ver un reporte en pantalla **no** se audita.
+- **Auditoría (decidida el 2026-12-02, recomendada por `seguridad`):** toda exportación deja una fila `REPORT_EXPORT` con el usuario, `details: { report, filters, rowCount }`, la puerta (`channel`) y la IP, después de generar el archivo. **Nunca** lleva importes ni contenido del archivo. Si escribir la fila falla, el archivo se entrega igual y el error va al log. Un 400, 403, 422 o 503 no deja fila. Se audita porque un Excel con ganancia o costos es información sensible que sale del sistema (y puede salir desde afuera). Ver un reporte en pantalla **no** se audita.
 
 ### 6.2 Estructura del archivo
 
@@ -511,7 +511,7 @@ Comunes: `400 VALIDATION_ERROR` (falta `from`/`to`, fecha inválida, `from > to`
 | 503 | `REPORT_TIMEOUT` | El reporte tardó demasiado. Probá con un rango más corto. | Todas |
 
 - Un `categoryId`, `subcategoryId`, `supplierId` o `userId` que no existe (o una subcategoría que no es de la categoría elegida) **no** es error: el reporte sale vacío (es un filtro, como en `GET /api/sales`). La pantalla solo ofrece las subcategorías de la categoría elegida.
-- Códigos nuevos a `ERROR_CODES` en `shared`: `REPORT_TOO_LARGE`, `REPORT_TIMEOUT`. Acción de auditoría nueva (propuesta): `REPORT_EXPORT`.
+- Códigos nuevos a `ERROR_CODES` en `shared`: `REPORT_TOO_LARGE`, `REPORT_TIMEOUT`. Acción de auditoría nueva (decidida el 2026-12-02): `REPORT_EXPORT`, en `AUDIT_ACTIONS` de `shared`.
 
 ## 9. Datos de ejemplo y resultados esperados (tests obligatorios de `qa`)
 
@@ -725,6 +725,6 @@ Solo encargado y dueño (el empleado no ve el menú; el servidor igual da `403`)
   - Medir con el script de la etapa 3 que exportar 20.000 filas no atrase más de 300 ms una venta (ADR 008 punto 6); si se pasa, la generación va a un `worker_thread`.
   - `.env.example`: **sin variables nuevas**.
 - **frontend (`/impeccable`):** sección 13. Arrancar con datos simulados a partir de los ejemplos de la sección 9. El menú y las tarjetas de ganancia y stock valorizado dependen del rol de `GET /api/auth/me` (el bloqueo real es del servidor).
-- **seguridad:** revisar en especial que cada reporte y cada exportación respete el rol (ganancia y stock valorizado solo el dueño; la búsqueda recursiva de la sección 3), la inyección de fórmulas (ADR 008 punto 5 y 9.3 I), que no haya SQL armado con texto de la pantalla (`sortBy` por mapa fijo), los límites (rango, filas, una exportación por vez, tiempo máximo) y la propuesta de auditar `REPORT_EXPORT`. Revisar también la excepción de `number` del ADR 008 punto 3.
+- **seguridad:** revisar en especial que cada reporte y cada exportación respete el rol (ganancia y stock valorizado solo el dueño; la búsqueda recursiva de la sección 3), la inyección de fórmulas (ADR 008 punto 5 y 9.3 I), que no haya SQL armado con texto de la pantalla (`sortBy` por mapa fijo), los límites (rango, filas, una exportación por vez, tiempo máximo) y la auditoría de `REPORT_EXPORT` (decidida el 2026-12-02). Revisar también la excepción de `number` del ADR 008 punto 3.
 - **documentacion:** manual "Reportes": qué muestra cada uno y cómo se calcula (día de trabajo con la hora de corte, anuladas fuera, recargo aparte, "Varios" aparte, ganancia sobre el neto con el costo del momento de la venta, stock a costo neto sin negativos), cómo exportar y que el Excel se ve con coma decimal si Windows está en español (Argentina).
 - **Fuera de esta etapa (decisión del dueño, 2026-12-02):** el **visor de auditoría solo para el dueño** no entra en la etapa 7 (no es un reporte de REP-01 a REP-09). Queda como deuda en `plan.md`, etapa 8; su contrato se escribe al empezar esa tarea.

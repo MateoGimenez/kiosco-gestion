@@ -1,5 +1,5 @@
 // Etapa 7: exportación a Excel (docs/api/reportes.md, sección 6 y 9.3 I). Los datos de 9.2 se arman una vez.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
 import { REPORT_KINDS } from '@kiosco/shared';
 import { createTestPrisma, resetDatabase } from './db/test-db';
@@ -14,13 +14,8 @@ import {
 } from './reports-helpers';
 import type { AppContext } from '../src/context';
 import { AppError } from '../src/errors';
-import {
-  auditReportExport,
-  AUDIT_REPORT_EXPORT,
-  exportGate,
-} from '../src/modules/reports/reports.export';
+import { exportGate } from '../src/modules/reports/reports.export';
 import { runReadOnly } from '../src/modules/reports/reports.tx';
-import type { Request } from 'express';
 
 const prisma = createTestPrisma();
 let w: ReportsWorld;
@@ -486,39 +481,77 @@ describe('Límites: filas, una exportación a la vez, tiempo máximo y solo lect
   });
 });
 
-describe('Auditoría REPORT_EXPORT (propuesta a validar por seguridad)', () => {
-  it('está apagada: exportar no escribe en la auditoría', async () => {
-    expect(AUDIT_REPORT_EXPORT).toBe(false);
-    await exportOf(`/api/reports/sales/export?${RANGE}`);
-    expect(await prisma.auditLog.count({ where: { action: 'REPORT_EXPORT' } })).toBe(0);
+describe('Auditoría REPORT_EXPORT (decidida el 2026-12-02)', () => {
+  // La auditoría es de solo agregar (no se puede borrar): cada test mira solo las filas nuevas.
+  let baseline = 0;
+  const exportLogs = () =>
+    prisma.auditLog.findMany({
+      where: { action: 'REPORT_EXPORT', id: { gt: baseline } },
+      orderBy: { id: 'asc' },
+    });
+  beforeEach(async () => {
+    const last = await prisma.auditLog.aggregate({ _max: { id: true } });
+    baseline = Number(last._max.id ?? 0);
   });
 
-  it('la función, lista para prenderse, guarda reporte, filtros, filas, puerta y IP', async () => {
-    const ctx = { prisma, logger: pino({ level: 'silent' }) } as unknown as AppContext;
-    const req = {
-      access: 'local',
-      socketAddress: '127.0.0.1',
-      headers: {},
-      user: { id: w.ownerId },
-    } as unknown as Request;
-    await auditReportExport(
-      ctx,
-      req,
-      'profit',
-      { from: '2026-11-02', to: '2026-11-03', groupBy: 'day' },
-      12,
-    );
-    const [log] = await prisma.auditLog.findMany({ where: { action: 'REPORT_EXPORT' } });
+  it('una exportación deja una fila con usuario, reporte, filtros, filas, puerta e IP', async () => {
+    const res = await exportOf(`/api/reports/profit/export?${RANGE}`);
+    expect(res.status).toBe(200);
+    const logs = await exportLogs();
+    expect(logs).toHaveLength(1);
+    const log = logs[0]!;
     expect(log).toMatchObject({
       userId: w.ownerId,
       entityType: 'Report',
       entityId: 'profit',
       channel: 'LOCAL',
     });
-    expect(log?.details).toEqual({
-      report: 'profit',
-      filters: { from: '2026-11-02', to: '2026-11-03', groupBy: 'day' },
-      rowCount: 12,
-    });
+    expect(log.ipAddress).toBeTruthy();
+    const details = log.details as {
+      report: string;
+      filters: Record<string, unknown>;
+      rowCount: number;
+    };
+    expect(details.report).toBe('profit');
+    expect(details.filters).toMatchObject({ from: '2026-11-02', to: '2026-11-03' });
+    expect(details.rowCount).toBeGreaterThan(0);
+    expect(Object.keys(details).sort()).toEqual(['filters', 'report', 'rowCount']);
+  });
+
+  it('no guarda importes ni contenido del archivo (ganancia 2300, costo 6400)', async () => {
+    await exportOf(`/api/reports/profit/export?${RANGE}`);
+    await exportOf(`/api/reports/sales/export?${RANGE}`);
+    const logs = await exportLogs();
+    expect(logs).toHaveLength(2);
+    for (const log of logs) {
+      const text = JSON.stringify(log.details);
+      expect(text).not.toMatch(/2300|6400|profit"?:\s*"?\d|total|cost|margin/i);
+    }
+  });
+
+  it('un 403 (encargado) o un 400 (filtro inválido) no dejan fila', async () => {
+    const denied = await exportOf(`/api/reports/profit/export?${RANGE}`, w.manager);
+    expect(denied.status).toBe(403);
+    const bad = await exportOf('/api/reports/sales/export?from=2026-11-03&to=2026-11-02');
+    expect(bad.status).toBe(400);
+    expect(await exportLogs()).toHaveLength(0);
+  });
+
+  it('si falla escribir la auditoría, el archivo se entrega igual y se loguea el error', async () => {
+    const lines: string[] = [];
+    const logger = pino({ level: 'error' }, {
+      write: (chunk: string) => void lines.push(chunk),
+    } as never);
+    const client = clientFor(buildTestApp('local', { prisma, logger }), 'local');
+    const spy = vi.spyOn(prisma.auditLog, 'create').mockRejectedValueOnce(new Error('boom'));
+    try {
+      const res = await getExport(client, `/api/reports/sales/export?${RANGE}`, w.owner);
+      expect(res.status).toBe(200);
+      expect(res.buffer.subarray(0, 2).toString('latin1')).toBe('PK');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(lines.join('')).toContain('No se pudo auditar REPORT_EXPORT');
+    expect(await exportLogs()).toHaveLength(0);
   });
 });
