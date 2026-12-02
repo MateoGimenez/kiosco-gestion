@@ -20,6 +20,17 @@ afterAll(() => prisma.$disconnect());
 const RANGE = 'from=2026-11-02&to=2026-11-03';
 const get = (path: string, cookie = w.owner) => w.client.get(path, cookie);
 
+describe('Fechas con año anterior a 2000', () => {
+  it('from=0000-01-01 y asOf=0000-01-01: 400 (PostgreSQL no tiene año 0), en JSON y en la exportación', async () => {
+    const r = await get('/api/reports/sales?from=0000-01-01&to=2026-11-03');
+    expect(r.status).toBe(400);
+    expect(r.body.error.details.fields[0]).toMatchObject({ path: 'from' });
+    expect((await get('/api/reports/sales/export?from=0000-01-01&to=2026-11-03')).status).toBe(400);
+    expect((await get('/api/reports/supplier-debt?asOf=0000-01-01')).status).toBe(400);
+    expect((await get('/api/reports/sales?from=1999-12-31&to=2026-11-03')).status).toBe(400);
+  });
+});
+
 describe('A. Ventas por día de trabajo, turno, caja y medio de pago (REP-01)', () => {
   it('totales, anuladas, por día, por turno, por caja y por medio de pago (9.3 A)', async () => {
     const res = await get(`/api/reports/sales?${RANGE}`);

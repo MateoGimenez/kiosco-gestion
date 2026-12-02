@@ -6,9 +6,18 @@ import { PrismaClient } from '../generated/client';
 
 let instance: PrismaClient | undefined;
 
+/**
+ * Tamaño del pool de conexiones, fijado a propósito (es el mismo valor por defecto de `pg`, pero explícito).
+ * Los reportes (2 JSON + 1 exportación a la vez como máximo, ver reports.gate.ts) usan hasta 3: las otras 7
+ * quedan libres para el mostrador (ventas y caja).
+ */
+export const MAX_DB_CONNECTIONS = 10;
+
 /** Crea un cliente con la URL dada (para tests que necesiten otra base). */
 export function createPrismaClient(databaseUrl: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl, max: MAX_DB_CONNECTIONS }),
+  });
 }
 
 /** Devuelve el cliente compartido; lo crea la primera vez con DATABASE_URL de la configuración validada. */

@@ -417,6 +417,44 @@ describe('Límites: filas, una exportación a la vez, tiempo máximo y solo lect
     expect((await exportOf(`/api/reports/sales/export?${RANGE}`)).status).toBe(200);
   });
 
+  it('reportes JSON: con el límite lleno, el pedido extra recibe 503 SERVER_BUSY y después vuelve a andar', async () => {
+    const slow = new Proxy(prisma, {
+      get(target, prop, receiver) {
+        if (prop === '$transaction') {
+          return async (...args: unknown[]) => {
+            await new Promise((r) => setTimeout(r, 400));
+            return (target.$transaction as (...a: unknown[]) => unknown)(...args);
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const limited = clientFor(
+      buildTestApp('local', { prisma: slow, reportJsonMaxConcurrent: 2 }),
+      'local',
+    );
+    const url = `/api/reports/sales?${RANGE}`;
+    const [a, b, c] = await Promise.all([
+      limited.get(url, w.owner),
+      limited.get(url, w.owner),
+      (async () => {
+        await new Promise((r) => setTimeout(r, 100));
+        return limited.get(url, w.owner);
+      })(),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(c.status).toBe(503);
+    expect(c.body.error).toMatchObject({ code: 'SERVER_BUSY', details: { retryAfterSeconds: 5 } });
+    expect(c.headers['retry-after']).toBe('5');
+    // Al terminar los anteriores, el lugar se libera.
+    expect((await limited.get(url, w.owner)).status).toBe(200);
+    // Un pedido inválido no ocupa lugar ni da "ocupado".
+    expect(
+      (await limited.get('/api/reports/sales?from=2026-11-03&to=2026-11-02', w.owner)).status,
+    ).toBe(400);
+  });
+
   it('un pedido inválido no ocupa el lugar ni da "ocupado"', async () => {
     expect(exportGate.tryAcquire()).toBe(true);
     try {

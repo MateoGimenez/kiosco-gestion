@@ -195,7 +195,9 @@ function workerUrl(): URL {
  */
 function buildInWorker(sheets: PlainSheet[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(workerUrl());
+    // Tope de memoria del worker (20.000 filas usan mucho menos): si lo pasa, se corta solo ese hilo,
+    // no la API. El corte llega como evento `error` (ERR_WORKER_OUT_OF_MEMORY) y se responde un error controlado.
+    const worker = new Worker(workerUrl(), { resourceLimits: { maxOldGenerationSizeMb: 256 } });
     const timer = setTimeout(() => {
       void worker.terminate();
       reject(new Error('El worker del Excel tardó demasiado.'));

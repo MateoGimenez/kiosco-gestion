@@ -64,7 +64,9 @@ export function createReportsRouter(ctx: AppContext): Router {
       async (req, res) => {
         // Se valida ANTES de ocupar el lugar: un pedido inválido no tiene que dar "ocupado".
         const { scope, run } = handler(req.query);
-        if (!jsonReportGate.tryAcquire(ctx.reportJsonMaxConcurrent ?? MAX_CONCURRENT_JSON_REPORTS)) {
+        if (
+          !jsonReportGate.tryAcquire(ctx.reportJsonMaxConcurrent ?? MAX_CONCURRENT_JSON_REPORTS)
+        ) {
           res.set('Retry-After', String(REPORT_BUSY_RETRY_SECONDS));
           throw new AppError(
             503,

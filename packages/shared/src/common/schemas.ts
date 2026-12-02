@@ -151,4 +151,7 @@ export const DateOnlySchema = z
     const d = new Date(`${v}T00:00:00.000Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }, 'La fecha no existe.')
-  .refine((v) => Number(v.slice(0, 4)) >= MIN_DATE_YEAR, `La fecha tiene que ser del año ${MIN_DATE_YEAR} en adelante.`);
+  .refine(
+    (v) => Number(v.slice(0, 4)) >= MIN_DATE_YEAR,
+    `La fecha tiene que ser del año ${MIN_DATE_YEAR} en adelante.`,
+  );

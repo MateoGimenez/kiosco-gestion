@@ -496,6 +496,8 @@ Como dice el ADR 008 puntos 3 a 5, en resumen:
 - **Consultas agregadas en SQL**, una por resumen (nunca una consulta por día, por caja o por producto). Paginación con `LIMIT/OFFSET` sobre la consulta agregada y el total con `count(*) OVER ()` o una consulta aparte.
 - **Meta de rapidez** (para `base-datos` y `backend`): con un año de datos de prueba (180.000 ventas, 450.000 líneas, 2.000 productos, 1.100 cajas), cada reporte de **366 días** responde en **menos de 2 s** en la PC de desarrollo, y exportar 20.000 filas **no atrasa más de 300 ms** un paso de una venta (ADR 008 punto 6).
 - El Excel se arma en memoria (con 20.000 filas son unos pocos MB) y se manda con `res.send(buffer)`.
+- **Límite de pedidos a la vez**: como mucho **2 reportes JSON** corriendo al mismo tiempo en todo el servidor (más 1 exportación, que va aparte); si está lleno, `503 SERVER_BUSY` con `Retry-After: 5`. El pool de la base es de 10 conexiones, así que quedan 7 libres para el mostrador. El pedido inválido (400) no ocupa lugar.
+- Fechas de reportes (`from`, `to`, `asOf`): año **2000 o posterior** (`400` si no).
 - **No hay caché** de reportes (README 1.1: `no-store`): cada pedido calcula de nuevo. Con dos o tres usuarios no hace falta.
 
 ## 8. Errores
