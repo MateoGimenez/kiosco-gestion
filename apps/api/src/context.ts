@@ -20,5 +20,7 @@ export interface AppContext {
    */
   /** SOLO PARA TESTS: tope de filas de la exportación a Excel (por defecto `REPORT_EXPORT_MAX_ROWS`). */
   reportExportMaxRows?: number | undefined;
+  /** SOLO PARA TESTS: reportes JSON a la vez (por defecto `MAX_CONCURRENT_JSON_REPORTS`). */
+  reportJsonMaxConcurrent?: number | undefined;
   remoteAddressOverride?: ((req: import('express').Request) => string | undefined) | undefined;
 }

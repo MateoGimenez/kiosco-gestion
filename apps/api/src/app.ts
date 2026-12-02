@@ -40,6 +40,8 @@ export interface CreateAppOptions {
   remoteAddressOverride?: AppContext['remoteAddressOverride'];
   /** SOLO PARA TESTS: tope de filas de la exportación a Excel. */
   reportExportMaxRows?: number;
+  /** SOLO PARA TESTS: reportes JSON a la vez. */
+  reportJsonMaxConcurrent?: number;
 }
 
 /** Tamaño máximo del cuerpo JSON. Alcanza de sobra para una venta con muchas líneas. */
@@ -56,6 +58,7 @@ export function createApp(options: CreateAppOptions): Express {
     auditThrottle: new AuditThrottle(),
     remoteAddressOverride: options.remoteAddressOverride,
     reportExportMaxRows: options.reportExportMaxRows,
+    reportJsonMaxConcurrent: options.reportJsonMaxConcurrent,
   };
   const app = express();
 

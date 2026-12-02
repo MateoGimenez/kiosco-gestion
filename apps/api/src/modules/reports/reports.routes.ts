@@ -33,6 +33,11 @@ import {
   supplierDebtReport,
   topProductsReport,
 } from './reports.service';
+import {
+  MAX_CONCURRENT_JSON_REPORTS,
+  REPORT_BUSY_RETRY_SECONDS,
+  jsonReportGate,
+} from './reports.gate';
 import { runReport } from './reports.tx';
 
 const MANAGERS: readonly UserRole[] = ['OWNER', 'MANAGER'];
@@ -57,8 +62,22 @@ export function createReportsRouter(ctx: AppContext): Router {
       `/api/reports/${kind}`,
       { auth: 'session', access: 'any', roles: rolesOf(kind) },
       async (req, res) => {
+        // Se valida ANTES de ocupar el lugar: un pedido inválido no tiene que dar "ocupado".
         const { scope, run } = handler(req.query);
-        res.json(await runReport(ctx, kind, scope, run));
+        if (!jsonReportGate.tryAcquire(ctx.reportJsonMaxConcurrent ?? MAX_CONCURRENT_JSON_REPORTS)) {
+          res.set('Retry-After', String(REPORT_BUSY_RETRY_SECONDS));
+          throw new AppError(
+            503,
+            ERROR_CODES.SERVER_BUSY,
+            'Hay varios reportes en marcha. Probá de nuevo en unos segundos.',
+            { retryAfterSeconds: REPORT_BUSY_RETRY_SECONDS },
+          );
+        }
+        try {
+          res.json(await runReport(ctx, kind, scope, run));
+        } finally {
+          jsonReportGate.release();
+        }
       },
     );
 
