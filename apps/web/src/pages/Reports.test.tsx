@@ -33,6 +33,11 @@ function handlers(role: Role, extra: Record<string, MockHandler> = {}) {
   };
 }
 
+/** Pedidos de los filtros de la pantalla (sin los de apoyo que piden una sola fila). */
+function mainCalls(fetchMock: ReturnType<typeof mockApi>, path: string): string[] {
+  return calls(fetchMock, path).filter((url) => !url.includes('pageSize=1'));
+}
+
 /** Pedidos hechos a una ruta, como URL completa (con la query). */
 function calls(fetchMock: ReturnType<typeof mockApi>, path: string): string[] {
   return fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith(path));
@@ -42,14 +47,20 @@ describe('Menú y permisos', () => {
   it('el encargado ve los reportes menos Ganancia y Stock valorizado', async () => {
     mockApi(handlers('MANAGER'));
     renderApp('/reportes');
-    expect(await screen.findByRole('heading', { name: 'Reportes' })).toBeInTheDocument();
-    for (const name of [/^Ventas\b/, /^Más vendidos/, /^Sin movimiento/, /Diferencias de caja/]) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Reportes' });
+    const menu = within(screen.getByRole('main'));
+    for (const name of [
+      /^VentasLo vendido/,
+      /^Más vendidos/,
+      /^Sin movimiento/,
+      /Diferencias de caja/,
+    ]) {
+      expect(menu.getByRole('link', { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole('link', { name: /Deuda con proveedores/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Para reponer/ })).toHaveAttribute('href', '/reponer');
-    expect(screen.queryByRole('link', { name: /Ganancia/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Stock valorizado/ })).not.toBeInTheDocument();
+    expect(menu.getByRole('link', { name: /Deuda con proveedores/ })).toBeInTheDocument();
+    expect(menu.getByRole('link', { name: /Para reponer/ })).toHaveAttribute('href', '/reponer');
+    expect(menu.queryByRole('link', { name: /Ganancia/ })).not.toBeInTheDocument();
+    expect(menu.queryByRole('link', { name: /Stock valorizado/ })).not.toBeInTheDocument();
   });
 
   it('el dueño ve también Ganancia y Stock valorizado', async () => {
@@ -95,7 +106,7 @@ describe('Filtro de días de trabajo', () => {
       handlers('MANAGER', { 'GET /api/reports/sales': () => ({ body: SALES }) }),
     );
     renderApp('/reportes/ventas');
-    await screen.findByText('Cobrado');
+    await screen.findByLabelText('Totales del rango');
     expect(calls(fetchMock, '/api/reports/sales')[0]).toBe(
       '/api/reports/sales?from=2026-11-03&to=2026-11-03',
     );
@@ -117,7 +128,7 @@ describe('Filtro de días de trabajo', () => {
     );
     renderApp('/reportes/ventas');
     const user = userEvent.setup({ delay: null });
-    await screen.findByText('Cobrado');
+    await screen.findByLabelText('Totales del rango');
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-10' } });
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La fecha final no puede ser anterior a la inicial.',
@@ -245,7 +256,7 @@ describe('Más vendidos', () => {
     expect(screen.getByLabelText('Ordenar por')).toHaveValue('amount');
     expect(calls(fetchMock, '/api/reports/top-products')[0]).toContain('sortBy=amount');
     const rows = within(table).getAllByRole('row');
-    expect(rows[1]).toHaveTextContent('1.Gaseosa 500 ml');
+    expect(rows[1]).toHaveTextContent('1. Gaseosa 500 ml');
     expect(rows[2]).toHaveTextContent('0,500 kg');
     expect(rows[2]).toHaveTextContent('$ 3.315');
     expect(screen.getByText(/Varios \(aparte\): 1 venta por \$ 700/)).toBeInTheDocument();
@@ -417,7 +428,7 @@ describe('Diferencias de caja', () => {
     const user = userEvent.setup({ delay: null });
     await user.selectOptions(screen.getByLabelText('Abrió'), '6');
     await waitFor(() =>
-      expect(calls(fetchMock, '/api/reports/cash-differences').at(-1)).toContain('userId=6'),
+      expect(mainCalls(fetchMock, '/api/reports/cash-differences').at(-1)).toContain('userId=6'),
     );
     await user.click(screen.getByLabelText('Solo con diferencia'));
     await waitFor(() =>
@@ -501,7 +512,10 @@ describe('Deuda con proveedores: "Saldos al"', () => {
 
   it('el Excel sale a la fecha elegida', async () => {
     const fetchMock = mockApi(
-      handlers('MANAGER', { 'GET /api/reports/supplier-debt': () => ({ body: DEBT_PAST }) }),
+      handlers('MANAGER', {
+        'GET /api/reports/supplier-debt': () => ({ body: DEBT_PAST }),
+        'GET /api/reports/supplier-debt/export': () => ({ body: {} }),
+      }),
     );
     stubDownload();
     renderApp('/reportes/deuda-proveedores');
@@ -544,7 +558,7 @@ describe('Ventas de "Varios"', () => {
 
     await userEvent.setup({ delay: null }).selectOptions(screen.getByLabelText('Vendedor'), '5');
     await waitFor(() =>
-      expect(calls(fetchMock, '/api/reports/miscellaneous-sales').at(-1)).toContain('userId=5'),
+      expect(mainCalls(fetchMock, '/api/reports/miscellaneous-sales').at(-1)).toContain('userId=5'),
     );
     expect(screen.getByRole('option', { name: 'Beto Ruiz' })).toBeInTheDocument();
   });
@@ -718,7 +732,8 @@ describe('Exportar a Excel', () => {
     );
     renderApp('/reponer');
     const user = userEvent.setup({ delay: null });
-    await user.selectOptions(await screen.findByLabelText('Proveedor'), '3');
+    await screen.findByRole('option', { name: 'Distribuidora Sur' });
+    await user.selectOptions(screen.getByLabelText('Proveedor'), '3');
     await user.click(screen.getByRole('button', { name: 'Exportar a Excel' }));
     await screen.findByText(/Listo, se bajó para-reponer-/);
     expect(calls(fetchMock, '/api/reports/restock/export')).toEqual([

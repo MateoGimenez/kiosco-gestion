@@ -192,7 +192,7 @@ function ProfitBody({ data, groupBy }: { data: ProfitReportResponse; groupBy: Pr
                 return (
                   <Fragment key={c.category.id}>
                     <tr>
-                      <th scope="row">
+                      <th scope="row" data-label="Categoría">
                         <button
                           type="button"
                           className="rtable__toggle"
@@ -206,23 +206,35 @@ function ProfitBody({ data, groupBy }: { data: ProfitReportResponse; groupBy: Pr
                           </span>
                         </button>
                       </th>
-                      <td className="rtable__num">{formatMoneyWithCents(c.netSales)}</td>
-                      <td className="rtable__num">{formatMoneyWithCents(c.netCost)}</td>
-                      <td className="rtable__num">
+                      <td className="rtable__num" data-label="Venta neta">
+                        {formatMoneyWithCents(c.netSales)}
+                      </td>
+                      <td className="rtable__num" data-label="Costo">
+                        {formatMoneyWithCents(c.netCost)}
+                      </td>
+                      <td className="rtable__num" data-label="Ganancia">
                         <Profit value={c.profit} />
                       </td>
-                      <td className="rtable__num">{markup(c)}</td>
+                      <td className="rtable__num" data-label="Margen">
+                        {markup(c)}
+                      </td>
                     </tr>
                     {expanded &&
                       c.subcategories.map((s) => (
                         <tr key={s.subcategory.id} className="rtable__row--sub">
                           <th scope="row">{s.subcategory.name}</th>
-                          <td className="rtable__num">{formatMoneyWithCents(s.netSales)}</td>
-                          <td className="rtable__num">{formatMoneyWithCents(s.netCost)}</td>
-                          <td className="rtable__num">
+                          <td className="rtable__num" data-label="Venta neta">
+                            {formatMoneyWithCents(s.netSales)}
+                          </td>
+                          <td className="rtable__num" data-label="Costo">
+                            {formatMoneyWithCents(s.netCost)}
+                          </td>
+                          <td className="rtable__num" data-label="Ganancia">
                             <Profit value={s.profit} />
                           </td>
-                          <td className="rtable__num">{markup(s)}</td>
+                          <td className="rtable__num" data-label="Margen">
+                            {markup(s)}
+                          </td>
                         </tr>
                       ))}
                   </Fragment>

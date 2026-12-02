@@ -12,15 +12,15 @@ export interface TotalItem {
 
 export function Totals({ items, label }: { items: readonly TotalItem[]; label: string }) {
   return (
-    <dl className="totals" aria-label={label}>
+    <dl className="rtotals" aria-label={label}>
       {items.map((item) => (
         <div
           key={item.label}
-          className={`totals__item${item.tone ? ` totals__item--${item.tone}` : ''}`}
+          className={`rtotals__item${item.tone ? ` rtotals__item--${item.tone}` : ''}`}
         >
           <dt>{item.label}</dt>
           <dd>{item.value}</dd>
-          {item.note && <p className="totals__note">{item.note}</p>}
+          {item.note && <p className="rtotals__note">{item.note}</p>}
         </div>
       ))}
     </dl>

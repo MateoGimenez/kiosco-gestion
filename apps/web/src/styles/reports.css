@@ -204,7 +204,7 @@
 }
 
 /* Totales: una franja con divisores finos, el dato principal un escalón más grande */
-.totals {
+.rtotals {
   display: flex;
   flex-wrap: wrap;
   margin: 0;
@@ -214,7 +214,7 @@
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
-.totals__item {
+.rtotals__item {
   flex: 1 1 11rem;
   display: flex;
   flex-direction: column;
@@ -225,26 +225,26 @@
   border-bottom: 1px solid var(--color-border);
   margin: 0 -1px -1px 0;
 }
-.totals__item dt {
+.rtotals__item dt {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.totals__item dd {
+.rtotals__item dd {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 700;
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
-.totals__item--main dd {
+.rtotals__item--main dd {
   font-size: var(--text-2xl);
   color: var(--color-primary);
 }
-.totals__item--bad dd {
+.rtotals__item--bad dd {
   color: var(--color-danger);
 }
-.totals__note {
+.rtotals__note {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
@@ -267,14 +267,19 @@
   border-collapse: separate;
   border-spacing: 0;
 }
-.rtable:not(.rtable--stack) {
+.rtable {
   min-width: 42rem;
+}
+@media (max-width: 40rem) {
+  .rtable {
+    min-width: 0;
+  }
 }
 .rtable th,
 .rtable td {
   padding: var(--space-3) var(--space-4);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-border);
   font-weight: 400;
 }
@@ -303,6 +308,7 @@
   position: sticky;
   left: 0;
 }
+.rtable tfoot th[scope='row'],
 .rtable tfoot th,
 .rtable tfoot td {
   background: var(--color-surface-sunken);
@@ -367,30 +373,30 @@
   font-weight: 650;
 }
 
-/* Tablas cortas: una ficha por fila en el celular */
+/* Todas las tablas: una ficha por fila en el celular (así los importes siempre se ven) */
 @media (max-width: 40rem) {
-  .rtable--stack,
-  .rtable--stack tbody,
-  .rtable--stack tfoot,
-  .rtable--stack tr {
+  .rtable,
+  .rtable tbody,
+  .rtable tfoot,
+  .rtable tr {
     display: block;
   }
-  .rtable--stack thead {
+  .rtable thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .rtable--stack tr {
+  .rtable tr {
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--color-border);
   }
-  .rtable--stack tbody tr:last-child {
+  .rtable tbody tr:last-child {
     border-bottom: 0;
   }
-  .rtable--stack th,
-  .rtable--stack td {
+  .rtable th,
+  .rtable td {
     display: flex;
     justify-content: space-between;
     gap: var(--space-4);
@@ -399,22 +405,42 @@
     background: none !important;
     text-align: right;
   }
-  .rtable--stack td::before {
+  .rtable td::before {
     content: attr(data-label);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     font-weight: 600;
     text-align: left;
   }
-  .rtable--stack tbody th[scope='row'],
-  .rtable--stack tfoot th[scope='row'] {
+  .rtable tbody th[scope='row'],
+  .rtable tfoot th[scope='row'] {
     position: static;
     padding-bottom: var(--space-2);
     font-size: var(--text-base);
     text-align: left;
   }
-  .rtable--stack tfoot tr {
+  .rtable tfoot tr {
     background: var(--color-surface-sunken);
     border-top: 1.5px solid var(--color-border-strong);
+  }
+}
+
+/* Totales en el celular: dos columnas, el dato principal a lo ancho; los importes no se parten */
+.rtotals__item dd {
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .rtotals__item {
+    flex: 1 1 40%;
+    padding: var(--space-3) var(--space-4);
+  }
+  .rtotals__item--main {
+    flex-basis: 100%;
+  }
+  .rtotals__item dd {
+    font-size: var(--text-lg);
+  }
+  .rtotals__item--main dd {
+    font-size: var(--text-2xl);
   }
 }
