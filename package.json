@@ -21,6 +21,8 @@
     "db:migrate:deploy": "npm run db:migrate:deploy -w @kiosco/api",
     "db:seed": "npm run db:seed -w @kiosco/api",
     "db:reset": "npm run db:reset -w @kiosco/api",
+    "db:volume:load": "npm run db:volume:load -w @kiosco/api --",
+    "db:volume:drop": "npm run db:volume:drop -w @kiosco/api --",
     "db:test:prepare": "npm run db:test:prepare -w @kiosco/api",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

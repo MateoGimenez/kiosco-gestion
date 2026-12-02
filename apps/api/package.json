@@ -15,6 +15,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "owner:reset": "tsx scripts/owner-reset.ts",
     "bench:login": "tsx scripts/bench-login.ts",
+    "db:volume:load": "tsx scripts/volume-reports.ts load",
+    "db:volume:drop": "tsx scripts/volume-reports.ts drop",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project integration",
