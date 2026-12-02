@@ -149,7 +149,7 @@ export function createReportsRouter(ctx: AppContext): Router {
             .send(file.buffer);
         } catch (err) {
           if (err instanceof AppError && err.code === ERROR_CODES.SERVER_BUSY) {
-            res.set('Retry-After', '5');
+            res.set('Retry-After', String(REPORT_BUSY_RETRY_SECONDS));
           }
           throw err;
         }

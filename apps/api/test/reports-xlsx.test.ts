@@ -1,6 +1,9 @@
 // Etapa 7: la única conversión de Decimal a número (ADR 008, punto 3) y las celdas del Excel.
+import { EventEmitter } from 'node:events';
+import type { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
 import {
+  buildInWorker,
   dateOnlyCell,
   dateTimeCell,
   moneyCents,
@@ -46,6 +49,10 @@ describe('celdas', () => {
       v: '$ 1.234.567.890.123,45',
       a: 'right',
     });
+    // Un negativo en texto sale tal cual, sin apóstrofo (lo arma el sistema) y sigue siendo celda de texto.
+    const negative = moneyCents('-1234567890123.00');
+    expect(negative).toMatchObject({ k: 's', v: '-$ 1.234.567.890.123,00', a: 'right' });
+    expect(negative.k).not.toBe('f');
     expect(moneyCents('2300.00')).toMatchObject({
       k: 'n',
       v: 2300,
@@ -95,5 +102,40 @@ describe('writeWorkbook', () => {
     expect(sheet[3]![0]).toBe('Generado por @Lucía el 30/11/2026 15:42');
     expect(sheet[5]![0]).toBe("'=Col");
     expect(unzipXlsx(buffer)['xl/worksheets/sheet1.xml']).not.toMatch(/<f[ >/]/);
+  });
+});
+
+describe('buildInWorker: el worker que se comporta mal', () => {
+  /** Worker falso: solo los métodos que usa buildInWorker. */
+  function fakeWorker() {
+    const w = new EventEmitter() as EventEmitter & {
+      terminate: () => Promise<number>;
+      postMessage: () => void;
+    };
+    w.terminate = () => Promise.resolve(0);
+    w.postMessage = () => undefined;
+    return w;
+  }
+
+  it('sale con código 0 sin mandar el archivo: la promesa se rechaza (no queda colgada)', async () => {
+    const w = fakeWorker();
+    const p = buildInWorker([], () => w as unknown as Worker);
+    w.emit('exit', 0);
+    await expect(p).rejects.toThrow(/sin armar el archivo/);
+  });
+
+  it('sale con código distinto de 0: también se rechaza', async () => {
+    const w = fakeWorker();
+    const p = buildInWorker([], () => w as unknown as Worker);
+    w.emit('exit', 1);
+    await expect(p).rejects.toThrow(/código 1/);
+  });
+
+  it('si ya hubo mensaje, el exit posterior no cambia el resultado', async () => {
+    const w = fakeWorker();
+    const p = buildInWorker([], () => w as unknown as Worker);
+    w.emit('message', { id: 1, ok: true, file: new Uint8Array([1, 2, 3]) });
+    w.emit('exit', 0);
+    await expect(p).resolves.toEqual(Buffer.from([1, 2, 3]));
   });
 });

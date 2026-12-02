@@ -64,6 +64,7 @@ import {
   supplierDebtReport,
   topProductsReport,
 } from './reports.service';
+import { REPORT_BUSY_RETRY_SECONDS } from './reports.gate';
 import { runReport, type ReportContext } from './reports.tx';
 
 export const XLSX_CONTENT_TYPE =
@@ -367,7 +368,7 @@ export async function exportReport(
       503,
       ERROR_CODES.SERVER_BUSY,
       'Se está armando otro Excel. Probá de nuevo en unos segundos.',
-      { retryAfterSeconds: 5 },
+      { retryAfterSeconds: REPORT_BUSY_RETRY_SECONDS },
     );
   }
   try {

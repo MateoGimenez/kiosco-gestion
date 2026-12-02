@@ -80,7 +80,10 @@ function numberCell(
 ): PlainCell {
   const n = toSpreadsheetNumber(value, maxDecimals);
   // No entra exacto en un número de Excel: se escribe el texto con el formato es-AR, sin redondear.
-  if (n === null) return text(fallback(value), { a: 'right', ...style });
+  // Es texto armado por el sistema a partir de un `Decimal` (no lo escribe un usuario): no pasa por
+  // `sanitizeSpreadsheetText`, que le pondría un apóstrofo visible a los negativos ("-$ 1.234,00"). Sigue
+  // siendo una celda de TEXTO (`k: 's'`): el worker nunca arma fórmulas, así que Excel no lo interpreta.
+  if (n === null) return { k: 's', v: fallback(value), a: 'right', ...style };
   return { k: 'n', v: n, f: format, ...style };
 }
 
@@ -193,29 +196,42 @@ function workerUrl(): URL {
  * Arma el .xlsx en un hilo aparte (ADR 008, punto 6): la librería es síncrona y con 20.000 filas frenaría
  * el mostrador más de un segundo. Un worker por archivo (hay una exportación a la vez): se crea, arma y se cierra.
  */
-function buildInWorker(sheets: PlainSheet[]): Promise<Buffer> {
+export function buildInWorker(
+  sheets: PlainSheet[],
+  // Solo para tests: permite simular un worker que se comporta mal.
+  createWorker: () => Worker = () =>
+    new Worker(workerUrl(), { resourceLimits: { maxOldGenerationSizeMb: 256 } }),
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     // Tope de memoria del worker (20.000 filas usan mucho menos): si lo pasa, se corta solo ese hilo,
     // no la API. El corte llega como evento `error` (ERR_WORKER_OUT_OF_MEMORY) y se responde un error controlado.
-    const worker = new Worker(workerUrl(), { resourceLimits: { maxOldGenerationSizeMb: 256 } });
-    const timer = setTimeout(() => {
-      void worker.terminate();
-      reject(new Error('El worker del Excel tardó demasiado.'));
-    }, WORKER_TIMEOUT_MS);
+    const worker = createWorker();
+    // La promesa se resuelve o se rechaza UNA sola vez, pase lo que pase con el worker: si quedara colgada,
+    // la exportación nunca liberaría su lugar y todas las siguientes darían SERVER_BUSY.
+    let settled = false;
     const done = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       void worker.terminate();
       fn();
     };
+    const timer = setTimeout(
+      () => done(() => reject(new Error('El worker del Excel tardó demasiado.'))),
+      WORKER_TIMEOUT_MS,
+    );
     worker.once('message', (msg: WorkerResponse) => {
       if (msg.ok) done(() => resolve(Buffer.from(msg.file)));
       else done(() => reject(new Error('No se pudo armar el Excel.')));
     });
     worker.once('error', (err) => done(() => reject(err)));
-    worker.once('exit', (code) => {
-      clearTimeout(timer);
-      if (code !== 0) reject(new Error(`El worker del Excel terminó con código ${code}.`));
-    });
+    // Si salió sin mandar el archivo (cualquier código, también 0), no hay nada que esperar: se rechaza.
+    // Si ya hubo mensaje o error, `done` ya corrió y esto no hace nada.
+    worker.once('exit', (code) =>
+      done(() =>
+        reject(new Error(`El worker del Excel terminó sin armar el archivo (código ${code}).`)),
+      ),
+    );
     const request: WorkerRequest = { id: 1, sheets };
     worker.postMessage(request);
   });

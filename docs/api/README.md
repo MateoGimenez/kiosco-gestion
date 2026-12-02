@@ -63,6 +63,7 @@
 Reglas:
 - **Dinero, cantidades y porcentajes nunca viajan como número** de JSON (ADR 002). Un número (`1440`) en esos campos → `400`.
 - Valores negativos solo donde el documento del módulo lo diga (por ejemplo, un ajuste de stock); en ese caso el patrón admite un `-` inicial.
+- **Fechas sin hora** (`DateOnlySchema`, en todos los endpoints que la usan): deben existir en el calendario y tener año **2000 o posterior**; antes de 2000 → `400 VALIDATION_ERROR`.
 - El frontend formatea en es-AR (`$ 1.440`, `18/11/2026 19:30`) con las funciones de `shared`; la API **nunca** manda texto ya formateado.
 - **Campos desconocidos** en el request → `400` (los esquemas son estrictos). Así un campo mal escrito no se ignora en silencio y nadie puede "colar" campos que no debería tocar (por ejemplo, `role` o `passwordHash`).
 - Los textos se guardan sin espacios al principio y al final (`trim`). Un texto obligatorio vacío → `400`.
