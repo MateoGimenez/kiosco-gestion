@@ -14,7 +14,10 @@ export function Totals({ items, label }: { items: readonly TotalItem[]; label: s
   return (
     <dl className="totals" aria-label={label}>
       {items.map((item) => (
-        <div key={item.label} className={`totals__item${item.tone ? ` totals__item--${item.tone}` : ''}`}>
+        <div
+          key={item.label}
+          className={`totals__item${item.tone ? ` totals__item--${item.tone}` : ''}`}
+        >
           <dt>{item.label}</dt>
           <dd>{item.value}</dd>
           {item.note && <p className="totals__note">{item.note}</p>}

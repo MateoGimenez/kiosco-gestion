@@ -9,6 +9,8 @@ import { appRoutes } from '../router';
 export interface MockReply {
   status?: number;
   body?: unknown;
+  /** Encabezados extra de la respuesta (por ejemplo, `Content-Disposition` de un Excel). */
+  headers?: Record<string, string>;
 }
 export type MockHandler = (init: RequestInit | undefined) => MockReply;
 
@@ -28,7 +30,7 @@ export function mockApi(handlers: Record<string, MockHandler>) {
         ? new Response(null, { status })
         : new Response(JSON.stringify(reply.body ?? {}), {
             status,
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...reply.headers },
           }),
     );
   });

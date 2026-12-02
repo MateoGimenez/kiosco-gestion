@@ -11,7 +11,11 @@ import { LoadingState } from '../components/LoadingState';
 import { Pagination } from '../components/Pagination';
 import { TextField } from '../components/TextField';
 import { SelectField } from '../components/SelectField';
+import { ExportButton } from '../components/reports/ExportButton';
 import { catalogApi, keys } from '../lib/catalog/api';
+import { reportFileName } from '@kiosco/shared';
+import { exportPath } from '../lib/reports/api';
+import { calendarToday } from '../lib/reports/range';
 import { supplierKeys, suppliersApi } from '../lib/purchases/api';
 import { quantityText } from '../lib/catalog/labels';
 
@@ -60,7 +64,21 @@ export function RestockPage() {
 
   return (
     <div className="page">
-      <h1>{kind === 'restock' ? 'Para reponer' : 'Stock negativo'}</h1>
+      <div className="page__header">
+        <h1>{kind === 'restock' ? 'Para reponer' : 'Stock negativo'}</h1>
+        {kind === 'restock' && (
+          <div className="page__actions">
+            <ExportButton
+              // REP-07/REP-09: el mismo filtro de la pantalla (búsqueda y proveedor), sin páginas.
+              path={exportPath('restock', {
+                search: q || undefined,
+                supplierId: supplier || undefined,
+              })}
+              fallbackName={reportFileName('restock', { asOf: calendarToday() })}
+            />
+          </div>
+        )}
+      </div>
 
       <div className="tabs" role="group" aria-label="Qué lista ver">
         <button

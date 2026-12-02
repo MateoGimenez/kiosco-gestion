@@ -32,7 +32,10 @@ export function addDays(date: string, days: number): string {
 }
 
 /** Desde y hasta de cada atajo, tomando como "hoy" el día de trabajo actual. */
-export function shortcutRange(shortcut: RangeShortcut, today: string): { from: string; to: string } {
+export function shortcutRange(
+  shortcut: RangeShortcut,
+  today: string,
+): { from: string; to: string } {
   const base = parse(today);
   switch (shortcut) {
     case 'today':

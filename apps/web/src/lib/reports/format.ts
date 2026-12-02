@@ -1,7 +1,6 @@
 // Textos de los reportes. Los importes llegan como string y se formatean con las funciones de
 // @kiosco/shared (es-AR): nunca se pasan por `Number()`.
 import { Decimal, formatDateOnly, formatDateTime } from '@kiosco/shared';
-import type { Shift } from '@kiosco/shared';
 
 export { formatMoney, formatMoneyWithCents, formatPercent, formatQuantity } from '@kiosco/shared';
 export { formatDateOnly, formatDateTime };
@@ -25,5 +24,3 @@ export function formatInstantDate(iso: string): string {
 }
 
 export const pluralize = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-export type { Shift };

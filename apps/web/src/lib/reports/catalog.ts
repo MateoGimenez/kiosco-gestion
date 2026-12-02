@@ -22,7 +22,8 @@ export const REPORT_ENTRIES: readonly ReportEntry[] = [
     kind: 'sales',
     to: '/reportes/ventas',
     title: 'Ventas',
-    description: 'Lo vendido por día de trabajo, turno, caja y medio de pago, con el recargo aparte.',
+    description:
+      'Lo vendido por día de trabajo, turno, caja y medio de pago, con el recargo aparte.',
     group: 'sales',
   },
   {
