@@ -79,7 +79,7 @@ El plan sugería `exceljs` "por ejemplo". Se elige **`write-excel-file`** (MIT),
 
 ### 6. Protección del mostrador y límites
 
-- **Rango máximo de fechas:** `MAX_REPORT_RANGE_DAYS` en `shared` (⏳ H-81, recomendado 366 días de trabajo). Se valida con el esquema (`400`), así la pantalla lo frena antes de pedir.
+- **Rango máximo de fechas:** `MAX_REPORT_RANGE_DAYS = 366` días de trabajo en `shared` (H-81 a, decisión del dueño del 2026-12-02: hasta un año por pedido; para más, año por año). Se valida con el esquema (`400`), así la pantalla lo frena antes de pedir.
 - **Filas por archivo:** hasta `REPORT_EXPORT_MAX_ROWS = 20000` filas de datos sumando todas las hojas; si se pasa, `422 REPORT_TOO_LARGE` sin generar nada (se detecta pidiendo `LIMIT máximo + 1`).
 - **De a una exportación por vez:** un semáforo en el proceso; si llega otra mientras se arma una, `503 SERVER_BUSY` con `retryAfterSeconds: 5` (el mismo código que la cola de bcrypt, ADR 004). Los reportes en JSON no se limitan (los usan dos o tres personas).
 - **Medición (como en el ADR 004):** con el script de medición de la etapa 3, exportar 20.000 filas **no puede atrasar más de 300 ms** un paso de una venta. Si en la PC de desarrollo o en la del kiosco se pasa, la generación del `.xlsx` se muda a un `worker_thread` con el mismo patrón que bcrypt, sin cambiar el contrato.

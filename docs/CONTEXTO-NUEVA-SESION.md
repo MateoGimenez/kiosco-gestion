@@ -107,8 +107,8 @@ Detalle completo en `docs/relevamiento.md` y `docs/requisitos.md` sección 7.
 ## 7. Deuda anotada para etapas futuras
 
 - **Etapa 6:** aviso de cambio de precio al cambiar el costo en una compra (hoy la compra devuelve `costChanges`); nota: el encargado ve precio de venta junto al costo en compras (dentro de PA-03).
-- **Etapa 7:** visor de auditoría solo para el dueño (guarda costos); evaluar con el dueño un reporte de "Varios" por vendedor.
-- **Etapa 8:** usuario de base separado para la app (sin TRUNCATE/DROP sobre `audit_logs`); servicio en cuenta de Windows aparte con permisos sobre `.env`; trigger que rechace ventas/movimientos en caja cerrada; timeout y reinicio del worker de bcrypt; `npm audit` (3 altas por `effect` vía `@prisma/config`: `overrides` o actualizar Prisma, nunca `--force`); extensiones `unaccent`/`pg_trgm` en Windows; incluir `UPLOADS_DIR` en los backups; ADR de instalación (número siguiente libre: 006).
+- **Etapa 7:** el reporte de "Varios" por vendedor quedó decidido (H-77 b, resumen dentro del reporte de Varios).
+- **Etapa 8:** visor de auditoría solo para el dueño (guarda costos; pasado de la etapa 7 por decisión del dueño, 2026-12-02); usuario de base separado para la app (sin TRUNCATE/DROP sobre `audit_logs`); servicio en cuenta de Windows aparte con permisos sobre `.env`; trigger que rechace ventas/movimientos en caja cerrada; timeout y reinicio del worker de bcrypt; `npm audit` (3 altas por `effect` vía `@prisma/config`: `overrides` o actualizar Prisma, nunca `--force`); extensiones `unaccent`/`pg_trgm` en Windows; incluir `UPLOADS_DIR` en los backups; ADR de instalación (número siguiente libre: 006).
 
 ## 8. Documentos de referencia
 
