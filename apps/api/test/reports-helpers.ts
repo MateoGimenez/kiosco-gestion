@@ -60,9 +60,59 @@ interface SaleInput {
   voided?: { at: string; byId: number };
 }
 
+/**
+ * Abre la caja, corre `load` y la vuelve a cerrar con los mismos datos de cierre que tenía.
+ * Desde la etapa 8 un trigger de la base (ADR 006 sección 11) no deja cargar ventas en una caja cerrada, y estos datos
+ * históricos se arman con las cajas ya cerradas: se abre una caja a la vez (hay un índice de una sola abierta).
+ * Si la caja ya estaba abierta, no la toca.
+ */
+export async function withCashSessionOpen<T>(
+  prisma: PrismaClient,
+  cashSessionId: number,
+  load: () => Promise<T>,
+): Promise<T> {
+  const closed = await prisma.cashSession.findUniqueOrThrow({ where: { id: cashSessionId } });
+  if (closed.status === 'OPEN') return load();
+  await prisma.cashSession.update({
+    where: { id: cashSessionId },
+    data: {
+      status: 'OPEN',
+      closedById: null,
+      closedAt: null,
+      countedCash: null,
+      expectedCash: null,
+      difference: null,
+      closingNote: null,
+    },
+  });
+  try {
+    return await load();
+  } finally {
+    await prisma.cashSession.update({
+      where: { id: cashSessionId },
+      data: {
+        status: 'CLOSED',
+        closedById: closed.closedById,
+        closedAt: closed.closedAt,
+        countedCash: closed.countedCash,
+        expectedCash: closed.expectedCash,
+        difference: closed.difference,
+        closingNote: closed.closingNote,
+      },
+    });
+  }
+}
+
 /** Crea una venta completa (cabecera, líneas y pagos). Devuelve su id. */
 export async function createSale(prisma: PrismaClient, w: ReportsWorld, input: SaleInput) {
-  const sale = await prisma.sale.create({
+  const sale = await withCashSessionOpen(prisma, input.cashSessionId, () =>
+    insertSale(prisma, w, input),
+  );
+  return sale.id;
+}
+
+async function insertSale(prisma: PrismaClient, w: ReportsWorld, input: SaleInput) {
+  return prisma.sale.create({
     data: {
       cashSessionId: input.cashSessionId,
       userId: input.userId,
@@ -110,7 +160,6 @@ export async function createSale(prisma: PrismaClient, w: ReportsWorld, input: S
       },
     },
   });
-  return sale.id;
 }
 
 export const MISC_LINE = (
