@@ -3,6 +3,7 @@
 // operación, con una cola corta. Si la cola se llena, 503 SERVER_BUSY.
 import { Worker } from 'node:worker_threads';
 import bcrypt from 'bcryptjs';
+import type { Logger } from 'pino';
 import { ERROR_CODES } from '@kiosco/shared';
 import { AppError } from '../../errors';
 
@@ -52,6 +53,12 @@ export class LimitedQueue {
   }
 }
 
+/**
+ * Tiempo máximo de UNA operación de bcrypt en el worker (ADR 006 sección 11, deuda B1). Constante del código, sin variable
+ * de `.env` (como el ADR 004). Un login normal tarda menos de 1 s: si pasa de esto, el worker está colgado.
+ */
+export const BCRYPT_OP_TIMEOUT_MS = 10_000;
+
 const bcryptQueue = new LimitedQueue(BCRYPT_CONCURRENCY, BCRYPT_MAX_QUEUE);
 
 // --- Worker ---------------------------------------------------------------------------------
@@ -65,11 +72,35 @@ type WorkerResponse =
 interface Pending {
   resolve: (value: string | boolean) => void;
   reject: (err: unknown) => void;
+  /** Corta la operación si el worker no contesta a tiempo (B1). */
+  timer: NodeJS.Timeout;
 }
 
-let worker: Worker | null = null;
+/** Lo mínimo que se usa de un worker: así los tests pueden poner uno falso. */
+export type BcryptWorkerLike = Pick<Worker, 'postMessage' | 'terminate' | 'unref' | 'on' | 'once'>;
+
+let worker: BcryptWorkerLike | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
+let opTimeoutMs = BCRYPT_OP_TIMEOUT_MS;
+let createWorker: () => BcryptWorkerLike = () => new Worker(workerUrl());
+let log: Pick<Logger, 'error'> | null = null;
+
+/** El servidor le pasa su logger (el módulo no lo tiene). Sin logger, el aviso va a la consola. Nunca lleva datos de contraseñas. */
+export function setBcryptLogger(logger: Pick<Logger, 'error'>): void {
+  log = logger;
+}
+
+/** SOLO PARA TESTS: un worker falso y/o otro tiempo máximo. Sin argumentos, vuelve a lo normal y cierra el worker. */
+export function configureBcryptWorkerForTests(options?: {
+  createWorker?: () => BcryptWorkerLike;
+  timeoutMs?: number;
+}): void {
+  failPending();
+  worker = null;
+  createWorker = options?.createWorker ?? (() => new Worker(workerUrl()));
+  opTimeoutMs = options?.timeoutMs ?? BCRYPT_OP_TIMEOUT_MS;
+}
 
 const busyError = () =>
   new AppError(
@@ -85,33 +116,51 @@ function workerUrl(): URL {
   return new URL(`./bcrypt.worker.${ext}`, import.meta.url);
 }
 
-/** Rechaza todo lo pendiente con 503: el worker se cayó o se cerró. */
+/** Rechaza todo lo pendiente con 503: el worker se cayó, se reinició o se cerró. */
 function failPending(): void {
-  for (const p of pending.values()) p.reject(busyError());
+  for (const p of pending.values()) {
+    clearTimeout(p.timer);
+    p.reject(busyError());
+  }
   pending.clear();
 }
 
-function getWorker(): Worker {
+type GoneReason = 'error' | 'exit' | 'timeout';
+
+/**
+ * ÚNICO lugar donde se maneja que un worker dejó de servir (B2): `error`, `exit` y el corte por tiempo (B1) pasan por acá.
+ * Si ese worker ya no es el actual (otro evento de la misma caída, o ya se reemplazó), NO hace nada: así una caída rechaza
+ * lo pendiente UNA sola vez y deja un solo worker nuevo (el `error` seguido de `exit` de un mismo hilo no rechaza lo que
+ * se pidió al worker nuevo).
+ * Decisión B1: ante un tiempo agotado SIEMPRE se termina el worker y se crea otro: bcrypt corre sincrónico y no se puede
+ * cancelar, así que un hilo colgado trabaría todos los logins que vengan; reiniciarlo es la única forma de destrabarlo.
+ */
+function onWorkerGone(gone: BcryptWorkerLike, reason: GoneReason): void {
+  if (worker !== gone) return;
+  worker = null;
+  // Sin datos: solo el motivo (los mensajes del worker traen contraseñas).
+  const message = `El worker de bcrypt se ${reason === 'timeout' ? 'reinició por tiempo agotado' : 'cayó'} (${reason}).`;
+  if (log) log.error({ reason }, message);
+  else console.error(message);
+  if (reason === 'timeout') void Promise.resolve(gone.terminate()).catch(() => undefined);
+  failPending();
+}
+
+function getWorker(): BcryptWorkerLike {
   if (worker) return worker;
-  const w = new Worker(workerUrl());
+  const w = createWorker();
   // No mantiene vivo el proceso por sí solo: el apagado lo cierra con `closeBcryptWorker`.
   w.unref();
   w.on('message', (msg: WorkerResponse) => {
     const p = pending.get(msg.id);
     if (!p) return;
+    clearTimeout(p.timer);
     pending.delete(msg.id);
     if (msg.ok) p.resolve(msg.result);
     else p.reject(new Error('bcrypt falló.'));
   });
-  // Si se cae (error o salida), lo pendiente da 503 y el próximo pedido crea un worker nuevo.
-  const onGone = (err?: unknown) => {
-    if (worker === w) worker = null;
-    // Se avisa por consola solo si fue un error: el log de la app no está acá y no se imprime nada del mensaje.
-    if (err) console.error('El worker de bcrypt se cayó:', (err as Error).name ?? 'error');
-    failPending();
-  };
-  w.once('error', onGone);
-  w.once('exit', () => onGone());
+  w.once('error', () => onWorkerGone(w, 'error'));
+  w.once('exit', () => onWorkerGone(w, 'exit'));
   worker = w;
   return w;
 }
@@ -119,10 +168,20 @@ function getWorker(): Worker {
 function callWorker(request: WorkerRequest): Promise<string | boolean> {
   return new Promise((resolve, reject) => {
     const id = nextId++;
-    pending.set(id, { resolve, reject });
+    let target: BcryptWorkerLike;
     try {
-      getWorker().postMessage({ id, ...request });
+      target = getWorker();
     } catch (err) {
+      reject(err);
+      return;
+    }
+    // B1: si el worker no contesta a tiempo, esta operación y las pendientes dan 503 y se reinicia el worker.
+    const timer = setTimeout(() => onWorkerGone(target, 'timeout'), opTimeoutMs);
+    pending.set(id, { resolve, reject, timer });
+    try {
+      target.postMessage({ id, ...request });
+    } catch (err) {
+      clearTimeout(timer);
       pending.delete(id);
       reject(err);
     }
@@ -138,8 +197,8 @@ export function startBcryptWorker(): void {
 export async function closeBcryptWorker(): Promise<void> {
   const w = worker;
   worker = null;
-  if (w) await w.terminate();
   failPending();
+  if (w) await w.terminate();
 }
 
 export function hashPassword(password: string, cost: number): Promise<string> {

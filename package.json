@@ -34,7 +34,8 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "build": "npm run build -w @kiosco/web && npm run build -w @kiosco/api",
-    "owner:reset": "npm run owner:reset -w @kiosco/api"
+    "owner:reset": "npm run owner:reset -w @kiosco/api",
+    "backup:now": "npm run backup:now -w @kiosco/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -49,5 +50,9 @@
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "cross-spawn": "7.1.2"
   }
 }

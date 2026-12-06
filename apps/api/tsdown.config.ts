@@ -9,6 +9,8 @@ export default defineConfig({
     'bcrypt.worker': 'src/modules/auth/bcrypt.worker.ts',
     // El worker que arma el Excel de los reportes (ADR 008): dist/reports.xlsx.worker.mjs.
     'reports.xlsx.worker': 'src/modules/reports/reports.xlsx.worker.ts',
+    // El worker que lee la planilla de la importación de productos (etapa 8): dist/import.worker.mjs.
+    'import.worker': 'src/modules/imports/import.worker.ts',
   },
   format: 'esm',
   platform: 'node',

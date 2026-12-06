@@ -128,7 +128,11 @@ describe('declaración de `access` en cada ruta', () => {
 
   it('las rutas con body: "multipart" coinciden con MULTIPART_ROUTES (el control de tipo corre antes de la sesión)', () => {
     const declared = routes.filter((r) => r.spec?.body === 'multipart').map((r) => r.label);
-    expect(declared).toEqual(['POST /api/purchases/:id/attachments']);
+    expect(declared.sort()).toEqual([
+      'POST /api/product-imports',
+      'POST /api/product-imports/preview',
+      'POST /api/purchases/:id/attachments',
+    ]);
     for (const label of declared) {
       const [method, path] = label.split(' ') as [string, string];
       const concrete = path.replace(/:\w+/g, '1');

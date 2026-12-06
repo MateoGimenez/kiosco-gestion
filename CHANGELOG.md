@@ -2,6 +2,32 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
+## Etapa 8: Instalación, copias de seguridad, importación y auditoría (en curso)
+
+Parte del backend (API y scripts de instalación). Falta el frontend, la verificación en Windows (ADR 006 sección 10) y el manual.
+
+### Agregado
+
+- **Copias de seguridad** (ADR 006, `docs/api/copias-y-auditoria.md`). `pg_dump` con el usuario de solo lectura (la contraseña viaja en `PGPASSWORD`, nunca en la línea de comandos ni en el registro), escrito en una carpeta temporal, verificado con `pg_restore --list` y renombrado a `bases\kiosco_AAAAMMDD-HHMMSS_<motivo>.dump`; **espejo incremental** de los adjuntos (`adjuntos\`, y `adjuntos-borrados\` por 30 días); retención H-18 b con protecciones contra relojes mal puestos; una copia por vez (más una pendiente) con archivo de bloqueo; copia al cerrar cada caja, al arrancar si la última tiene más de `BACKUP_MAX_AGE_HOURS` y un control cada 30 minutos; `npm run backup:now`; segunda copia opcional (`BACKUP_EXTRA_DIR`). `GET /api/backups/status` (encargado y dueño; el empleado ve solo el resultado) y el campo `backup` en la respuesta del cierre de caja. Si la configuración falta o falla, la API arranca igual y el estado dice `NOT_CONFIGURED`: un error de copias nunca frena la venta.
+- **Importación de productos desde Excel** (`docs/api/importacion-productos.md`): plantilla `.xlsx`, vista previa y confirmación con huella, lectura de la planilla en un `worker_thread` con límites de tamaño, memoria, tiempo y "bomba zip"; categorías nuevas con margen; `PriceChange` con origen `IMPORT`; avisos de baja de precio; productos sin código por nombre; las filas con error no frenan las demás; reintentos con `clientRequestId`.
+- **Visor de auditoría** solo para el dueño (`GET /api/audit-logs` y `/api/audit-logs/:id`), con filtros de fechas, persona, acción, puerta y registro puntual; sin contraseñas, hashes ni tokens.
+- **Servicio de Windows** (`deploy/windows/`): XML de WinSW, `install-service.ps1` (cuenta `kiosco-svc`, permisos, servicio), `update-db.ps1` (migraciones y permisos con el usuario dueño de las tablas) y `firewall.ps1`. Sin contraseñas en el repo.
+- **En producción la API sirve las pantallas compiladas** (`apps/web/dist`) en el mismo puerto; si no están compiladas, no arranca y lo dice.
+
+### Cambios
+
+- **Parada ordenada**: con `SIGINT`/`SIGTERM` la API deja de aceptar pedidos, termina los que están en curso, corta limpia una copia en curso (borra su temporal) y cierra la base. Al arrancar espera a que PostgreSQL responda (hasta ~1 minuto).
+- **Worker de bcrypt** (deudas B1 y B2): tiempo máximo de 10 segundos por operación (si se pasa, esa operación y las pendientes dan `503 SERVER_BUSY` y el worker se **reinicia**, porque bcrypt no se puede cancelar) y una sola función de "se cayó" (`error`, `exit` y corte por tiempo) que rechaza lo pendiente una sola vez.
+- **Errores `P0001` de los triggers** de la base: `500` genérico y registro con el detalle (es un error del backend, no del usuario).
+- `AUDIT_ACTIONS` suma `PRODUCT_IMPORT`, `CASH_MOVEMENT_IN/OUT`, `SUPPLIER_OPENING_BALANCE` y `SUPPLIER_ACCOUNT_ADJUST` (ya se escribían, faltaban en la lista); `shared` suma `AUDIT_ACTION_LABELS` y `AUDIT_RECORD_SEARCH_TYPES`.
+- `read-excel-file` y `fflate` pasan a `dependencies` de la API (versión exacta).
+
+### Seguridad: `npm audit`
+
+- Antes: 5 avisos (1 crítico: `cross-spawn` 7.0.6; 3 altos: `effect` 3.20.0 y, por arrastre, `@prisma/config` y `prisma`; 1 bajo: `minimatch` 11.0.9).
+- Cómo se resolvió, sin `--force` ni cambiar de versión mayor de Prisma: `overrides` en el `package.json` de la raíz (`effect` 3.22.6 y `cross-spawn` 7.1.2) y `npm audit fix` (sin `--force`) para `minimatch`. Se verificó que la CLI de Prisma (`validate`, `migrate status`) y los tests siguen andando con `effect` 3.22.6.
+- Después: `npm audit` y `npm audit --omit=dev` dan **0 vulnerabilidades**. Repetir antes de la entrega.
+
 ## Etapa 7: Reportes y Excel
 
 Aprobada por el dueño el 2026-12-06 con los pasos de "Cómo probarlo" del plan.

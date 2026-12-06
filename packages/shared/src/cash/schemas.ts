@@ -15,6 +15,7 @@ import {
   QueryBooleanSchema,
   QueryIdSchema,
 } from '../common/schemas';
+import { CloseCashSessionBackupSchema } from '../backups/schemas';
 import { MANUAL_CASH_REASON_DIRECTIONS } from './expected';
 
 export const ShiftSchema = z.enum(SHIFTS);
@@ -176,6 +177,18 @@ export const CashSessionDetailSchema = CashSessionListItemSchema.omit({ noteCoun
   previousClosing: PreviousClosingSchema.nullable(),
 });
 export type CashSessionDetail = z.infer<typeof CashSessionDetailSchema>;
+
+/** Respuesta del cierre (`POST /api/cash-sessions/:id/close`) para el empleado: suma `backup` (copias-y-auditoria.md 2.5). */
+export const CloseCashSessionPublicResponseSchema = CashSessionClosedPublicSchema.extend({
+  backup: CloseCashSessionBackupSchema,
+});
+export type CloseCashSessionPublicResponse = z.infer<typeof CloseCashSessionPublicResponseSchema>;
+
+/** Respuesta del cierre para encargado y dueño: el detalle + `backup`. El `GET /api/cash-sessions/:id` no lo trae. */
+export const CloseCashSessionDetailResponseSchema = CashSessionDetailSchema.extend({
+  backup: CloseCashSessionBackupSchema,
+});
+export type CloseCashSessionDetailResponse = z.infer<typeof CloseCashSessionDetailResponseSchema>;
 
 // --- Requests (estrictos) -----------------------------------------------------------------------
 

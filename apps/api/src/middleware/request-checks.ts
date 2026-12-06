@@ -46,6 +46,9 @@ export function csrfCheck(ctx: AppContext): RequestHandler {
  */
 export const MULTIPART_ROUTES: readonly { method: string; pattern: RegExp }[] = [
   { method: 'POST', pattern: /^\/api\/purchases\/[^/]+\/attachments\/?$/ },
+  // Importación de productos (etapa 8): la vista previa y la confirmación suben la planilla.
+  { method: 'POST', pattern: /^\/api\/product-imports\/preview\/?$/ },
+  { method: 'POST', pattern: /^\/api\/product-imports\/?$/ },
 ];
 
 /**

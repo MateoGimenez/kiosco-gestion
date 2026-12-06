@@ -1,0 +1,47 @@
+<!--
+  Configuración del servicio de Windows "kiosco-api" con WinSW 2.12 (ADR 006, sección 3.2).
+  Este archivo se guarda en el repo y NO lleva contraseñas: la contraseña de la cuenta kiosco-svc la pone
+  install-service.ps1 en una copia (C:\kiosco\tools\winsw\kiosco-api.xml) solo al instalar, y la borra de ahí enseguida.
+  Si cambian las carpetas de instalación, cambiar también las rutas de este archivo (y los parámetros de los scripts).
+-->
+<service>
+  <id>kiosco-api</id>
+  <name>Kiosco - Sistema de gestión</name>
+  <description>API y pantallas del sistema de gestión del kiosco (un solo puerto). Arranca sola con Windows.</description>
+
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>C:\kiosco\app\apps\api\dist\server.mjs</arguments>
+  <workingdirectory>C:\kiosco\app</workingdirectory>
+
+  <!-- El resto de la configuración sale de C:\kiosco\app\.env (ADR 001, punto 5). -->
+  <env name="NODE_ENV" value="production"/>
+
+  <!-- Inicio automático (no "retrasado": el kiosco quiere vender apenas prende) y después de PostgreSQL. -->
+  <startmode>Automatic</startmode>
+  <depend>postgresql-x64-16</depend>
+
+  <!-- Si se cae, se reinicia a los 10 segundos. La última acción se repite en las fallas siguientes; el contador se
+       reinicia después de 1 hora sin fallas. -->
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Al detenerlo, la API deja de aceptar pedidos, termina los que están en curso, corta limpia una copia en curso
+       y cierra la base (parada ordenada con SIGINT / Ctrl+C). Pasado este tiempo, WinSW la corta. -->
+  <stoptimeout>15 sec</stoptimeout>
+
+  <!-- Registro del servicio, con rotación por tamaño: 8 archivos de 10 MB. Nunca lleva contraseñas ni cookies. -->
+  <logpath>C:\kiosco\data\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+
+  <!-- Cuenta local sin permisos de administrador (ADR 006, 3.3). La contraseña queda vacía en el repo. -->
+  <serviceaccount>
+    <domain>.</domain>
+    <user>kiosco-svc</user>
+    <password></password>
+    <allowservicelogon>true</allowservicelogon>
+  </serviceaccount>
+</service>

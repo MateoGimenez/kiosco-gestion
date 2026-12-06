@@ -69,6 +69,75 @@ function splitList(value: string): string[] {
   return value.split(',').map((v) => v.trim().toLowerCase());
 }
 
+/** Hosts desde los que se puede leer la base para las copias: solo la propia PC (ADR 006 sección 4). */
+const BACKUP_DB_HOSTS = ['127.0.0.1', 'localhost', '::1', '[::1]'];
+
+export interface BackupConfig {
+  /** Carpeta que sube Google Drive. `null` = copias apagadas (desarrollo y tests). */
+  dir: string | null;
+  tmpDir: string | null;
+  extraDir: string | null;
+  /** Usuario de solo lectura. Nunca se registra: lleva la contraseña. */
+  databaseUrl: string | null;
+  pgBinDir: string | null;
+  maxAgeHours: number;
+  /** Problemas de la configuración (sin valores): la API arranca igual y el estado dice NOT_CONFIGURED. */
+  problems: string[];
+}
+
+/** Lee las variables de copias sin lanzar nada: lo que está mal queda en `problems`. */
+function parseBackupConfig(env: {
+  BACKUP_DIR?: string | undefined;
+  BACKUP_TMP_DIR?: string | undefined;
+  BACKUP_EXTRA_DIR?: string | undefined;
+  BACKUP_DATABASE_URL?: string | undefined;
+  PG_BIN_DIR?: string | undefined;
+  BACKUP_MAX_AGE_HOURS?: string | undefined;
+}): BackupConfig {
+  const problems: string[] = [];
+  const dir = env.BACKUP_DIR ? resolve(REPO_ROOT, env.BACKUP_DIR) : null;
+  const tmpDir = env.BACKUP_TMP_DIR ? resolve(REPO_ROOT, env.BACKUP_TMP_DIR) : null;
+  const extraDir = env.BACKUP_EXTRA_DIR ? resolve(REPO_ROOT, env.BACKUP_EXTRA_DIR) : null;
+
+  let maxAgeHours = 12;
+  if (env.BACKUP_MAX_AGE_HOURS) {
+    const n = Number(env.BACKUP_MAX_AGE_HOURS);
+    if (/^\d{1,2}$/.test(env.BACKUP_MAX_AGE_HOURS) && n >= 1 && n <= 72) maxAgeHours = n;
+    else problems.push('BACKUP_MAX_AGE_HOURS: tiene que ser un número entero de 1 a 72.');
+  }
+
+  if (dir) {
+    if (!tmpDir) problems.push('BACKUP_TMP_DIR: falta definirla (hace falta con BACKUP_DIR).');
+    else if (!relative(dir, tmpDir).startsWith('..') && !isAbsolute(relative(dir, tmpDir))) {
+      problems.push('BACKUP_TMP_DIR: no puede estar dentro de BACKUP_DIR.');
+    }
+    if (!env.BACKUP_DATABASE_URL) {
+      problems.push('BACKUP_DATABASE_URL: falta definirla (hace falta con BACKUP_DIR).');
+    } else {
+      try {
+        const url = new URL(env.BACKUP_DATABASE_URL);
+        if (!/^postgres(ql)?:$/.test(url.protocol)) throw new Error('protocolo');
+        if (!BACKUP_DB_HOSTS.includes(url.hostname.toLowerCase())) {
+          problems.push(
+            'BACKUP_DATABASE_URL: el servidor tiene que ser la propia PC (127.0.0.1, localhost o ::1).',
+          );
+        }
+      } catch {
+        problems.push('BACKUP_DATABASE_URL: tiene que ser una URL de PostgreSQL válida.');
+      }
+    }
+  }
+  return {
+    dir,
+    tmpDir,
+    extraDir,
+    databaseUrl: env.BACKUP_DATABASE_URL || null,
+    pgBinDir: env.PG_BIN_DIR ? resolve(REPO_ROOT, env.PG_BIN_DIR) : null,
+    maxAgeHours,
+    problems,
+  };
+}
+
 const booleanString = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 const envSchema = z
@@ -117,6 +186,14 @@ const envSchema = z
       .transform(Number)
       .refine((n) => n >= 1 && n <= 25, 'Tiene que ser un número entero de 1 a 25.')
       .default(10),
+    // Copias de seguridad (etapa 8, ADR 006 sección 4). Todo es opcional y se revisa al arrancar SIN frenar la API
+    // (un error de copias nunca puede dejar al kiosco sin vender): por eso acá solo son textos.
+    BACKUP_DIR: z.string().trim().optional(),
+    BACKUP_TMP_DIR: z.string().trim().optional(),
+    BACKUP_EXTRA_DIR: z.string().trim().optional(),
+    BACKUP_DATABASE_URL: z.string().trim().optional(),
+    PG_BIN_DIR: z.string().trim().optional(),
+    BACKUP_MAX_AGE_HOURS: z.string().trim().optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (name: string, message: string) =>
@@ -194,6 +271,7 @@ const envSchema = z
     }
   })
   .transform((env) => ({
+    backup: parseBackupConfig(env),
     nodeEnv: env.NODE_ENV,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,

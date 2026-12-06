@@ -1,12 +1,18 @@
 // Arranque de la API: levanta la puerta local y, si está habilitada, la remota.
+import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Logger } from 'pino';
 import { createApp, type CreateAppOptions } from './app';
 import type { Channel } from './channel';
 import { ConfigError, loadConfig, loadRootEnvFile } from './config';
 import { disconnectPrisma, getPrisma } from './db/prisma';
+import type { PrismaClient } from './generated/client';
 import { createLogger } from './logger';
 import { LoginLimiter } from './modules/auth/login-limiter';
-import { closeBcryptWorker, startBcryptWorker } from './modules/auth/password';
+import { closeBcryptWorker, setBcryptLogger, startBcryptWorker } from './modules/auth/password';
+import { BackupManager } from './modules/backups/backup.service';
 import { cleanupUploads, prepareUploadsDir } from './modules/purchases/attachments.storage';
 import { warnStaleCashSessions } from './modules/cash/cash.service';
 
@@ -27,18 +33,66 @@ function listen(
   });
 }
 
+/**
+ * Espera a que PostgreSQL conteste (NF-18): después de un corte de luz o al prender la PC puede tardar unos segundos en
+ * recuperarse. Si no contesta en ~1 minuto, la API sale con error (WinSW la reinicia).
+ */
+async function waitForDatabase(prisma: PrismaClient, logger: Logger): Promise<void> {
+  const attempts = 30;
+  for (let i = 1; ; i += 1) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return;
+    } catch (err) {
+      if (i >= attempts) throw err;
+      logger.warn({ attempt: i }, 'Esperando a que la base de datos responda');
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
+/** Carpeta de las pantallas compiladas; si no está (falta `npm run build`), la API no arranca y lo dice claro. */
+function resolveWebDir(): string {
+  const dir = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../web/dist');
+  if (!existsSync(join(dir, 'index.html'))) {
+    throw new ConfigError([
+      'Faltan las pantallas compiladas (apps/web/dist/index.html). Corré "npm run build" antes de iniciar el servicio.',
+    ]);
+  }
+  return dir;
+}
+
 async function main(): Promise<void> {
   loadRootEnvFile();
   const config = loadConfig(process.env);
   const logger = createLogger(config);
+  setBcryptLogger(logger);
   const prisma = getPrisma();
+  await waitForDatabase(prisma, logger);
   // Adjuntos (ADR 005): la carpeta tiene que existir y poder escribirse, o la API no arranca.
   await prepareUploadsDir(config.uploads.dir);
   await cleanupUploads(prisma, config.uploads.dir, logger);
   // bcrypt corre en su propio hilo (ADR 004): se crea al arrancar y se cierra al apagar.
   startBcryptWorker();
   // Un solo contador de intentos para las dos puertas (las claves incluyen la puerta).
-  const shared = { logger, config, prisma, loginLimiter: new LoginLimiter(config.login) };
+  // Copias de seguridad (etapa 8): se revisa la configuración SIN frenar el arranque; un error de copias no impide vender.
+  const backups = new BackupManager({
+    config: config.backup,
+    uploadsDir: config.uploads.dir,
+    logger,
+    prisma,
+  });
+  await backups.init();
+  // Producción: la API sirve también las pantallas compiladas (un solo puerto). Sin compilar, no arranca.
+  const webDir = config.nodeEnv === 'production' ? resolveWebDir() : null;
+  const shared = {
+    logger,
+    config,
+    prisma,
+    loginLimiter: new LoginLimiter(config.login),
+    backups,
+    webDir,
+  };
 
   const servers = [await listen('local', config.local.bind, config.local.port, shared)];
   // La puerta remota queda apagada hasta la etapa 9 (REMOTE_ENABLED=false).
@@ -53,11 +107,21 @@ async function main(): Promise<void> {
     logger.error({ err }, 'No se pudo revisar si hay una caja vieja abierta');
   }
 
+  // Ya atiende: recién ahora se mira si la última copia es vieja (no demora el mostrador) y se prende el control cada 30 min.
+  void backups.checkAge('STARTUP');
+  backups.startSchedule();
+
+  // Parada ordenada (ADR 006 sección 3.2 y 11): SIGTERM/SIGINT (WinSW manda Ctrl+C) -> se dejan de aceptar pedidos, se
+  // esperan los que están en curso, se corta limpia la copia en curso (se borra su temporal) y se cierra el pool.
+  let shuttingDown = false;
   const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info(`${signal} recibido: cerrando`);
-    // Si algo queda colgado, se fuerza la salida.
-    setTimeout(() => process.exit(0), 5000).unref();
-    // Primero se espera que terminen los pedidos en curso; recién después se cierra la base.
+    // Si algo queda colgado, se fuerza la salida antes de que WinSW corte (stoptimeout 15 s).
+    setTimeout(() => process.exit(0), 10_000).unref();
+    // Los pedidos largos que siguen abiertos a los 5 s se cortan (las conexiones inactivas se cierran enseguida).
+    setTimeout(() => servers.forEach((s) => s.closeAllConnections()), 5000).unref();
     const closing = servers.map(
       (s) =>
         new Promise<void>((resolve) => {
@@ -65,7 +129,9 @@ async function main(): Promise<void> {
           s.closeIdleConnections();
         }),
     );
-    void Promise.all(closing)
+    // La copia se corta ya (pg_dump se mata y se borra su temporal): no espera a los pedidos.
+    const stoppingBackups = backups.stop();
+    void Promise.all([...closing, stoppingBackups])
       .then(() => closeBcryptWorker())
       .then(() => disconnectPrisma())
       .then(() => process.exit(0))

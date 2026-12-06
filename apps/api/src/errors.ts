@@ -63,6 +63,25 @@ function isDatabaseUnavailable(err: unknown): boolean {
   return /ECONNREFUSED|Can't reach database|Connection terminated/i.test(e.message ?? '');
 }
 
+/** `RAISE EXCEPTION ... ERRCODE = 'P0001'` de los triggers (el mensaje es un código, como `CASH_SESSION_NOT_OPEN`). */
+export function isTriggerViolation(err: unknown): boolean {
+  const e = err as {
+    code?: string;
+    message?: string;
+    meta?: { code?: string; driverAdapterError?: { cause?: { originalCode?: string } } };
+  } | null;
+  if (!e) return false;
+  if (
+    e.code === 'P0001' ||
+    e.meta?.code === 'P0001' ||
+    e.meta?.driverAdapterError?.cause?.originalCode === 'P0001'
+  ) {
+    return true;
+  }
+  // Según cómo llegue el error de PostgreSQL, el código solo aparece en el texto.
+  return /\bP0001\b/.test(e.message ?? '');
+}
+
 /** Manejador final de errores. Nunca filtra stack, SQL ni detalles internos al cliente. */
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
   // Express necesita los 4 parámetros para reconocerlo como manejador de errores.
@@ -111,6 +130,19 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       res
         .status(503)
         .json(body(ERROR_CODES.DATABASE_UNAVAILABLE, 'No se puede conectar con la base de datos.'));
+      return;
+    }
+
+    // Una segunda barrera de la base saltó (triggers de caja cerrada y de coherencia con la cuenta corriente,
+    // ADR 006 sección 11): el backend ya lo controla antes, así que es un error NUESTRO. 500 genérico y registro.
+    if (isTriggerViolation(err)) {
+      logger.error(
+        { err, trigger: true },
+        'Una regla de la base de datos (trigger) rechazó la operación',
+      );
+      res
+        .status(500)
+        .json(body(ERROR_CODES.INTERNAL_ERROR, 'Ocurrió un error inesperado. Probá de nuevo.'));
       return;
     }
 

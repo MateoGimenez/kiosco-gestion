@@ -1,0 +1,133 @@
+// Ayudas de los tests de copias: carpetas temporales, `pg_dump` FALSOS (que fallan, escriben basura o tardan) y el
+// registro capturado (para comprobar que la contraseña no aparece nunca).
+import { execSync } from 'node:child_process';
+import { chmod, mkdir, mkdtemp, readdir, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import pino from 'pino';
+import { BackupManager, type BackupManagerOptions } from '../src/modules/backups/backup.service';
+import type { PrismaClient } from '../src/generated/client';
+import { getTestDatabaseUrl } from './db/test-db';
+import { testConfig } from './helpers';
+
+export interface BackupEnv {
+  root: string;
+  /** BACKUP_DIR */
+  dir: string;
+  /** BACKUP_TMP_DIR */
+  tmp: string;
+  /** UPLOADS_DIR */
+  uploads: string;
+  /** Carpeta con los `pg_dump` falsos (PG_BIN_DIR). */
+  bin: string;
+  /** Archivo donde los `pg_dump` falsos anotan cada llamada. */
+  calls: string;
+}
+
+export async function makeBackupEnv(): Promise<BackupEnv> {
+  const root = await mkdtemp(join(tmpdir(), 'kiosco-backup-'));
+  const env: BackupEnv = {
+    root,
+    dir: join(root, 'copias'),
+    tmp: join(root, 'data', 'backup-tmp'),
+    uploads: join(root, 'data', 'uploads'),
+    bin: join(root, 'bin'),
+    calls: join(root, 'calls.log'),
+  };
+  await mkdir(env.uploads, { recursive: true });
+  await mkdir(env.bin, { recursive: true });
+  await writeFile(env.calls, '');
+  return env;
+}
+
+export type FakeKind = 'real' | 'fail' | 'garbage' | 'slow' | 'slow-real' | 'old-version';
+
+const REAL_PG_DUMP = execSync('command -v pg_dump', { encoding: 'utf8' }).trim();
+const REAL_PG_RESTORE = execSync('command -v pg_restore', { encoding: 'utf8' }).trim();
+
+/** Crea en `env.bin` un `pg_dump` falso (y un `pg_restore` de verdad). Devuelve la carpeta. */
+export async function fakeTools(
+  env: BackupEnv,
+  kind: FakeKind,
+  extraDelaySeconds = '1.5',
+): Promise<string> {
+  const behaviors: Record<FakeKind, string> = {
+    real: `exec ${REAL_PG_DUMP} "$@"`,
+    fail: `echo "pg_dump: error: algo salió mal" >&2; exit 1`,
+    garbage: `echo "esto no es un dump" > "$OUT"; exit 0`,
+    slow: `echo "a medias" > "$OUT"; exec sleep 30`,
+    'slow-real': `sleep ${extraDelaySeconds}; exec ${REAL_PG_DUMP} "$@"`,
+    'old-version': `exec ${REAL_PG_DUMP} "$@"`,
+  };
+  const version = kind === 'old-version' ? '12.4' : '16.15';
+  const script = `#!/bin/sh
+if [ "$1" = "--version" ]; then echo "pg_dump (PostgreSQL) ${version}"; exit 0; fi
+OUT=""; PREV=""; ALL=""
+for a in "$@"; do
+  if [ "$PREV" = "-f" ]; then OUT="$a"; fi
+  PREV="$a"; ALL="$ALL $a"
+done
+echo "ARGS:$ALL" >> "${env.calls}"
+if [ -n "$PGPASSWORD" ]; then echo "PGPASSWORD:definida" >> "${env.calls}"; fi
+echo "ENV-KEYS:$(env | cut -d= -f1 | sort | tr '\\n' ' ')" >> "${env.calls}"
+${behaviors[kind]}
+`;
+  const path = join(env.bin, 'pg_dump');
+  await writeFile(path, script);
+  await chmod(path, 0o755);
+  await symlink(REAL_PG_RESTORE, join(env.bin, 'pg_restore')).catch(() => undefined);
+  return env.bin;
+}
+
+/** Cuántas veces se llamó a `pg_dump` (sin contar `--version`). */
+export async function dumpCalls(env: BackupEnv): Promise<number> {
+  const { readFile } = await import('node:fs/promises');
+  return (await readFile(env.calls, 'utf8')).split('\n').filter((l) => l.startsWith('ARGS:'))
+    .length;
+}
+
+export const bases = (env: BackupEnv) =>
+  readdir(join(env.dir, 'bases')).catch(() => [] as string[]);
+export const tmpFiles = (env: BackupEnv) => readdir(env.tmp).catch(() => [] as string[]);
+
+/** Registro de pino capturado en memoria. */
+export function captureLogger() {
+  const lines: string[] = [];
+  const logger = pino({ level: 'trace' }, { write: (chunk: string) => void lines.push(chunk) });
+  return { logger, lines, text: () => lines.join('\n') };
+}
+
+/** Contraseña de la URL de la base de pruebas (lo que NO tiene que aparecer en ningún registro ni respuesta). */
+export function testDbPassword(): string {
+  return decodeURIComponent(new URL(getTestDatabaseUrl()).password);
+}
+
+export interface ManagerOptions extends Partial<Omit<BackupManagerOptions, 'config'>> {
+  env: BackupEnv;
+  prisma?: PrismaClient;
+  /** Variables de configuración que se pisan (`BACKUP_DIR: ''` apaga las copias). */
+  config?: Record<string, string>;
+  tools?: string | null;
+}
+
+export function makeManager(options: ManagerOptions) {
+  const { env, prisma, config = {}, tools = env.bin, ...rest } = options;
+  const cap = captureLogger();
+  const cfg = testConfig({
+    BACKUP_DIR: env.dir,
+    BACKUP_TMP_DIR: env.tmp,
+    BACKUP_DATABASE_URL: getTestDatabaseUrl(),
+    ...(tools ? { PG_BIN_DIR: tools } : {}),
+    ...config,
+  });
+  const manager = new BackupManager({
+    config: cfg.backup,
+    uploadsDir: env.uploads,
+    logger: cap.logger,
+    ...(prisma ? { prisma } : {}),
+    lockWaitMs: 400,
+    sameSecondWaitMs: 50,
+    ...rest,
+  });
+  return { manager, ...cap, config: cfg };
+}

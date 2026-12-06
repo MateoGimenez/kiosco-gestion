@@ -15,6 +15,10 @@ import { classifyAccess, validateHost } from './middleware/access';
 import { csrfCheck, requireJsonBody } from './middleware/request-checks';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { LoginLimiter } from './modules/auth/login-limiter';
+import { createAuditLogsRouter } from './modules/audit-logs/audit-logs.routes';
+import { createBackupsRouter } from './modules/backups/backup.routes';
+import { BackupManager } from './modules/backups/backup.service';
+import { createImportsRouter } from './modules/imports/imports.routes';
 import { createCashRouter } from './modules/cash/cash.routes';
 import { createCategoriesRouter } from './modules/categories/categories.routes';
 import { createHealthRouter } from './modules/health/health.routes';
@@ -36,6 +40,13 @@ export interface CreateAppOptions {
   prisma: PrismaClient;
   /** Contador de intentos de login. Si no se pasa, se crea uno propio de esta puerta. */
   loginLimiter?: LoginLimiter;
+  /** Copias de seguridad. Si no se pasa, se crea una propia (el servidor real pasa la suya, una para las dos puertas). */
+  backups?: BackupManager;
+  /**
+   * Carpeta de las pantallas compiladas (`apps/web/dist`). Solo en producción (ADR 001 punto 4 y ADR 006 sección 5): la
+   * API sirve las pantallas en el mismo puerto y devuelve `index.html` para las rutas del frontend. `null` = no se sirven.
+   */
+  webDir?: string | null;
   /** SOLO PARA TESTS: dirección de socket simulada (ADR 003, punto 10). */
   remoteAddressOverride?: AppContext['remoteAddressOverride'];
   /** SOLO PARA TESTS: tope de filas de la exportación a Excel. */
@@ -47,6 +58,39 @@ export interface CreateAppOptions {
 /** Tamaño máximo del cuerpo JSON. Alcanza de sobra para una venta con muchas líneas. */
 const JSON_BODY_LIMIT = '100kb';
 
+/**
+ * Sirve las pantallas compiladas con "fallback" a `index.html` (rutas del frontend). Solo GET y HEAD, nunca bajo `/api`,
+ * sin listar carpetas ni servir archivos que empiezan con punto. Los archivos de `assets/` llevan nombre con huella
+ * (Vite): se pueden guardar un año; `index.html` nunca se guarda (una versión nueva se ve al recargar).
+ */
+function mountWebApp(app: Express, webDir: string): void {
+  const files = express.static(webDir, {
+    index: false,
+    dotfiles: 'ignore',
+    fallthrough: true,
+    setHeaders: (res, path) => {
+      if (/[\\/]assets[\\/]/.test(path))
+        res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      else res.set('Cache-Control', 'no-cache');
+    },
+  });
+  app.use(markSafeMiddleware(files));
+  app.use(
+    markSafeMiddleware((req, res, next) => {
+      const isPage =
+        (req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api');
+      if (!isPage) {
+        next();
+        return;
+      }
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile('index.html', { root: webDir, dotfiles: 'deny' }, (err) => {
+        if (err) next(err);
+      });
+    }),
+  );
+}
+
 export function createApp(options: CreateAppOptions): Express {
   const { channel, logger, config, prisma } = options;
   const ctx: AppContext = {
@@ -55,6 +99,14 @@ export function createApp(options: CreateAppOptions): Express {
     prisma,
     logger,
     loginLimiter: options.loginLimiter ?? new LoginLimiter(config.login),
+    backups:
+      options.backups ??
+      new BackupManager({
+        config: config.backup,
+        uploadsDir: config.uploads.dir,
+        logger,
+        prisma,
+      }),
     auditThrottle: new AuditThrottle(),
     remoteAddressOverride: options.remoteAddressOverride,
     reportExportMaxRows: options.reportExportMaxRows,
@@ -121,10 +173,14 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(createPurchasesRouter(ctx));
   app.use(createPricingRouter(ctx));
   app.use(createReportsRouter(ctx));
+  app.use(createBackupsRouter(ctx));
+  app.use(createAuditLogsRouter(ctx));
+  app.use(createImportsRouter(ctx));
   // Acá se montan los módulos de cada etapa (products, sales...). Toda ruta nueva se
   // registra con `defineRoute`: un test falla si alguna no declara `access`.
 
   app.use('/api', apiNotFound);
+  if (options.webDir) mountWebApp(app, options.webDir);
   app.use(createErrorHandler(logger));
   return app;
 }

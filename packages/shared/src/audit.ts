@@ -2,6 +2,8 @@
 export const AUDIT_ACTIONS = {
   ACCESS_DENIED: 'ACCESS_DENIED',
   BULK_PRICE_UPDATE: 'BULK_PRICE_UPDATE',
+  CASH_MOVEMENT_IN: 'CASH_MOVEMENT_IN',
+  CASH_MOVEMENT_OUT: 'CASH_MOVEMENT_OUT',
   CASH_SESSION_CLOSE: 'CASH_SESSION_CLOSE',
   CASH_SESSION_NOTE: 'CASH_SESSION_NOTE',
   CASH_SESSION_OPEN: 'CASH_SESSION_OPEN',
@@ -18,6 +20,8 @@ export const AUDIT_ACTIONS = {
   PAYMENT_METHOD_UPDATE: 'PAYMENT_METHOD_UPDATE',
   PRICE_CHANGE: 'PRICE_CHANGE',
   PRODUCT_CREATE: 'PRODUCT_CREATE',
+  /** Importación de productos desde Excel (etapa 8): un solo registro con todo el resumen. */
+  PRODUCT_IMPORT: 'PRODUCT_IMPORT',
   PRODUCT_SUPPLIER_ASSIGN: 'PRODUCT_SUPPLIER_ASSIGN',
   PRODUCT_UPDATE: 'PRODUCT_UPDATE',
   PURCHASE_ATTACHMENT_ADD: 'PURCHASE_ATTACHMENT_ADD',
@@ -32,7 +36,9 @@ export const AUDIT_ACTIONS = {
   STOCK_ADJUST: 'STOCK_ADJUST',
   SUBCATEGORY_CREATE: 'SUBCATEGORY_CREATE',
   SUBCATEGORY_UPDATE: 'SUBCATEGORY_UPDATE',
+  SUPPLIER_ACCOUNT_ADJUST: 'SUPPLIER_ACCOUNT_ADJUST',
   SUPPLIER_CREATE: 'SUPPLIER_CREATE',
+  SUPPLIER_OPENING_BALANCE: 'SUPPLIER_OPENING_BALANCE',
   SUPPLIER_PAYMENT: 'SUPPLIER_PAYMENT',
   SUPPLIER_REFUND: 'SUPPLIER_REFUND',
   SUPPLIER_UPDATE: 'SUPPLIER_UPDATE',
@@ -66,3 +72,82 @@ export const AUDIT_ENTITY_TYPES = [
 ] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
+
+// --- Nombres en español para el visor de auditoría (docs/api/copias-y-auditoria.md 4.2.1) ---------------------
+
+/** Grupos del desplegable "Tipo de acción", en el orden en que se muestran. */
+export const AUDIT_ACTION_GROUPS = [
+  'Ventas',
+  'Caja',
+  'Stock',
+  'Precios',
+  'Compras',
+  'Proveedores',
+  'Usuarios y accesos',
+  'Configuración',
+  'Reportes e importaciones',
+] as const;
+export type AuditActionGroup = (typeof AUDIT_ACTION_GROUPS)[number];
+
+/** Nombre en español de cada acción y el grupo del desplegable. Un test verifica que no falte ninguna. */
+export const AUDIT_ACTION_LABELS: Record<AuditAction, { label: string; group: AuditActionGroup }> =
+  {
+    ACCESS_DENIED: { label: 'Acceso rechazado', group: 'Usuarios y accesos' },
+    BULK_PRICE_UPDATE: { label: 'Aumento masivo de precios', group: 'Precios' },
+    CASH_MOVEMENT_IN: { label: 'Ingreso de efectivo a la caja', group: 'Caja' },
+    CASH_MOVEMENT_OUT: { label: 'Retiro de efectivo de la caja', group: 'Caja' },
+    CASH_SESSION_CLOSE: { label: 'Cierre de caja', group: 'Caja' },
+    CASH_SESSION_NOTE: { label: 'Nota en una caja cerrada', group: 'Caja' },
+    CASH_SESSION_OPEN: { label: 'Apertura de caja', group: 'Caja' },
+    CATEGORY_CREATE: { label: 'Categoría creada', group: 'Configuración' },
+    CATEGORY_UPDATE: { label: 'Categoría modificada', group: 'Configuración' },
+    DISCOUNT_APPLIED: { label: 'Descuento en una venta', group: 'Ventas' },
+    LOGIN: { label: 'Ingreso al sistema', group: 'Usuarios y accesos' },
+    LOGIN_FAILED: { label: 'Ingreso fallido', group: 'Usuarios y accesos' },
+    LOGIN_LOCKED: { label: 'Ingreso bloqueado por intentos', group: 'Usuarios y accesos' },
+    LOGOUT: { label: 'Salida del sistema', group: 'Usuarios y accesos' },
+    PASSWORD_CHANGE: { label: 'Cambio de contraseña', group: 'Usuarios y accesos' },
+    PASSWORD_CHANGE_FAILED: { label: 'Cambio de contraseña fallido', group: 'Usuarios y accesos' },
+    PASSWORD_RESET: { label: 'Contraseña restablecida', group: 'Usuarios y accesos' },
+    PAYMENT_METHOD_UPDATE: { label: 'Medio de pago modificado', group: 'Configuración' },
+    PRICE_CHANGE: { label: 'Cambio de precio', group: 'Precios' },
+    PRODUCT_CREATE: { label: 'Producto creado', group: 'Stock' },
+    PRODUCT_IMPORT: { label: 'Importación de productos', group: 'Reportes e importaciones' },
+    PRODUCT_SUPPLIER_ASSIGN: { label: 'Proveedor habitual asignado', group: 'Proveedores' },
+    PRODUCT_UPDATE: { label: 'Producto modificado', group: 'Stock' },
+    PURCHASE_ATTACHMENT_ADD: { label: 'Adjunto de compra agregado', group: 'Compras' },
+    PURCHASE_ATTACHMENT_DELETE: { label: 'Adjunto de compra borrado', group: 'Compras' },
+    PURCHASE_CREATE: { label: 'Compra registrada', group: 'Compras' },
+    PURCHASE_PRICE_UPDATE: { label: 'Precios actualizados desde una compra', group: 'Precios' },
+    PURCHASE_VOID: { label: 'Anulación de compra', group: 'Compras' },
+    REPORT_EXPORT: { label: 'Exportación de reporte a Excel', group: 'Reportes e importaciones' },
+    SALE_VOID: { label: 'Anulación de venta', group: 'Ventas' },
+    SETTINGS_UPDATE: { label: 'Configuración modificada', group: 'Configuración' },
+    STOCK_ADJUST: { label: 'Ajuste de stock', group: 'Stock' },
+    SUBCATEGORY_CREATE: { label: 'Subcategoría creada', group: 'Configuración' },
+    SUBCATEGORY_UPDATE: { label: 'Subcategoría modificada', group: 'Configuración' },
+    SUPPLIER_ACCOUNT_ADJUST: { label: 'Ajuste de cuenta de proveedor', group: 'Proveedores' },
+    SUPPLIER_CREATE: { label: 'Proveedor creado', group: 'Proveedores' },
+    SUPPLIER_OPENING_BALANCE: { label: 'Saldo inicial de proveedor', group: 'Proveedores' },
+    SUPPLIER_PAYMENT: { label: 'Pago a proveedor', group: 'Proveedores' },
+    SUPPLIER_REFUND: { label: 'Devolución de proveedor', group: 'Proveedores' },
+    SUPPLIER_UPDATE: { label: 'Proveedor modificado', group: 'Proveedores' },
+    USER_CREATE: { label: 'Usuario creado', group: 'Usuarios y accesos' },
+    USER_UPDATE: { label: 'Usuario modificado', group: 'Usuarios y accesos' },
+  };
+
+/** Tipos de registro que se pueden buscar a mano ("venta 1532"): los que tienen número propio en otras pantallas. */
+export const AUDIT_RECORD_SEARCH_TYPES: readonly {
+  entityType: AuditEntityType;
+  label: string;
+}[] = [
+  { entityType: 'Sale', label: 'Venta' },
+  { entityType: 'Purchase', label: 'Compra' },
+  { entityType: 'Product', label: 'Producto' },
+  { entityType: 'CashSession', label: 'Caja' },
+  { entityType: 'Supplier', label: 'Proveedor' },
+  { entityType: 'User', label: 'Usuario' },
+  { entityType: 'Category', label: 'Categoría' },
+  { entityType: 'Subcategory', label: 'Subcategoría' },
+  { entityType: 'BulkPriceUpdate', label: 'Aumento de precios' },
+];
