@@ -408,6 +408,17 @@ export async function ensureReportSamples(
           : toDecimal('5000');
         const expected = openingCash.plus(cashIn).minus(cashOut);
         const counted = Decimal.max(expected.plus(CLOSING_DIFFERENCE[plan.key] ?? 0), 0);
+        // La caja se abre primero y se cierra al final: el trigger de la base (ADR 006 sección 11) no deja cargar ventas
+        // ni movimientos en una caja ya cerrada. Los datos del cierre se guardan recién cuando terminó de cargarse todo.
+        const closing = {
+          status: 'CLOSED' as const,
+          closedById: users.get(plan.closerKey)!,
+          closedAt: plan.closedAt,
+          countedCash: counted.toFixed(2),
+          expectedCash: expected.toFixed(2),
+          difference: counted.minus(expected).toFixed(2),
+          closingNote: CLOSING_DIFFERENCE[plan.key] ? 'Diferencia de ejemplo' : null,
+        };
         const session = await tx.cashSession.create({
           data: {
             shift: plan.shift,
@@ -415,15 +426,9 @@ export async function ensureReportSamples(
             openedById: users.get(plan.openerKey)!,
             openedAt: plan.openedAt,
             openingCash: openingCash.toFixed(2),
-            status: 'CLOSED',
-            closedById: users.get(plan.closerKey)!,
-            closedAt: plan.closedAt,
-            countedCash: counted.toFixed(2),
-            expectedCash: expected.toFixed(2),
-            difference: counted.minus(expected).toFixed(2),
+            status: 'OPEN',
             previousCashSessionId: previous?.id ?? null,
             openingDifference: previous ? openingCash.minus(previous.counted).toFixed(2) : null,
-            closingNote: CLOSING_DIFFERENCE[plan.key] ? 'Diferencia de ejemplo' : null,
             createdAt: plan.openedAt,
           },
         });
@@ -561,6 +566,7 @@ export async function ensureReportSamples(
             }
           }
         }
+        await tx.cashSession.update({ where: { id: session.id }, data: closing });
         previous = { id: session.id, counted };
       }
 

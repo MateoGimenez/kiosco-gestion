@@ -211,7 +211,20 @@ async function load(): Promise<void> {
   const db = new pg.Client({ connectionString: volumeUrl });
   await db.connect();
   try {
-    await generate(db);
+    // Base de prueba descartable: las cajas se cargan ya cerradas y con todas sus ventas de un tirón, cosa que los triggers
+    // de "caja abierta" (ADR 006 sección 11) no admiten. Se apagan solo durante la carga y se vuelven a prender al final.
+    const cashTriggers = [
+      ['sales', 'sales_cash_session_open'],
+      ['cash_movements', 'cash_movements_cash_session_open'],
+    ] as const;
+    for (const [table, trg] of cashTriggers)
+      await db.query(`ALTER TABLE ${table} DISABLE TRIGGER ${trg}`);
+    try {
+      await generate(db);
+    } finally {
+      for (const [table, trg] of cashTriggers)
+        await db.query(`ALTER TABLE ${table} ENABLE TRIGGER ${trg}`);
+    }
     console.log('ANALYZE...');
     await db.query('ANALYZE');
   } finally {

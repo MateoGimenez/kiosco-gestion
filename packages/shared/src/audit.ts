@@ -41,3 +41,28 @@ export const AUDIT_ACTIONS = {
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
+
+/**
+ * Tipos de registro (`AuditLog.entityType`) que usa el sistema, sacados de los `entityType` que escribe la API hoy
+ * (más `ProductImport`, de la importación de productos, etapa 8). Sirve para el filtro "buscar un registro" del visor.
+ * En `ACCESS_DENIED` el tipo es `Route` y el id es la ruta (ver modelo-datos.md 2.21).
+ */
+export const AUDIT_ENTITY_TYPES = [
+  'BulkPriceUpdate',
+  'CashMovement',
+  'CashSession',
+  'Category',
+  'PaymentMethod',
+  'Product',
+  'ProductImport',
+  'Purchase',
+  'Report',
+  'Route',
+  'Sale',
+  'Setting',
+  'Subcategory',
+  'Supplier',
+  'User',
+] as const;
+
+export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
