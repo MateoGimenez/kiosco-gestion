@@ -35,6 +35,21 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+/** Convierte una respuesta con error en un `ApiError` (y avisa a la app si la sesión se cortó). */
+function throwApiError(response: Response, data: unknown): never {
+  if (isApiErrorBody(data)) {
+    const { code, message, details } = data.error;
+    // Sesión vencida o cortada: la app vuelve al login (en cualquier pedido).
+    if (response.status === 401 && code === 'UNAUTHENTICATED') emitUnauthorized();
+    // La persona tiene que elegir una contraseña nueva antes de seguir (H-21).
+    if (response.status === 403 && code === 'PASSWORD_CHANGE_REQUIRED') {
+      emitPasswordChangeRequired();
+    }
+    throw new ApiError(response.status, code, message, details);
+  }
+  throw new ApiError(response.status, 'UNKNOWN_ERROR', UNKNOWN_ERROR_MESSAGE);
+}
+
 export interface RequestOptions {
   method?: string;
   /** Cuerpo del pedido; se envía como JSON (o como multipart si es un `FormData`). */
@@ -78,20 +93,44 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     data = undefined;
   }
 
-  if (!response.ok) {
-    if (isApiErrorBody(data)) {
-      const { code, message, details } = data.error;
-      // Sesión vencida o cortada: la app vuelve al login (en cualquier pedido).
-      if (response.status === 401 && code === 'UNAUTHENTICATED') emitUnauthorized();
-      // La persona tiene que elegir una contraseña nueva antes de seguir (H-21).
-      if (response.status === 403 && code === 'PASSWORD_CHANGE_REQUIRED') {
-        emitPasswordChangeRequired();
-      }
-      throw new ApiError(response.status, code, message, details);
-    }
-    throw new ApiError(response.status, 'UNKNOWN_ERROR', UNKNOWN_ERROR_MESSAGE);
-  }
+  if (!response.ok) throwApiError(response, data);
   return data as T;
+}
+
+/** Nombre de archivo de un `Content-Disposition: attachment; filename="x.xlsx"` (o `null` si no viene). */
+export function fileNameFromDisposition(header: string | null): string | null {
+  const match = header?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+/**
+ * Baja un archivo con GET. Se usa `fetch` (y no un enlace) para poder mostrar los errores en JSON
+ * de la API en vez de un archivo a medias. Un archivo bueno nunca tiene `Content-Type` JSON.
+ */
+export async function apiDownload(
+  path: string,
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; fileName: string | null }> {
+  const init: RequestInit = { method: 'GET', credentials: 'same-origin' };
+  if (signal) init.signal = signal;
+  let response: Response;
+  try {
+    response = await fetch(path, init);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
+  }
+  if (!response.ok) {
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      data = undefined;
+    }
+    throwApiError(response, data);
+  }
+  const blob = await response.blob();
+  return { blob, fileName: fileNameFromDisposition(response.headers.get('Content-Disposition')) };
 }
 
 export const api = {

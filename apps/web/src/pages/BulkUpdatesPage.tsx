@@ -6,7 +6,7 @@ import { Decimal, formatMoney } from '@kiosco/shared';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { Pagination } from '../components/Pagination';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { bulkApi, pricingKeys } from '../lib/pricing/api';
 import { TARGET_LABELS, filterText, percentText } from '../lib/pricing/labels';
 

@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatMoneyWithCents, formatPercent } from '@kiosco/shared';
 import { formatPrice } from '../../lib/catalog/pricing';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { priceHistoryApi, pricingKeys } from '../../lib/pricing/api';
 import { sourceText } from '../../lib/pricing/labels';
 import type { PriceChangeItem, PriceChangedField } from '../../lib/pricing/types';

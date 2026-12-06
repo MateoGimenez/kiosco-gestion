@@ -14,6 +14,10 @@ export interface AppContext {
   loginLimiter: LoginLimiter;
   /** Límite de 1 fila por minuto para ACCESS_DENIED y LOGIN_LOCKED. */
   auditThrottle: AuditThrottle;
+  /** SOLO PARA TESTS: tope de filas de la exportación a Excel (por defecto `REPORT_EXPORT_MAX_ROWS`). */
+  reportExportMaxRows?: number | undefined;
+  /** SOLO PARA TESTS: reportes JSON a la vez (por defecto `MAX_CONCURRENT_JSON_REPORTS`). */
+  reportJsonMaxConcurrent?: number | undefined;
   /**
    * Solo para tests: dirección del socket a usar en lugar de la real, para probar la
    * clasificación por IP (ADR 003, punto 10). El servidor real nunca lo pasa.

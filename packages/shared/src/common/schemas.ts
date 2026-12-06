@@ -140,11 +140,18 @@ export const QueryIdSchema = z
   .transform(Number)
   .refine((n) => n <= 2_147_483_647, PAGE_MESSAGE);
 
-/** Fecha sin hora `YYYY-MM-DD` que existe en el calendario. */
+/** Año mínimo aceptado: PostgreSQL no tiene año 0 y fechas tan viejas no tienen sentido para un kiosco. */
+export const MIN_DATE_YEAR = 2000;
+
+/** Fecha sin hora `YYYY-MM-DD` que existe en el calendario (año 2000 o posterior). */
 export const DateOnlySchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Usá el formato AAAA-MM-DD.')
   .refine((v) => {
     const d = new Date(`${v}T00:00:00.000Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
-  }, 'La fecha no existe.');
+  }, 'La fecha no existe.')
+  .refine(
+    (v) => Number(v.slice(0, 4)) >= MIN_DATE_YEAR,
+    `La fecha tiene que ser del año ${MIN_DATE_YEAR} en adelante.`,
+  );

@@ -8,7 +8,7 @@ import { Decimal, formatMoneyWithCents, formatPercent, type CostChange } from '@
 import { ApiError } from '../../lib/api';
 import { keys } from '../../lib/catalog/api';
 import { formatPrice, liveRealMargin } from '../../lib/catalog/pricing';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { pricingKeys } from '../../lib/pricing/api';
 import { belowCostList } from '../../lib/pricing/belowCostList';
 import { signedPercent } from '../../lib/pricing/labels';

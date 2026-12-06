@@ -13,7 +13,7 @@ import { TextAreaField } from '../components/TextAreaField';
 import { AttachmentGallery } from '../components/purchases/AttachmentGallery';
 import { PriceDecisions } from '../components/purchases/PriceDecisions';
 import { friendlyMessage } from '../lib/apiMessages';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime } from '@kiosco/shared';
 import { keys } from '../lib/catalog/api';
 import { purchaseKeys, purchasesApi, supplierKeys } from '../lib/purchases/api';
 import {

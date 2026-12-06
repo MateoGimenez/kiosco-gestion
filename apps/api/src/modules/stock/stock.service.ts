@@ -22,7 +22,7 @@ import { auditContext, writeAudit } from '../../audit';
 import type { AppContext } from '../../context';
 import { AppError, parseResponse } from '../../errors';
 import { Prisma } from '../../generated/client';
-import { dec, isNumericOverflow, money, qty, SQL_NAME_ORDER } from '../../lib/db';
+import { dec, isNumericOverflow, money, qty, SQL_NAME_ORDER, type Tx } from '../../lib/db';
 import { fieldsError } from '../../lib/owner-fields';
 import { PRODUCT_INCLUDE } from '../products/products.mapper';
 import { pageProductIds, productConditions } from '../products/products.queries';
@@ -250,7 +250,7 @@ export async function createAdjustment(
 // --- Listas -------------------------------------------------------------------------------------
 
 async function stockList(
-  ctx: AppContext,
+  db: Tx,
   query: StockListQuery,
   extra: Prisma.Sql,
   orderBy: Prisma.Sql,
@@ -262,15 +262,9 @@ async function stockList(
     supplierId: query.supplierId,
     extra: [extra],
   });
-  const { ids, total } = await pageProductIds(
-    ctx.prisma,
-    where,
-    orderBy,
-    query.page,
-    query.pageSize,
-  );
+  const { ids, total } = await pageProductIds(db, where, orderBy, query.page, query.pageSize);
   const rows = ids.length
-    ? await ctx.prisma.product.findMany({ where: { id: { in: ids } }, include: PRODUCT_INCLUDE })
+    ? await db.product.findMany({ where: { id: { in: ids } }, include: PRODUCT_INCLUDE })
     : [];
   const byId = new Map(rows.map((r) => [r.id, r]));
   const items = ids.flatMap((id) => {
@@ -299,9 +293,9 @@ async function stockList(
 }
 
 /** "Para reponer" (PA-26, H-30): activos, no "Varios", stock <= mínimo (también con mínimo 0). */
-export async function listRestock(ctx: AppContext, query: StockListQuery) {
+export async function listRestock(ctx: AppContext, query: StockListQuery, db: Tx = ctx.prisma) {
   return stockList(
-    ctx,
+    db,
     query,
     Prisma.sql`(p.is_active AND NOT p.is_miscellaneous AND p.stock_quantity <= p.min_stock)`,
     Prisma.sql`GREATEST(0, p.min_stock - p.stock_quantity) DESC, ${Prisma.raw(SQL_NAME_ORDER)} ASC, p.id ASC`,
@@ -311,7 +305,7 @@ export async function listRestock(ctx: AppContext, query: StockListQuery) {
 /** Stock negativo (STK-07): activos y desactivados, no "Varios". El más negativo primero. */
 export async function listNegative(ctx: AppContext, query: StockListQuery) {
   return stockList(
-    ctx,
+    ctx.prisma,
     query,
     Prisma.sql`(NOT p.is_miscellaneous AND p.stock_quantity < 0)`,
     Prisma.sql`p.stock_quantity ASC, ${Prisma.raw(SQL_NAME_ORDER)} ASC, p.id ASC`,

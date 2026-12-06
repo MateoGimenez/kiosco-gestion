@@ -63,6 +63,7 @@
 Reglas:
 - **Dinero, cantidades y porcentajes nunca viajan como número** de JSON (ADR 002). Un número (`1440`) en esos campos → `400`.
 - Valores negativos solo donde el documento del módulo lo diga (por ejemplo, un ajuste de stock); en ese caso el patrón admite un `-` inicial.
+- **Fechas sin hora** (`DateOnlySchema`, en todos los endpoints que la usan): deben existir en el calendario y tener año **2000 o posterior**; antes de 2000 → `400 VALIDATION_ERROR`.
 - El frontend formatea en es-AR (`$ 1.440`, `18/11/2026 19:30`) con las funciones de `shared`; la API **nunca** manda texto ya formateado.
 - **Campos desconocidos** en el request → `400` (los esquemas son estrictos). Así un campo mal escrito no se ignora en silencio y nadie puede "colar" campos que no debería tocar (por ejemplo, `role` o `passwordHash`).
 - Los textos se guardan sin espacios al principio y al final (`trim`). Un texto obligatorio vacío → `400`.
@@ -200,4 +201,5 @@ Cada `docs/api/<modulo>.md` describe cada ruta así:
 | [`proveedores.md`](proveedores.md) — proveedores, proveedor habitual, cuenta corriente, pagos, saldo inicial, ajustes, pedido sugerido | 5 |
 | [`compras.md`](compras.md) — cargar compras (unidad o bulto, neto + IVA, otros cargos, "pagar ahora"), anular, adjuntos | 5 |
 | [`precios.md`](precios.md) — aumentos masivos (vista previa y confirmación con huella, ADR 007), precios después de una compra, historial de precios | 6 |
-| (los demás se agregan en cada etapa) | 7 a 9 |
+| [`reportes.md`](reportes.md) — reportes por día de trabajo (ventas, más vendidos, sin movimiento, ganancia, stock valorizado, diferencias de caja, deuda con proveedores, para reponer, "Varios") y exportación a Excel (ADR 008) | 7 |
+| (los demás se agregan en cada etapa) | 8 y 9 |

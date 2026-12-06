@@ -228,3 +228,18 @@ En H-67 a H-71 se aceptaron todas las recomendaciones del arquitecto (`requisito
 | Volver a decidir el precio desde la compra | Un precio ya decidido desde el detalle de una compra se puede **volver a cambiar** mientras el costo siga siendo el de esa compra (mismo permiso que cambiarlo en Precios). Aceptado por el dueño al aprobar la etapa (2026-11-30). |
 
 En H-72 a H-76 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.10, `docs/api/precios.md` 12).
+
+## Etapa 7: reportes (decisiones del dueño, 2026-12-02)
+
+| Tema | Decisión |
+|---|---|
+| H-77 "Varios" por vendedor (deuda B4 de la etapa 3) | **Sí, dentro del mismo reporte de "Varios"**: un resumen por vendedor con la **cantidad** de "Varios" y el **importe** de cada persona en el rango, sin pantalla nueva. También va en el Excel (hoja "Por vendedor"). Se descartaron: no mostrarlo (alcanzaba con la lista filtrada por persona) y agregar qué parte de lo vendido por cada persona fue "Varios" (%). |
+| H-78 Reportes "de ahora" | La **deuda con proveedores** se puede ver **hoy o a una fecha** elegida (por ejemplo, a fin de mes): suma los movimientos de la cuenta corriente con fecha hasta ese día, en pantalla y en Excel. **Stock valorizado y "Para reponer" muestran solo cómo está todo hoy** (para guardar una foto, se exporta a Excel, que dice fecha y hora). Se descartaron: los tres solo hoy, y los tres a una fecha pasada (reconstruir stock y costos). |
+| H-79 "Más vendidos" según qué | **Las dos columnas** (cantidad e importe), **ordenado por importe** y con opción de **ordenar por cantidad**. Se descartaron: solo por cantidad y solo por importe. |
+| H-80 Diferencia de caja por empleado | Se le cuenta a **quien abrió la caja**; en el detalle se ven **los dos nombres** (quién abrió y quién cerró). Se descartaron: a quien la cerró, y dos resúmenes (uno por cada uno). |
+| H-81 Largo máximo del rango | **Hasta 366 días** (un año) por reporte; para más, se pide año por año. Se descartaron: hasta 92 días y sin tope. |
+| Visor de auditoría solo para el dueño | **Queda para más adelante**: no entra en la etapa 7. Anotado como deuda en `plan.md`, etapa 8. |
+| Registrar quién exporta cada Excel (2026-12-02) | **Sí, todas las exportaciones** (`REPORT_EXPORT`): usuario, reporte, filtros, cantidad de filas, puerta e IP; **sin importes** ni contenido del archivo. Recomendación de `seguridad`. Hasta el visor de la etapa 8 se consulta en la base. |
+| Apóstrofo de protección en el Excel (2026-12-02) | **Se deja**: los textos que empiezan con `=`, `+`, `-` o `@` se guardan con `'` adelante y así se ven en el Excel (casi nunca pasa). Es la protección contra fórmulas. |
+
+En H-77 a H-81 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.11, `docs/api/reportes.md` 11).

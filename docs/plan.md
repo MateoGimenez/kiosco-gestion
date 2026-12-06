@@ -431,32 +431,40 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 **Tablas:** solo lectura de todas. Puede hacer falta algún índice nuevo (base-datos lo agrega si las consultas lo piden).
 
+**Contrato:** `docs/api/reportes.md` y **ADR 008** (consultas en vivo, exportación a Excel). **Decisiones del dueño (2026-12-02):** H-77 b) resumen de "Varios" por vendedor (cantidad e importe) dentro del reporte de "Varios"; H-78 b) deuda con proveedores también "a una fecha", stock valorizado y para reponer solo hoy; H-79 c) más vendidos con cantidad e importe, ordenado por importe y con opción de ordenar por cantidad; H-80 a) la diferencia de caja se le cuenta a quien abrió la caja, y en el detalle se ven los dos nombres; H-81 a) rango de hasta 366 días (`reportes.md` 11, `requisitos.md` 7.11, `relevamiento.md` "Etapa 7"). El visor de auditoría solo para el dueño **no entra** en esta etapa (pasa a la etapa 8).
+
 **Tareas:**
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | arquitecto | Contratos de cada reporte (filtros, columnas, totales, quién lo ve) y formato de exportación. |
-| 2 | base-datos | Revisar las consultas y agregar índices si hace falta. |
-| 3 | backend | Consultas: ventas por día de trabajo, turno y medio de pago (recargo aparte); más vendidos y sin movimiento; ganancia sobre el neto por período y categoría (sin recargo; "Varios" aparte, H-09); stock valorizado a costo neto (H-17; negativos aparte); diferencias de caja; deuda con proveedores; para reponer; ventas de "Varios". Exportación `.xlsx` (por ejemplo, con `exceljs`) con formato es-AR. |
-| 4 | frontend (`/impeccable`) | Pantalla de reportes con filtro de fechas, tablas legibles en celular y botón "Exportar a Excel". |
+| 1 | arquitecto | Contratos de cada reporte (filtros, columnas, totales, quién lo ve) y formato de exportación. **Hecho:** `docs/api/reportes.md` y ADR 008 (consultas en vivo, `write-excel-file`, dinero en celdas, inyección de fórmulas, límites); H-77 a H-81 resueltas. |
+| 2 | base-datos | Revisar las consultas y agregar índices si hace falta. Script de volumen (un año) y `EXPLAIN` de cada reporte de 366 días (también la deuda con proveedores a una fecha); sin tablas nuevas (`reportes.md` 12). Seed con "Varios" de dos vendedores, una caja abierta y cerrada por personas distintas y movimientos de proveedores en días distintos (`reportes.md` 15). |
+| 3 | backend | Consultas: ventas por día de trabajo, turno y medio de pago (recargo aparte); más vendidos (cantidad e importe, `sortBy`, H-79 c) y sin movimiento; ganancia sobre el neto por período y categoría (sin recargo; "Varios" aparte, H-09); stock valorizado a costo neto (H-17; negativos aparte); diferencias de caja (por quien abrió, H-80 a); deuda con proveedores (hoy o a una fecha, `asOf`, H-78 b); para reponer; ventas de "Varios" con resumen por vendedor (H-77 b). Rango de hasta 366 días (H-81 a). Exportación `.xlsx` con `write-excel-file` (ADR 008) y formato es-AR. |
+| 4 | frontend (`/impeccable`) | Pantalla de reportes con filtro de fechas, tablas legibles en celular y botón "Exportar a Excel" (`reportes.md` 13): incluye el resumen "Por vendedor" de "Varios", el campo "Saldos al" de la deuda con proveedores y "Ordenar por" en más vendidos. |
 | 5 | qa | Tests (abajo). |
 | 6 | seguridad | Revisión (abajo). |
 | 7 | documentacion | Manual: cada reporte, qué muestra y cómo se calcula. |
 
 **Tests de QA:**
-- Integración, con datos armados a propósito: ventas a las 02:30 cuentan para el día anterior; anuladas excluidas; ganancia del ejemplo de `requisitos.md` ($1.210 con IVA 21% y costo neto $700 → $300); recargo fuera de la ganancia; stock valorizado sin negativos; encargado pidiendo ganancia o stock valorizado → 403; el Excel se abre y tiene los mismos totales que la pantalla.
+- Integración, con datos armados a propósito: ventas a las 02:30 cuentan para el día anterior; anuladas excluidas; ganancia del ejemplo de `requisitos.md` ($1.210 con IVA 21% y costo neto $700 → $300); recargo fuera de la ganancia; stock valorizado sin negativos; encargado pidiendo ganancia o stock valorizado → 403; el Excel se abre y tiene los mismos totales que la pantalla. Datos armados y resultados esperados con números concretos: `docs/api/reportes.md` 9 y 14.
+- Las decisiones del dueño (`reportes.md` 9.3 y 14): resumen de "Varios" por vendedor que cuadra con el total; deuda con proveedores a una fecha pasada igual al saldo de la cuenta corriente a ese día; más vendidos por importe y por cantidad; diferencias por quien abrió; 367 días → error.
 - e2e: filtrar un reporte y descargar el Excel.
 
 **Seguridad revisa en especial:** que cada reporte respete el rol (ganancia y stock valorizado solo el dueño), inyección de fórmulas en Excel (textos que empiezan con `=`, `+`, `-` o `@` escritos por usuarios, como descripciones o notas) y consultas pesadas con rangos de fechas enormes.
 
 **Deuda de la revisión de seguridad de la etapa 3 (a resolver en esta etapa):**
-- **B4: reporte de "Varios" por vendedor.** Evaluar con el dueño si hace falta un reporte de las ventas de "Varios" por vendedor (la lista de ventas ya muestra "con Varios", pero no hay un total por persona). Es una decisión de negocio: no se implementa hasta que el dueño la tome.
+- **B4: reporte de "Varios" por vendedor.** **Decidido por el dueño (2026-12-02, H-77 b):** un resumen por vendedor (cantidad e importe de "Varios" de cada persona) dentro del reporte de "Varios", en pantalla y en Excel (`reportes.md` 5.9). Se cierra al implementarlo en esta etapa.
 
 **Cómo probarlo (dueño):**
 1. Con el seed y las ventas de las etapas anteriores, abrir cada reporte y filtrar por una semana.
 2. Comparar la ganancia de un día con una cuenta a mano de dos o tres ventas.
-3. Exportar a Excel y abrirlo: números y fechas en formato argentino.
-4. Entrar como encargado: no ve ganancia ni stock valorizado.
+3. **Más vendidos:** ver la cantidad y el importe de cada producto; cambiar "Ordenar por" de Importe a Cantidad y ver que cambia el orden.
+4. **Ventas de "Varios":** ver el resumen **Por vendedor** (cuántos "Varios" vendió cada persona y por cuánto) y comprobar que la suma da el total del reporte; elegir un vendedor en el filtro y ver solo sus líneas.
+5. **Diferencias de caja:** buscar una caja que abrió una persona y cerró otra: la fila muestra los dos nombres y, en "Por empleado", la diferencia está en quien la abrió.
+6. **Deuda con proveedores a una fecha:** en "Saldos al", elegir una fecha pasada (por ejemplo, el día anterior a un pago) y comparar el saldo de ese proveedor con su cuenta corriente en ese día: tiene que dar lo mismo. Volver a hoy y ver el saldo actual. Exportar a Excel a esa fecha: el archivo dice "Saldos al …".
+7. Pedir un rango de más de un año: la pantalla avisa que el máximo es 366 días.
+8. Exportar a Excel y abrirlo: números y fechas en formato argentino, y los mismos totales que en pantalla (incluida la hoja "Por vendedor" de "Varios").
+9. Entrar como encargado: no ve ganancia ni stock valorizado.
 
 **Terminada cuando:** se cumple la Definición de terminado y los totales de pantalla y de Excel coinciden con los cálculos a mano.
 
@@ -514,6 +522,9 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 **Deuda de seguridad de la etapa 4 (caja):**
 - **Trigger `BEFORE INSERT` en `cash_movements` y `sales`** que rechace si la caja no está abierta. Hoy lo controla el backend dentro de la transacción (`FOR SHARE`, `docs/api/caja.md` 6); el trigger sería una segunda barrera en la base, como los `CHECK` de la etapa 4.
+
+**Visor de auditoría solo para el dueño (decisión del dueño del 2026-12-02: queda para más adelante, no entra en la etapa 7):**
+- Pantalla y ruta de solo lectura para que **solo el dueño** consulte el registro de auditoría (`audit_logs`), que guarda costos y datos sensibles. Va en esta etapa porque es donde ya se trabaja sobre `audit_logs` (usuario de base con solo `INSERT` y `SELECT`) y tiene que estar antes de la entrega; no es uno de los reportes REP-01 a REP-09. El arquitecto escribe su contrato al empezar la tarea (filtros y columnas a confirmar con el dueño).
 
 **Deuda de seguridad de la etapa 5 (bajo, revisión del cierre 2026-11-27):**
 - **Coherencia entre `cash_movements` y `supplier_account_entries`:** la base no comprueba que un ingreso `SUPPLIER_REFUND` apunte a un movimiento `REFUND` del mismo monto (ni que un `SUPPLIER_PAYMENT` apunte a un `PAYMENT`); hoy lo garantiza solo el backend dentro de la transacción (`docs/api/proveedores.md` 15.7). Evaluar un trigger junto con el de arriba si otro módulo empieza a crear movimientos de caja vinculados.

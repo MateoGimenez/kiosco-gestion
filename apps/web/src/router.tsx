@@ -34,6 +34,15 @@ import { SupplierFormPage } from './pages/SupplierFormPage';
 import { SupplierOrderPage } from './pages/SupplierOrderPage';
 import { SupplierProductsPage } from './pages/SupplierProductsPage';
 import { SuppliersPage } from './pages/SuppliersPage';
+import { CashDifferencesPage } from './pages/CashDifferencesPage';
+import { IdleProductsPage } from './pages/IdleProductsPage';
+import { MiscSalesPage } from './pages/MiscSalesPage';
+import { ProfitReportPage } from './pages/ProfitReportPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SalesReportPage } from './pages/SalesReportPage';
+import { StockValuationPage } from './pages/StockValuationPage';
+import { SupplierDebtPage } from './pages/SupplierDebtPage';
+import { TopProductsPage } from './pages/TopProductsPage';
 import { PASSWORD_ROUTE } from './lib/routes';
 
 const MANAGER_ROLES = ['OWNER', 'MANAGER'] as const;
@@ -83,6 +92,22 @@ export const appRoutes: RouteObject[] = [
               { path: '/proveedores/:id/editar', element: <SupplierFormPage /> },
               { path: '/proveedores/:id/productos', element: <SupplierProductsPage /> },
               { path: '/proveedores/:id/pedido', element: <SupplierOrderPage /> },
+              // Reportes (etapa 7): el encargado ve todos menos ganancia y stock valorizado.
+              { path: '/reportes', element: <ReportsPage /> },
+              { path: '/reportes/ventas', element: <SalesReportPage /> },
+              { path: '/reportes/mas-vendidos', element: <TopProductsPage /> },
+              { path: '/reportes/sin-movimiento', element: <IdleProductsPage /> },
+              { path: '/reportes/ventas-varios', element: <MiscSalesPage /> },
+              { path: '/reportes/diferencias-de-caja', element: <CashDifferencesPage /> },
+              { path: '/reportes/deuda-proveedores', element: <SupplierDebtPage /> },
+            ],
+          },
+          {
+            // Solo el dueño ve la ganancia y el stock valorizado (PA-03). El servidor igual responde 403.
+            element: <RequireRole roles={['OWNER']} />,
+            children: [
+              { path: '/reportes/ganancia', element: <ProfitReportPage /> },
+              { path: '/reportes/stock-valorizado', element: <StockValuationPage /> },
             ],
           },
           {

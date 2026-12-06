@@ -11,10 +11,10 @@ Copiá este texto como primer mensaje de la sesión nueva (con el repo `MateoGim
 ```text
 Sos el Orquestador del proyecto kiosco-gestion (sistema de gestión para un kiosco argentino).
 Antes de hacer nada:
-1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 6; la próxima rama es `etapa-7-reportes`).
-2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 7 en adelante) y docs/relevamiento.md.
+1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 7; la próxima rama es `etapa-8-instalacion`).
+2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 8 en adelante) y docs/relevamiento.md.
 3. Prendé PostgreSQL si está apagado y verificá que lint, typecheck y `npm test` den verde (ver sección 6 del archivo de contexto).
-4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 7 (reportes y Excel).
+4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 8 (instalación en Windows, backups e importación de Excel).
 Seguí las mismas reglas de trabajo que figuran en el archivo de contexto (sección 3): preguntar siempre las reglas de negocio, coordinar a los agentes de .claude/agents/, commits chicos que hacés vos, y explicarme todo en español simple.
 ```
 
@@ -48,7 +48,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 6. **Verificar siempre** lo que reportan los agentes corriendo los tests uno mismo antes de commitear y de informar al dueño. Revisar a ojo las capturas (`/tmp/.../scratchpad/etapaN/`) y mandarlas al dueño.
 7. Si un agente se corta por **límite de uso**, revisar su diff parcial (buscar cosas sospechosas), commitearlo como `wip` y retomarlo con un mensaje (o lanzar uno nuevo con el contexto).
 
-## 4. Estado actual (2026-11-30, Etapa 6 cerrada)
+## 4. Estado actual (2026-12-06, Etapa 7 cerrada)
 
 | # | Etapa | Estado |
 |---|---|---|
@@ -58,7 +58,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 | 4 | Caja | ✅ en `main` |
 | 5 | Proveedores y compras | ✅ en `main` (aprobada 2026-11-27) |
 | 6 | Precios (aumentos masivos, aviso de cambio de costo, historial) | ✅ en `main` (aprobada 2026-11-30) |
-| 7 | Reportes y Excel | ⏳ |
+| 7 | Reportes y Excel | ✅ en `main` (aprobada 2026-12-06) |
 | 8 | Instalación Windows, servicios, backups a Google Drive, importación Excel | ⏳ |
 | 9 | Acceso remoto con Tailscale | ⏳ |
 | — | Entrega final | ⏳ |
@@ -81,6 +81,12 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 - Contrato `docs/api/precios.md` y ADR 007 (vista previa y confirmación con huella). Decisiones H-72 a H-76 (todas las recomendadas) y "volver a decidir el precio desde la compra" aceptado al aprobar.
 - Verificado al cierre: api 742, web 241, shared 310 tests y 60 e2e en verde; CI verde. Seguridad sin críticos, altos ni medios. Manual: guías 30 y 31, historial en la 07.
 - Nota abierta para el dueño: en un aumento sobre costo el precio pasa al sugerido; si un producto estaba muy por debajo del sugerido, el salto puede ser grande (no se cambió; se puede plantear como regla nueva).
+
+### Etapa 7: cómo se cerró (2026-12-06)
+- Contrato `docs/api/reportes.md` y ADR 008 (consultas de solo lectura con tiempo máximo; Excel con `write-excel-file` 4.1.1 en un `worker_thread`, sin fórmulas y con apóstrofo anti-inyección). Decisiones H-77 a H-81 (todas las recomendadas), auditoría `REPORT_EXPORT` prendida y apóstrofo visible aceptado (2026-12-02).
+- Verificado al cierre: api 853, web 272, shared 335 tests y 66 e2e en verde; CI verde. Seguridad sin críticos ni altos (el medio —reportes simultáneos— se arregló: hasta 2 a la vez, pool de 10). Manual: guías 32 a 36.
+- Seed con usuarios de ejemplo Ana, Beto (empleados) y Lucía (encargada) con clave al azar: para entrar, resetearla desde Usuarios. Script `npm run db:volume:load` / `db:volume:drop` para medir con un año de datos (base aparte).
+- Para la etapa 8: volver a medir los reportes en la PC real del kiosco; `npm audit` sigue con las 4 previas (`cross-spawn`, `effect`, `@prisma/config`, `prisma`).
 
 ## 5. Decisiones importantes ya tomadas (resumen)
 
@@ -107,8 +113,8 @@ Detalle completo en `docs/relevamiento.md` y `docs/requisitos.md` sección 7.
 ## 7. Deuda anotada para etapas futuras
 
 - **Etapa 6:** aviso de cambio de precio al cambiar el costo en una compra (hoy la compra devuelve `costChanges`); nota: el encargado ve precio de venta junto al costo en compras (dentro de PA-03).
-- **Etapa 7:** visor de auditoría solo para el dueño (guarda costos); evaluar con el dueño un reporte de "Varios" por vendedor.
-- **Etapa 8:** usuario de base separado para la app (sin TRUNCATE/DROP sobre `audit_logs`); servicio en cuenta de Windows aparte con permisos sobre `.env`; trigger que rechace ventas/movimientos en caja cerrada; timeout y reinicio del worker de bcrypt; `npm audit` (3 altas por `effect` vía `@prisma/config`: `overrides` o actualizar Prisma, nunca `--force`); extensiones `unaccent`/`pg_trgm` en Windows; incluir `UPLOADS_DIR` en los backups; ADR de instalación (número siguiente libre: 006).
+- **Etapa 7:** el reporte de "Varios" por vendedor quedó decidido (H-77 b, resumen dentro del reporte de Varios).
+- **Etapa 8:** visor de auditoría solo para el dueño (guarda costos; pasado de la etapa 7 por decisión del dueño, 2026-12-02); usuario de base separado para la app (sin TRUNCATE/DROP sobre `audit_logs`); servicio en cuenta de Windows aparte con permisos sobre `.env`; trigger que rechace ventas/movimientos en caja cerrada; timeout y reinicio del worker de bcrypt; `npm audit` (3 altas por `effect` vía `@prisma/config`: `overrides` o actualizar Prisma, nunca `--force`); extensiones `unaccent`/`pg_trgm` en Windows; incluir `UPLOADS_DIR` en los backups; ADR de instalación (número siguiente libre: 006).
 
 ## 8. Documentos de referencia
 

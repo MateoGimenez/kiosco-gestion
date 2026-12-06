@@ -2,7 +2,7 @@
 // Ninguna ruta devuelve el objeto de Prisma: todo pasa por `parseResponse` del esquema del rol, que
 // descarta las claves que el esquema no tiene (red de seguridad contra filtrar costos o `requestHash`).
 import {
-  roundToCents,
+  lineProfit as computeLineProfit,
   SalePosSchema,
   SaleSchema,
   SaleWithCostSchema,
@@ -40,8 +40,10 @@ export type SaleRow = Prisma.SaleGetPayload<{ include: typeof SALE_INCLUDE }>;
 /** Costo y ganancia de una línea: lineNetTotal − cantidad × costo neto (R-1). `null` en "Varios" (H-09). */
 function lineProfit(item: SaleRow['items'][number]): string | null {
   if (item.product.isMiscellaneous) return null;
-  return roundToCents(
-    dec(item.lineNetTotal).minus(dec(item.quantity).times(dec(item.unitNetCost))),
+  return computeLineProfit(
+    item.lineNetTotal.toString(),
+    item.quantity.toString(),
+    item.unitNetCost.toString(),
   ).toFixed(2);
 }
 

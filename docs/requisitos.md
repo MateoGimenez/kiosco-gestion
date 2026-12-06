@@ -225,18 +225,18 @@ Los permisos se controlan **en el servidor**, no solo ocultando botones en la pa
 
 ### 4.8 Reportes (REP)
 
-Todos los reportes tienen **filtro de fechas** y se pueden **exportar a Excel** (R6).
+Todos los reportes tienen **filtro de fechas** y se pueden **exportar a Excel** (R6). Los reportes por período piden un rango de **hasta 366 días de trabajo** (un año; para más, se pide año por año) (H-81 a). Stock valorizado y "Para reponer" muestran **solo cómo está todo hoy**; la deuda con proveedores, hoy o **a una fecha** (H-78 b).
 
 | ID | Reporte | Quién lo ve | Origen |
 |---|---|---|---|
 | REP-01 | Ventas por día de trabajo, por turno (Mañana / Tarde / Noche, y cada caja) y por medio de pago. El **recargo de crédito se muestra aparte**. | Encargado, Dueño | R6, R5, PA-31 (resuelta), PA-32 (resuelta) |
-| REP-02 | Productos más vendidos y productos **sin movimiento** (sin ventas en el rango de fechas del filtro, sin configuración extra) | Encargado, Dueño | R6, R5, PA-34 (resuelta) |
+| REP-02 | Productos más vendidos y productos **sin movimiento** (sin ventas en el rango de fechas del filtro, sin configuración extra). Más vendidos muestra **cantidad e importe**, ordenado por importe, con opción de ordenar por cantidad (H-79 c). | Encargado, Dueño | R6, R5, PA-34 (resuelta), H-79 (resuelta) |
 | REP-03 | Ganancia por período y por categoría, **calculada sobre el neto** (sin IVA). El recargo **no suma** a la ganancia (se muestra aparte). | Solo Dueño | R6, R5, PA-31 (resuelta), PA-13 (resuelta) |
 | REP-04 | Stock valorizado (stock × costo actual). Los productos con stock negativo se muestran aparte y no restan. Si se valoriza a costo neto o final: **H-17, a confirmar con el cliente** (7.2). | Solo Dueño | R6, R5 + Propuesta, H-17 |
-| REP-05 | Diferencias de caja por turno y por empleado | Encargado, Dueño | R6, R5 |
-| REP-06 | Deuda con proveedores (saldo por proveedor) | Encargado, Dueño | R6, R5 |
+| REP-05 | Diferencias de caja por turno y por empleado. La diferencia se le cuenta a **quien abrió la caja**; en el detalle se ven quién abrió y quién cerró (H-80 a). | Encargado, Dueño | R6, R5, H-80 (resuelta) |
+| REP-06 | Deuda con proveedores (saldo por proveedor), de hoy o **a una fecha** elegida (por ejemplo, a fin de mes): suma los movimientos de la cuenta corriente con fecha hasta ese día (H-78 b). | Encargado, Dueño | R6, R5, H-78 (resuelta) |
 | REP-07 | Lista "Para reponer" (también por proveedor) | Encargado, Dueño | R2, R3 |
-| REP-08 | Ventas de **"Varios"** (fecha, precio, usuario, descripción si la tiene), para revisarlas | Encargado, Dueño | PA-10 (resuelta) |
+| REP-08 | Ventas de **"Varios"** (fecha, precio, usuario, descripción si la tiene), para revisarlas, con un **resumen por vendedor** (cantidad e importe de "Varios" de cada persona) dentro del mismo reporte (H-77 b) | Encargado, Dueño | PA-10 (resuelta), H-77 (resuelta) |
 | REP-09 | Exportar cualquiera de los reportes a Excel (.xlsx) | Según el reporte | R6 |
 
 **Reglas de reportes**
@@ -516,3 +516,19 @@ Aparecieron al escribir el contrato `docs/api/precios.md`. No estaban en el rele
 | H-76 | **Precio después de una compra:** ¿cuándo se decide? | a) En el aviso al guardar; si se cierra, queda igual y se decide después desde el detalle de la compra mientras el costo siga siendo el de esa compra. b) Solo en el aviso; después, en Precios. c) Antes de guardar: la compra no se guarda sin decidir. | a): la compra siempre se guarda y nadie decide con apuro. | **a)** (2026-11-27). |
 
 Ya definidos por documentos aprobados (no se preguntan): encargado y dueño hacen aumentos (matriz), también desde afuera (`relevamiento.md` "Etapa 1"); solo aumentos, con vista previa, sobre costo o precio (PA-23); venta a pérdida con confirmación explícita (cierre de la etapa 2), también para el precio elegido después de una compra; el encargado ve costos en compras y precios y el empleado nunca (PA-03, PRE-08); el historial de precios lo ven encargado y dueño, como el de stock.
+
+### 7.11 Huecos de la etapa 7 (reportes y Excel) — H-77 a H-81 resueltos por el dueño
+
+> **Resueltos por el dueño (2026-12-02), aceptando todas las recomendaciones:** H-77 b) **resumen de "Varios" por vendedor** (cantidad e importe de cada persona) **dentro del reporte de "Varios"**, sin pantalla nueva (resuelve la deuda B4 de la etapa 3); H-78 b) la **deuda con proveedores también "a una fecha"** (suma de la cuenta corriente hasta ese día); **stock valorizado y "Para reponer", solo hoy**; H-79 c) **más vendidos con unidades e importe**, ordenado por importe y con opción de ordenar por cantidad; H-80 a) la diferencia de caja se le cuenta a **quien abrió la caja**, y en el detalle se ven **los dos nombres** (quién abrió y quién cerró); H-81 a) rango de **hasta 366 días** por reporte. Además, el **visor de auditoría solo para el dueño queda para más adelante** (no entra en la etapa 7; deuda en `plan.md`, etapa 8). Contrato: `docs/api/reportes.md` (sección 11, con dónde quedó cada una) y ADR 008.
+
+Aparecieron al escribir el contrato `docs/api/reportes.md` y el ADR 008. No estaban en el relevamiento; **ya los resolvió el dueño** (ver la nota de arriba y `relevamiento.md` "Etapa 7"). **H-77 era la deuda B4** de la revisión de seguridad de la etapa 3. Ninguna cambia tablas. La tabla conserva las opciones como registro.
+
+| H | Pregunta | Opciones | Recomendación | Decisión |
+|---|---|---|---|---|
+| H-77 | **¿Hace falta ver las ventas de "Varios" por vendedor?** (deuda B4) Hoy la lista de ventas marca "con Varios", pero no hay un total por persona. | a) No: alcanza con la lista de "Varios" (REP-08), que muestra quién vendió cada uno y se filtra por persona. b) Sí, dentro del mismo reporte de "Varios": un resumen con cantidad e importe por vendedor. c) b) y además qué parte de lo vendido por cada persona fue "Varios" (%). | b): sale de la misma consulta y deja ver si alguien usa "Varios" mucho más que el resto. | **b)** (2026-12-02). |
+| H-78 | **Stock valorizado, deuda con proveedores y para reponer muestran cómo está todo hoy. ¿Hace falta verlos a una fecha pasada?** | a) No, los tres muestran hoy (para guardar una foto, se exporta a Excel). b) La deuda con proveedores también a una fecha; stock valorizado y para reponer, solo hoy. c) Los tres a una fecha pasada (reconstruidos con los historiales). | b): la deuda a una fecha sale exacta y fácil; reconstruir stock y costos pasados es mucho más trabajo y puede no coincidir con lo que había de verdad. | **b)** (2026-12-02). |
+| H-79 | **"Más vendidos": ¿según qué?** | a) Cantidad de unidades. b) Importe vendido (con IVA, después del descuento, sin recargo). c) Las dos columnas, ordenado por importe y con opción de ordenar por cantidad. | c): las unidades no se comparan entre productos por kg y por unidad; el importe sí. | **c)** (2026-12-02). |
+| H-80 | **Diferencias de caja por empleado: ¿a quién se le cuenta la diferencia** cuando una persona abre la caja y otra la cierra (H-04)? | a) A quien abrió (en el detalle se ven los dos nombres). b) A quien cerró. c) Dos resúmenes, uno por cada uno. | a): quien abre declara el efectivo inicial y atiende el turno; si no, al encargado se le cargarían las cajas ajenas que cierra. | **a)** (2026-12-02). |
+| H-81 | **¿Hasta cuántos días se puede pedir un reporte de una vez?** | a) Hasta 1 año (366 días). b) Hasta 3 meses (92 días). c) Sin tope. | a): un año sale en segundos y alcanza para comparar meses; sin tope, un rango enorme por error puede poner lenta la PC del mostrador. | **a)** (2026-12-02). |
+
+Ya definidos por documentos aprobados (no se preguntan; detalle en `reportes.md` 10): la ganancia usa el costo **congelado al vender** (regla 4 de ventas, D5); el encargado ve la deuda con proveedores (REP-06); ganancia y stock valorizado solo el dueño (matriz, PA-03); el empleado no ve reportes; los reportes se ven desde afuera (ADR 003); anuladas fuera, recargo aparte, "Varios" aparte (regla 1, PA-31, H-09 a); stock a costo neto con negativos aparte (H-17 a, REP-04); "sin movimiento" = sin ventas en el rango (PA-34); la categoría es la actual del producto (D8).

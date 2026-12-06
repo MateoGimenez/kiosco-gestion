@@ -10,10 +10,18 @@ export function dec(value: NumericLike): Decimal {
   return toDecimal(typeof value === 'string' ? value : value.toString());
 }
 
-/** Dinero para la API: string con 2 decimales. */
-export const money = (value: NumericLike): string => dec(value).toFixed(2);
-/** Cantidad para la API: string con 3 decimales. */
-export const qty = (value: NumericLike): string => dec(value).toFixed(3);
+const TWO_DECIMALS = /^-?\d+\.\d{2}$/;
+const THREE_DECIMALS = /^-?\d+\.\d{3}$/;
+
+/**
+ * Dinero para la API: string con 2 decimales. Si ya viene así de la base (`numeric(x,2)::text`), se devuelve
+ * tal cual: es exactamente lo mismo que pasar por `Decimal`, pero con 20.000 filas de Excel se nota.
+ */
+export const money = (value: NumericLike): string =>
+  typeof value === 'string' && TWO_DECIMALS.test(value) ? value : dec(value).toFixed(2);
+/** Cantidad para la API: string con 3 decimales (mismo atajo que `money`). */
+export const qty = (value: NumericLike): string =>
+  typeof value === 'string' && THREE_DECIMALS.test(value) ? value : dec(value).toFixed(3);
 /** Porcentaje para la API: string con 2 decimales. */
 export const pct = (value: NumericLike): string => dec(value).toFixed(2);
 
