@@ -596,7 +596,7 @@ Restricciones e índices: índice único parcial `UNIQUE (purchase_id, type) WHE
 | createdAt | DateTime | ✅ | |
 
 Índices: `createdAt`, `(userId, createdAt)`, `(entityType, entityId)`, `(action, createdAt)` (para revisar logins fallidos y accesos rechazados).
-Propuesta para `seguridad`: quitarle al usuario de base de datos de la aplicación el permiso `UPDATE/DELETE` sobre esta tabla.
+**Etapa 8 (ADR 006 2.3):** el usuario de base de la aplicación (`kiosco_app`) solo tiene `SELECT` e `INSERT` sobre esta tabla (sin `UPDATE`, `DELETE` ni `TRUNCATE`). Solo el dueño la consulta, con el visor de `docs/api/copias-y-auditoria.md` 4.
 
 ### 2.22 Enums
 
@@ -947,9 +947,9 @@ Cada operación se hace en **una sola transacción de PostgreSQL** (todo o nada,
 1. Calcular la vista previa (no se guarda) con su huella (`previewHash`).
 2. Al confirmar: bloquear los productos que entran (`FOR NO KEY UPDATE`, por `id`), recalcular y comparar la huella (distinta → `409`, nada se guarda); crear `BulkPriceUpdate`; actualizar costos y/o precio de los tildados en una sentencia y crear un `PriceChange` (`source = BULK_UPDATE`) por cada uno; `AuditLog` `BULK_PRICE_UPDATE`. Los destildados (H-74 c) no entran en la huella: se validan contra la lista recalculada y no se tocan (sin `PriceChange`). Solo productos activos (H-73 a), nunca "Varios", hasta 2000 (contados antes de destildar).
 
-**Importación de productos desde Excel** (PA-38; detalles en H-14)
-1. Leer la planilla y mostrar vista previa con errores.
-2. Al confirmar: crear o actualizar productos; el stock inicial entra como `StockMovement` `ADJUSTMENT` / `INITIAL_LOAD`; los cambios de costo o precio de productos existentes generan `PriceChange` (`source = IMPORT`); `AuditLog` `PRODUCT_IMPORT`.
+**Importación de productos desde Excel** (PA-38; H-14; etapa 8, `docs/api/importacion-productos.md` 8)
+1. Leer la planilla y mostrar vista previa con errores y su huella (no guarda nada, ADR 007).
+2. Al confirmar (mismo archivo + huella): una importación a la vez (`pg_advisory_xact_lock`); bloquear los productos encontrados (`FOR NO KEY UPDATE`, por `id`); recalcular y comparar la huella (distinta → `409`); crear las categorías (con el margen escrito en la vista previa, H-83 ⏳) y subcategorías que falten; crear los productos nuevos, con su stock inicial como `StockMovement` `ADJUSTMENT` / `INITIAL_LOAD`; actualizar los existentes **sin tocar su stock** (decidido 2026-11-18) y un `PriceChange` (`source = IMPORT`) por cada uno al que le cambió costo, precio o margen (H-82 ⏳); `AuditLog` `PRODUCT_IMPORT` (con el `clientRequestId` para los reintentos), más `CATEGORY_CREATE` / `SUBCATEGORY_CREATE`. Sin tablas nuevas.
 
 ---
 
@@ -977,17 +977,21 @@ El acceso remoto con Tailscale (PA-01) solo suma **`AuditLog.channel`** (por qu�
 
 ## 6. Copias de seguridad, arranque y `.env`
 
-Con la PC que **se apaga al cerrar** y **sin UPS** (PA-36):
+Con la PC que **se apaga al cerrar** y **sin UPS** (PA-36). **Detalle completo en el ADR 006** (etapa 8) y el contrato `docs/api/copias-y-auditoria.md`.
 
-- **Cuándo:** (1) después de cerrar cada caja; (2) al arrancar el sistema, si la copia más reciente tiene más de **12 horas** (`BACKUP_MAX_AGE_HOURS`). No hay copia programada de noche.
-- **Qué:** volcado de la base (`pg_dump` en formato comprimido) + carpeta de adjuntos, en un solo archivo con fecha y hora en el nombre.
-- **Dónde:** `BACKUP_DIR`, una carpeta local que sincroniza la app de **Google Drive para escritorio** (PA-35). Opcional `BACKUP_EXTRA_DIR` (pendrive). Sin API de Google ni claves.
-- **Seguridad ante cortes:** se escribe con nombre temporal y se renombra al terminar; un archivo a medias nunca reemplaza una copia buena ni se sube como válido.
-- **Cuántas:** `BACKUP_KEEP` (30 copias hoy; política pendiente de H-18).
-- **Cómo se sabe la fecha de la última copia:** por el nombre de los archivos de la carpeta (no hace falta tabla). Si una copia falla, queda en el log del servidor y se avisa en pantalla a encargado y dueño.
-- **Arranque:** PostgreSQL y el backend son servicios de Windows con inicio automático. PostgreSQL se recupera solo de un apagado brusco con su registro de cambios (no desactivar `fsync` ni `full_page_writes`). Al arrancar, si hay una caja `OPEN` de un día anterior, se avisa para cerrarla normalmente.
+- **Cuándo:** (1) después de cerrar cada caja; (2) al arrancar el sistema, si la copia más reciente tiene más de **12 horas** (`BACKUP_MAX_AGE_HOURS`); (3) un control cada 30 minutos con la misma regla (cubre el "inicio rápido" de Windows, que hiberna en lugar de apagar, ADR 006 6.2). No hay copia programada de noche.
+- **Qué:** volcado de la base (`pg_dump -Fc`, con el usuario de solo lectura `kiosco_backup`) en **un archivo por copia**, y la carpeta de adjuntos como **espejo incremental** (cada adjunto se copia una sola vez; los borrados quedan 30 días en `adjuntos-borrados\`). Un archivo por copia con todos los adjuntos haría crecer cada copia sin límite (ADR 006 6.1).
+- **Dónde:** `BACKUP_DIR` (`bases\`, `adjuntos\`, `adjuntos-borrados\`), una carpeta local que sube la app de **Google Drive para escritorio** (PA-35). Opcional `BACKUP_EXTRA_DIR` (pendrive). Sin API de Google ni claves.
+- **Seguridad ante cortes:** la copia se escribe en `BACKUP_TMP_DIR` (misma unidad, **fuera** de la carpeta que sube Drive), se verifica con `pg_restore --list` y recién ahí se mueve a `BACKUP_DIR` con su nombre final (`kiosco_AAAAMMDD-HHMMSS_<motivo>.dump`). Un archivo a medias nunca tiene un nombre válido ni se sube.
+- **Cuántas (H-18 b, decidida):** todas las de los últimos 7 días y la más nueva de cada día hasta 30 días; con protecciones si el reloj de la PC está mal (ADR 006 6.4). Reemplaza a `BACKUP_KEEP` (ya no existe: la regla va fija en el código).
+- **Cómo se sabe la fecha de la última copia:** por el nombre de los archivos de la carpeta (no hace falta tabla). Si una copia falla, queda en el log del servidor y se avisa en pantalla a encargado y dueño; quien cierra la caja ve si su copia quedó guardada (NF-04).
+- **Restaurar:** solo por consola en la PC, nunca desde la web (ADR 006 sección 7).
+- **Arranque:** PostgreSQL y el backend son servicios de Windows con inicio automático (WinSW, cuenta `kiosco-svc` sin permisos de administrador). PostgreSQL se recupera solo de un apagado brusco con su registro de cambios (no desactivar `fsync` ni `full_page_writes`). Al arrancar, si hay una caja `OPEN` de un día anterior, se avisa para cerrarla normalmente (`caja.md` 14).
+- **Usuarios de base (ADR 006 2.3):** `kiosco_owner` (dueño de las tablas, migraciones), `kiosco_app` (la aplicación: en `audit_logs` solo `SELECT` e `INSERT`; sin `TRUNCATE` ni DDL) y `kiosco_backup` (solo lectura). En desarrollo y CI sigue habiendo un solo usuario.
 
-Variables de `.env` relacionadas con datos (para `.env.example`): `DATABASE_URL`, `TZ=America/Argentina/Buenos_Aires`, `UPLOADS_DIR`, `UPLOAD_MAX_MB=10`, `BACKUP_DIR`, `BACKUP_EXTRA_DIR` (opcional), `BACKUP_KEEP=30`, `BACKUP_MAX_AGE_HOURS=12`. Las de login y redes (`JWT_SECRET`, `SESSION_HOURS`, `LOCAL_CIDRS`, etc.) están en el ADR 003 punto 11.
+Variables de `.env` relacionadas con datos (para `.env.example`): `DATABASE_URL`, `TZ=America/Argentina/Buenos_Aires`, `UPLOADS_DIR`, `UPLOAD_MAX_MB=10`, `BACKUP_DIR`, `BACKUP_TMP_DIR`, `BACKUP_EXTRA_DIR` (opcional), `BACKUP_MAX_AGE_HOURS=12`, `BACKUP_DATABASE_URL`, `PG_BIN_DIR` (ADR 006 sección 4). `MIGRATION_DATABASE_URL` **no** va en el `.env`: la arma el script de actualización en la consola. Las de login y redes (`JWT_SECRET`, `SESSION_HOURS`, `LOCAL_CIDRS`, etc.) están en el ADR 003 punto 11.
+
+**Etapa 8 (segunda barrera en la base, `base-datos`, ADR 006 sección 11):** trigger `BEFORE INSERT` en `sales` y `cash_movements` que rechaza una caja que no está `OPEN`; trigger en `cash_movements` que exige que un `SUPPLIER_PAYMENT` / `SUPPLIER_REFUND` apunte a un movimiento `PAYMENT` / `REFUND` con efectivo de la caja y el mismo importe, y uno diferido en `supplier_account_entries` que exige el movimiento de caja de un pago o devolución con efectivo de la caja.
 
 ---
 

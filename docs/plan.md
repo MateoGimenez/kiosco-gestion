@@ -481,14 +481,17 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 **Frenar y preguntar (antes de empezar):**
 - **Importación de Excel y stock de productos que ya existen.** H-14 dice que los productos existentes se actualizan, pero no define qué pasa con el **stock** si la planilla lo trae. Opciones: a) se ignora (el stock solo cambia con movimientos del sistema); b) se reemplaza con un ajuste "corrección por conteo"; c) se elige en la pantalla de importación. Recomendación: a), y para corregir stock se usa el ajuste.
 - **Datos que hay que pedirle al cliente para la instalación:** cuenta de Google Drive que se usa en la PC, lista de categorías y márgenes, % exacto de recargo de crédito, hora de corte, nombre del negocio, usuarios y la planilla de productos.
+  **Lista completa** (16 datos, con para qué y cuándo hace falta cada uno): ADR 006 sección 13.
+- **Resuelto por el dueño (2026-11-18):** el stock de productos que ya existen **se ignora** al importar (sección 5).
+- **Pendientes (H-82 a H-86, `requisitos.md` 7.12):** qué cambia la planilla en un producto existente (H-82), margen de las categorías nuevas (H-83), filas sin código de barras (H-84), filas con errores (H-85) y filtros del visor de auditoría (H-86). Los contratos están escritos con la recomendación (⏳).
 
 **Tareas:**
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | arquitecto | ADR `005-instalacion-windows-y-backups` (el 004 se usó en la etapa 3 para bcrypt): cómo se instalan PostgreSQL (directo en Windows, misma versión mayor que en Docker) y Node; cómo se registra el backend como **servicio de Windows con inicio automático** (por ejemplo, con NSSM o `node-windows`); cómo el backend sirve también la web compilada (un solo puerto); firewall para el WiFi local; formato del backup; plantilla de Excel. Usa `engineering:deploy-checklist`. |
+| 1 | arquitecto | ADR `006-instalacion-windows-y-backups` (el 004 se usó para bcrypt y el 005 para los adjuntos): cómo se instalan PostgreSQL (directo en Windows, misma versión mayor que en Docker) y Node; cómo se registra el backend como **servicio de Windows con inicio automático**; cómo el backend sirve también la web compilada (un solo puerto); firewall para el WiFi local; formato del backup; plantilla de Excel. Usa `engineering:deploy-checklist`. **Hecho (2026-12-06):** ADR 006 (PostgreSQL 16 con tres usuarios de base, Node 24, servicio con **WinSW** en la cuenta `kiosco-svc` sin permisos de administrador, firewall, copias con `pg_dump` + espejo incremental de adjuntos, retención H-18 b, restauración por consola, lista de control de actualización, quién hace cada deuda técnica, datos a pedir al cliente) y contratos `docs/api/importacion-productos.md` y `docs/api/copias-y-auditoria.md` (estado de copias, campo `backup` en el cierre, visor de auditoría solo dueño). Pendientes H-82 a H-86. |
 | 2 | backend | Backups (sección 6 de `modelo-datos.md`): después de cada cierre de caja y al arrancar si la última copia tiene más de 12 h; `pg_dump` + adjuntos; nombre temporal y renombrado; retención H-18 (todas las de 7 días + una por día hasta 30 días); aviso en pantalla si falla. Importación de Excel con vista previa, errores por fila y confirmación (H-14). |
-| 3 | frontend (`/impeccable`) | Pantalla de importación (subir, vista previa, errores, confirmar), estado de la última copia de seguridad (encargado y dueño), aviso de caja abierta al arrancar. |
+| 3 | frontend (`/impeccable`) | Pantalla de importación (subir, vista previa, errores, confirmar), estado de la última copia de seguridad (encargado y dueño), resultado de la copia en el cierre de caja, visor de auditoría (solo dueño). El aviso de caja abierta al arrancar ya existe desde la etapa 4 (`caja.md` 14): solo se prueba en Windows. |
 | 4 | documentacion | **Manual de instalación** paso a paso para Windows, **cómo restaurar un backup**, procedimiento `owner:reset`, configuración de Google Drive para escritorio y recomendación de UPS. |
 | 5 | qa | Tests (abajo) y prueba de instalación en una PC o máquina virtual con Windows. |
 | 6 | seguridad | Revisión (abajo). |
@@ -619,7 +622,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | `docs/decisiones/003-acceso-local-remoto-y-https.md` (H-01 y PA-39) | 1 (antes del login) |
 | `docs/decisiones/004-bcrypt-fuera-del-hilo-principal.md` (deuda de seguridad de la etapa 1) | 3 |
 | `docs/decisiones/005-adjuntos-de-compras.md` | 5 |
-| `docs/decisiones/006-instalacion-windows-y-backups.md` (número reservado) | 8 |
+| `docs/decisiones/006-instalacion-windows-y-backups.md` | 8 |
 | `docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md` | 6 |
+| `docs/decisiones/008-reportes-consultas-y-exportacion-excel.md` | 7 |
 | `docs/api/README.md` (reglas comunes) y `docs/api/<modulo>.md` | 1 a 9 |
 | Manual de uso, de instalación y de backups (`documentacion`) | Se completa etapa por etapa |

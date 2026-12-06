@@ -1,0 +1,319 @@
+# API — Copias de seguridad, aviso al arrancar y visor de auditoría
+
+> Etapa 8, tarea 1. Requisitos: **NF-04** (copias al cerrar cada caja y al arrancar si la última tiene más de 12 h, con adjuntos, en una carpeta que sube Google Drive, nombre temporal y renombre, aviso si falla), **NF-18** (cortes de luz; aviso de caja abierta al arrancar), **NF-08** (auditoría) y **H-18 b** (retención). Deuda del plan: **visor de auditoría solo para el dueño** (decisión del dueño del 2026-12-02, pasado desde la etapa 7).
+> Base: contrato común (`docs/api/README.md`), ADR 003 (puertas), **ADR 006** (instalación y copias: cómo se hacen, dónde, nombre, retención, restauración), `docs/api/caja.md` (cierre, sección 10, y aviso de caja vieja, sección 14), `modelo-datos.md` 2.21 (`audit_logs`) y 6.
+> **Sin tablas nuevas:** la fecha de las copias sale de los nombres de los archivos (`modelo-datos.md` 6); el último intento vive en memoria del proceso (al reiniciar se vuelve a mirar la carpeta).
+> ⏳ = depende de **H-86** (filtros del visor, sección 8). El contrato está escrito con la recomendación.
+
+## 1. Resumen de rutas
+
+| Método y ruta | Qué hace | Acceso | Roles | Respuesta según rol |
+|---|---|:---:|---|---|
+| `GET /api/backups/status` | Estado de las copias de seguridad | `any` | Todos | OWNER y MANAGER: `BackupStatus`; EMPLOYEE: `BackupStatusPublic` (2.3) |
+| `POST /api/cash-sessions/:id/close` (**ya existe**) | Cierra la caja; ahora además **dispara la copia** | `local` | Todos (H-04 b) | Suma el campo `backup` (2.4) |
+| `GET /api/cash-sessions/current` (**ya existe**) | Aviso de caja abierta de un día anterior | `any` | Todos | Sin cambios (sección 3) |
+| `GET /api/audit-logs` | Lista del registro de auditoría, con filtros y paginada | `any` | **Solo OWNER** | — |
+| `GET /api/audit-logs/:id` | Un registro con su detalle completo | `any` | **Solo OWNER** | — |
+
+- **No hay rutas para hacer, descargar, borrar ni restaurar copias** (ADR 006 secciones 6.2 y 7): se hacen solas, y restaurar es un procedimiento de consola en la PC.
+- El visor y el estado de copias se ven también desde afuera (ADR 003: "todo lo demás que el rol permita"). Son de solo lectura.
+
+## 2. Copias de seguridad
+
+### 2.1 Cómo funcionan (resumen del ADR 006)
+
+- Se hacen **solas**: después de cada cierre de caja, al arrancar si la última copia válida tiene más de `BACKUP_MAX_AGE_HOURS` (12) y en un control cada 30 minutos con esa misma regla. A mano solo por consola (`npm run backup:now`).
+- Cada copia: un archivo `kiosco_AAAAMMDD-HHMMSS_<motivo>.dump` en `BACKUP_DIR\bases\` (escrito en `BACKUP_TMP_DIR` y movido al terminar) + el **espejo** de adjuntos en `BACKUP_DIR\adjuntos\`.
+- Retención H-18 b después de cada copia exitosa.
+- **De a una por vez**; un cierre durante una copia deja **una** copia pendiente.
+
+### 2.2 Estados y códigos
+
+```ts
+BackupStateSchema = 'OK' | 'RUNNING' | 'FAILED' | 'STALE' | 'NOT_CONFIGURED';
+BackupReasonSchema = 'CASH_CLOSE' | 'STARTUP' | 'AGE_CHECK' | 'MANUAL';   // en el nombre: cierre | arranque | control | manual
+BackupResultSchema = 'OK' | 'FAILED';
+BackupErrorCodeSchema =
+  | 'BACKUP_DISABLED'            // BACKUP_DIR vacío (desarrollo y tests)
+  | 'BACKUP_CONFIG_INVALID'      // carpetas en distinta unidad, tmp dentro de BACKUP_DIR, falta BACKUP_DATABASE_URL
+  | 'BACKUP_DIR_NOT_WRITABLE'    // no se puede escribir en BACKUP_DIR o BACKUP_TMP_DIR
+  | 'BACKUP_TOOL_NOT_FOUND'      // no está pg_dump / pg_restore (PG_BIN_DIR)
+  | 'BACKUP_TOOL_VERSION'        // pg_dump más viejo que el servidor
+  | 'BACKUP_DISK_FULL'           // poco espacio libre (ADR 006 6.2)
+  | 'BACKUP_DUMP_FAILED'         // pg_dump terminó con error (por ejemplo, la base no responde)
+  | 'BACKUP_VERIFY_FAILED'       // pg_restore --list no pudo leer el archivo
+  | 'BACKUP_TIMEOUT'             // pg_dump pasó los 10 minutos
+  | 'BACKUP_ATTACHMENTS_FAILED'  // la base quedó copiada, pero no todos los adjuntos
+  | 'BACKUP_INTERRUPTED';        // se cortó (parada del servicio); solo en el registro
+```
+
+**Estado** (`state`), en este orden de prioridad:
+
+| `state` | Cuándo | Qué ve encargado y dueño |
+|---|---|---|
+| `NOT_CONFIGURED` | `BACKUP_DIR` vacío o la revisión de arranque falló (ADR 006 6.6); `errorCode` dice por qué. | Aviso rojo en todas las pantallas: "Las copias de seguridad no están funcionando. Avisale a quien instaló el sistema." |
+| `RUNNING` | Hay una copia en curso. | En la pantalla de copias: "Haciendo una copia…". Sin aviso general. |
+| `FAILED` | El **último** intento falló. | Aviso rojo: "La última copia de seguridad falló (hora). Avisale a quien instaló el sistema." |
+| `STALE` | No hay ninguna copia válida, o la más nueva tiene más de `BACKUP_MAX_AGE_HOURS`, y no hay una en curso. | Aviso amarillo: "La última copia tiene más de 12 horas." |
+| `OK` | El último intento salió bien y la última copia es reciente. | Nada (solo la pantalla de copias). |
+
+### 2.3 Esquemas de respuesta
+
+```ts
+BackupCopySchema = {
+  fileName: string;                  // solo el nombre, nunca la ruta: "kiosco_20261206-213512_cierre.dump"
+  createdAt: string;                 // ISO UTC, sacado del nombre (hora de Buenos Aires)
+  reason: BackupReason;
+  sizeBytes: number;                 // entero
+}
+
+BackupStatusSchema = {               // OWNER y MANAGER
+  state: BackupState;
+  errorCode: BackupErrorCode | null; // el del último intento fallido o el de NOT_CONFIGURED
+  maxAgeHours: number;               // BACKUP_MAX_AGE_HOURS
+  running: { reason: BackupReason; startedAt: string } | null;
+  hasPendingRun: boolean;            // hay una copia esperando a que termine la actual
+  lastAttempt: {
+    reason: BackupReason; startedAt: string; finishedAt: string;
+    result: BackupResult; errorCode: BackupErrorCode | null;
+    cashSessionId: number | null;    // si la disparó un cierre
+  } | null;                          // null: todavía no hubo intentos desde que arrancó la API
+  lastSuccess: BackupCopy | null;    // la copia válida más nueva de la carpeta
+  copies: BackupCopy[];              // todas las que quedan (retención H-18 b), la más nueva primero
+  attachments: { fileCount: number; totalBytes: number; deletedKeptCount: number };   // espejo
+  extraDir: {
+    isConfigured: boolean;
+    lastResult: 'OK' | 'FAILED' | 'NOT_FOUND' | null;   // NOT_FOUND = pendrive desconectado
+    lastCopyAt: string | null;
+  };
+  clockWarning: boolean;             // la copia más nueva es "del futuro": no se borró nada (ADR 006 6.4)
+  checkedAt: string;
+}
+
+BackupStatusPublicSchema = {         // EMPLOYEE: solo lo que necesita la pantalla de cierre
+  state: BackupState;
+  lastAttempt: { result: BackupResult; finishedAt: string } | null;
+}
+```
+
+- **Nunca** se devuelven rutas del disco, la salida de `pg_dump` ni el texto del error: solo el código. El detalle queda en el registro del servidor (README 4).
+- **No hay estado "subido a Drive":** no se puede saber sin la API de Google (PA-35). La pantalla dice "Google Drive la sube cuando hay internet".
+
+### 2.4 `GET /api/backups/status`
+
+- **Sesión:** sí. **Acceso:** `any`. **Roles:** todos (el empleado, con `BackupStatusPublic`).
+- Lee la carpeta en cada pedido (son pocas decenas de archivos) y el estado en memoria. Sin caché (README 1.1).
+- **Errores:** `401`. **Auditoría:** no.
+- **Ejemplo** (dueño, la noche del 06/12/2026):
+
+```json
+{
+  "state": "OK", "errorCode": null, "maxAgeHours": 12, "running": null, "hasPendingRun": false,
+  "lastAttempt": { "reason": "CASH_CLOSE", "startedAt": "2026-12-07T00:35:12.000Z",
+                   "finishedAt": "2026-12-07T00:35:40.000Z", "result": "OK", "errorCode": null,
+                   "cashSessionId": 152 },
+  "lastSuccess": { "fileName": "kiosco_20261206-213512_cierre.dump", "createdAt": "2026-12-07T00:35:12.000Z",
+                   "reason": "CASH_CLOSE", "sizeBytes": 31457280 },
+  "copies": [ { "fileName": "kiosco_20261206-213512_cierre.dump", "createdAt": "2026-12-07T00:35:12.000Z",
+                "reason": "CASH_CLOSE", "sizeBytes": 31457280 } ],
+  "attachments": { "fileCount": 412, "totalBytes": 1288490188, "deletedKeptCount": 2 },
+  "extraDir": { "isConfigured": false, "lastResult": null, "lastCopyAt": null },
+  "clockWarning": false, "checkedAt": "2026-12-07T00:36:00.000Z"
+}
+```
+
+(`copies` recortado en el ejemplo.)
+
+### 2.5 Cierre de caja: campo nuevo `backup`
+
+`POST /api/cash-sessions/:id/close` (`caja.md` 10) **suma** a su respuesta (para todos los roles, en `CashSessionClosedPublic` y en `CashSessionDetail` de esta ruta; el `GET /api/cash-sessions/:id` no cambia):
+
+```ts
+CloseCashSessionBackupSchema = {
+  status: 'STARTED' | 'QUEUED' | 'NOT_CONFIGURED';   // QUEUED: había otra copia en curso, sigue después
+  requestedAt: string;                               // ISO: hora del pedido de copia
+}
+```
+
+- La copia arranca **después** de confirmar la transacción del cierre (`caja.md` 10.1 paso 8) y la respuesta **no la espera** (una copia puede tardar decenas de segundos).
+- La pantalla de cierre consulta `GET /api/backups/status` cada 3 segundos hasta que `lastAttempt.finishedAt >= requestedAt` y `state` no es `RUNNING` (como máximo 5 minutos), y muestra el resultado (sección 5).
+- Un reintento del cierre que responde `409 CASH_SESSION_ALREADY_CLOSED` no dispara otra copia.
+
+### 2.6 Registro del servidor
+
+Cada copia deja en el registro (`pino`): inicio (motivo), fin (duración, tamaño, adjuntos copiados, copias borradas por la retención) o error (código + detalle técnico **sin** contraseñas: la de `kiosco_backup` viaja en `PGPASSWORD` y nunca se registra). Nivel `info` si salió bien, `error` si falló, `warn` para `clockWarning` y pendrive desconectado.
+
+## 3. Aviso de caja abierta al arrancar (NF-18)
+
+**Ya está hecho** desde la etapa 4 (`caja.md` 14): `GET /api/cash-sessions/current` devuelve `isFromPreviousBusinessDay` y `canClose`, la pantalla lo consulta al cargar y después de cada login (`StaleCashNotice`), y la API lo deja en el registro al arrancar. H-49 a: solo aviso, se sigue vendiendo. **En esta etapa no cambia el contrato**; solo se **prueba en Windows** con un apagón real (sección 7). Un corte de luz en medio del mismo turno no genera aviso (la caja sigue siendo de hoy y se sigue usando).
+
+## 4. Visor de auditoría (solo el dueño)
+
+### 4.1 Qué es y qué no es
+
+- Pantalla y rutas **de solo lectura** sobre `audit_logs` (`modelo-datos.md` 2.21). La auditoría guarda costos, importes, nombres de usuario, IP y la puerta: por eso es **solo para el dueño** (decisión del 2026-12-02).
+- **No** es un reporte de REP-01 a REP-09: no tiene día de trabajo ni exportación a Excel (si el dueño la quiere, se agrega después sin cambiar estas rutas).
+- **Nadie** puede editar ni borrar registros: no hay rutas, y además el usuario de base de la aplicación no tiene permiso (ADR 006 2.3).
+- Mirar el visor **no** se audita (es lectura, como los reportes en pantalla).
+
+### 4.2 Esquemas
+
+```ts
+AuditLogListQuerySchema = {          // estricto; README 5
+  page?: number;                     // default 1
+  pageSize?: number;                 // 1 a 100, default 50
+  from?: string; to?: string;        // YYYY-MM-DD, día CALENDARIO de Buenos Aires (como el historial de stock),
+                                     // ambos incluidos; si viene uno, viene el otro; to >= from; hasta 366 días
+  userId?: number;                   // ⏳ H-86: incluye usuarios desactivados
+  action?: AuditAction;              // ⏳ H-86: una de AUDIT_ACTIONS (shared/audit.ts)
+  channel?: 'LOCAL' | 'REMOTE' | 'SCRIPT';   // ⏳ H-86
+  entityType?: string;               // ⏳ H-86: uno de AUDIT_ENTITY_TYPES (lista nueva en shared: 'Sale', 'Product', ...)
+  entityId?: string;                 // ⏳ H-86: 1 a 200 caracteres; solo junto con entityType
+}
+// Orden fijo: createdAt descendente, después id descendente (lo más nuevo primero).
+
+AuditLogUserRefSchema = { id: number; username: string; fullName: string; isActive: boolean };
+
+AuditLogListItemSchema = {
+  id: number;
+  createdAt: string;                 // ISO UTC
+  action: AuditAction;               // la pantalla lo muestra con AUDIT_ACTION_LABELS (nuevo en shared, en español)
+  entityType: string;
+  entityId: string | null;
+  channel: 'LOCAL' | 'REMOTE' | 'SCRIPT';
+  ipAddress: string | null;
+  user: AuditLogUserRef | null;      // null: login fallido con usuario inexistente, acceso sin sesión, owner:reset
+  hasDetails: boolean;
+}
+
+AuditLogListResponseSchema = PaginatedSchema(AuditLogListItemSchema);
+
+AuditLogDetailSchema = AuditLogListItem & {
+  details: Record<string, unknown> | null;   // el JSON guardado, filtrado (4.4)
+}
+```
+
+### 4.3 `GET /api/audit-logs` y `GET /api/audit-logs/:id`
+
+- **Sesión:** sí. **Acceso:** `any`. **Roles:** **solo OWNER**; MANAGER y EMPLOYEE → `403 FORBIDDEN` (README 4: el rol que no puede ver un tipo de recurso recibe `403`, no `404`).
+- **Lista:** `AuditLogListQuerySchema` → `200` `AuditLogListResponseSchema`. **Sin `details`** (hay registros grandes, como `PRODUCT_IMPORT`): se piden de a uno.
+- **Detalle:** `:id` entero positivo → `200` `AuditLogDetailSchema`; no existe → `404 NOT_FOUND`.
+- **Rapidez:** los filtros usan los índices que ya existen (`created_at`, `(user_id, created_at)`, `(action, created_at)`, `(entity_type, entity_id)`). La consulta corre con `statement_timeout` de 15 s (como los reportes, ADR 008); si se pasa → `503 REPORT_TIMEOUT` (código existente).
+- **Errores:** `400 VALIDATION_ERROR` (fechas mal formadas, rango invertido o de más de 366 días → mismo mensaje que los reportes, acción o tipo desconocidos, `entityId` sin `entityType`, `pageSize` > 100), `401`, `403 FORBIDDEN`, `404 NOT_FOUND`, `503 REPORT_TIMEOUT`.
+- **Auditoría:** no.
+
+### 4.4 Qué se muestra y qué no
+
+| Dato | Se muestra | Nota |
+|---|:---:|---|
+| Fecha y hora, acción, persona, puerta (Local / Remota / Consola), IP | ✅ | La IP es informativa (ADR 003 punto 8). |
+| Qué registro (tipo e id) | ✅ | La pantalla arma un enlace cuando hay pantalla para ese tipo (venta, compra, producto, caja, proveedor, usuario). |
+| `details` (antes/después, motivos, importes, costos, filtros de un Excel exportado) | ✅ en el detalle | Es lo que se guardó; el dueño ve costos en todo el sistema. |
+| Contraseñas, hashes, tokens | ❌ | Nunca se guardan (README 8). **Además**, como segunda barrera, el backend quita de `details` (recursivamente) toda clave que contenga `password`, `hash` (salvo `previewHash` y `fileSha256`), `token`, `secret` o `cookie` antes de responder. |
+| Nombre de usuario escrito en un login fallido inexistente | ❌ | Ya se guarda como HMAC (`apps/api/src/audit.ts`): no se puede leer (puede ser una contraseña tipeada en el lugar equivocado). La pantalla dice "usuario inexistente". |
+| Registros de empleados, encargados y otros dueños | ✅ | Todos (el dueño ve todo). |
+
+## 5. Qué muestra cada pantalla (para `frontend`, siempre con `/impeccable`)
+
+**Cierre de caja (todos los roles)** — después del mensaje de cierre que ya existe (`caja.md` 10.3):
+- Con `backup.status = STARTED` o `QUEUED`: "Guardando la copia de seguridad…" (con un indicador). Al terminar bien: "Copia de seguridad guardada en la PC. Google Drive la sube cuando hay internet: si vas a apagar la PC, esperá unos minutos." Si falla: "No se pudo hacer la copia de seguridad. Avisale al encargado." (sin el código).
+- Con `NOT_CONFIGURED`: a empleados nada; a encargado y dueño, "Las copias de seguridad no están configuradas".
+- Si pasan 5 minutos sin resultado: "La copia sigue en curso" (no se bloquea nada).
+
+**Aviso general (encargado y dueño):** banda arriba en todas las pantallas según 2.2 (`NOT_CONFIGURED`, `FAILED` en rojo; `STALE` en amarillo), con enlace a "Copias de seguridad". Se consulta al cargar la app, después del login y cada 5 minutos. No tapa el mostrador: en la pantalla de venta es una línea fina.
+
+**Pantalla "Copias de seguridad" (encargado y dueño; menú Configuración o Sistema):**
+- Estado en grande ("Todo bien · última copia hoy 21:35", o el problema y qué hacer).
+- Última copia: fecha y hora es-AR, motivo en español ("Cierre de caja", "Al prender la PC", "Control automático", "Manual"), tamaño en MB.
+- Lista de copias guardadas (fecha, motivo, tamaño) y la explicación de la retención: "Se guardan todas las de los últimos 7 días y una por día hasta 30 días".
+- Adjuntos: cantidad y espacio ("412 archivos, 1,2 GB").
+- Pendrive: "No configurado", "Última copia: …" o "No está conectado".
+- Si `clockWarning`: "La fecha de la PC parece estar mal: revisala. Mientras tanto no se borran copias viejas."
+- Texto fijo: "Para restaurar una copia, seguí el manual (se hace en la PC, con la ayuda de quien instaló el sistema)."
+
+**Pantalla "Auditoría" (solo el dueño; menú Sistema; oculta para los demás):**
+- Filtros (⏳ H-86, recomendación b): rango de fechas (por defecto, los últimos 7 días), persona (incluye desactivados, marcados), tipo de acción (lista en español, agrupada: Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones), puerta (Todas / Local / Remota / Consola) y "buscar un registro" (tipo + número, por ejemplo "Venta 1532").
+- Tabla: fecha y hora, persona, acción, registro (con enlace), puerta e IP; paginada de a 50. En celular, tarjetas.
+- Al tocar una fila: el detalle. Los cambios `before`/`after` se muestran como "Campo: antes → después" con dinero en es-AR cuando el campo es un importe conocido; lo demás, como lista de clave y valor. Nunca se muestra el JSON crudo como primera opción (sí un "ver datos técnicos" plegado).
+- Accesos rechazados (`ACCESS_DENIED`, `LOGIN_FAILED`, `LOGIN_LOCKED`) resaltados.
+
+## 6. Casos de test (para `qa`) con datos concretos
+
+### 6.1 Retención (H-18 b) — función pura `selectBackupsToDelete(files, now)` en `apps/api`
+
+`now` = 06/12/2026 21:40 (Buenos Aires). "Copias de prueba" = archivos vacíos con nombres válidos.
+
+| # | Archivos en `bases\` | Se borran | Se quedan |
+|---|---|---|---|
+| 1 | Tres por día (`080000`, `150000`, `233000`, motivo `cierre`) desde el 01/11/2026 hasta el 06/12/2026 | Todo el 01/11 al 06/11 (18 archivos); del 07/11 al 29/11, las de 08:00 y 15:00 (46 archivos) | Del 30/11 al 06/12 las 21 (7 días × 3); del 07/11 al 29/11 la de 23:30 de cada día (23). **Total 44.** |
+| 2 | `kiosco_20261129-020000_arranque.dump` y `kiosco_20261129-233000_cierre.dump` | La de las 02:00 | La de 23:30 (la más nueva del día, por hora) |
+| 3 | `kiosco_20261107-233000_cierre.dump` y `kiosco_20261106-233000_cierre.dump` | La del 06/11 (`hoy − 30`) | La del 07/11 (`hoy − 29`) |
+| 4 | Además: `notas.txt`, `kiosco_20261101-080000_cierre.dump.partial`, `Copia de kiosco_20261101-080000_cierre.dump`, `kiosco_2026111-080000_cierre.dump`, carpeta `viejas\` | Nada de eso | Todo eso (no cumple el nombre exacto) |
+| 5 | Copias del 01/12 al 06/12 **y** `kiosco_20261215-100000_cierre.dump` (más de 1 día en el futuro) | **Nada** | Todo; `clockWarning: true` |
+| 6 | Solo `kiosco_20250101-080000_cierre.dump` (muy vieja) | Nada (es la más nueva) | Esa |
+| 7 | 10 copias del 01/01/2026 y `now` = 06/12/2026 (la PC estuvo apagada) — se corre **después** de escribir la copia nueva de hoy | Las 4 viejas más antiguas (nunca quedan menos de 7 copias en total, ADR 006 6.4) | 7: la de hoy + las 6 más nuevas de las viejas |
+| 8 | `adjuntos-borrados\2026-11-06\` y `adjuntos-borrados\2026-11-07\` | La del 06/11 | La del 07/11 |
+
+(El caso 7 cuida un reloj adelantado: con la regla sola se borrarían las 10.)
+
+### 6.2 Cuándo se hace una copia y qué pasa si se corta (integración, con `BACKUP_DIR` y `BACKUP_TMP_DIR` en carpetas temporales del test y `pg_dump` real contra `kiosco_test`)
+
+| # | Caso | Esperado |
+|---|---|---|
+| 1 | Al arrancar, la copia más nueva es de hace **11 h 59 min** | No se hace copia. |
+| 2 | Al arrancar, la más nueva es de hace **12 h 01 min** | Una copia con motivo `arranque`; `lastAttempt.reason = STARTUP`. |
+| 3 | Al arrancar, la carpeta está vacía o solo tiene archivos que no cumplen el nombre | Una copia `arranque`. |
+| 4 | Control periódico (reloj falso): pasan 12 h 01 min desde la última sin cierres | Una copia `control`; al rato, otro control no hace nada. |
+| 5 | Cerrar una caja | La respuesta trae `backup.status = STARTED`; al terminar hay un `kiosco_..._cierre.dump` en `bases\`, `lastAttempt.cashSessionId` = esa caja, y `pg_restore --list` lo lee. |
+| 6 | Cerrar dos cajas mientras corre una copia (pg_dump falso lento) | La segunda respuesta `QUEUED`; en total se hacen **2** copias (la que corría y una pendiente), no 3. |
+| 7 | **Copia interrumpida:** matar `pg_dump` en el medio (o simular la parada del servicio) | En `bases\` no aparece ningún archivo nuevo con nombre válido; el `.partial` queda en `BACKUP_TMP_DIR` y **se borra al arrancar**; `lastAttempt.result = FAILED`. |
+| 8 | `pg_dump` falso que sale con código 1 | `state: FAILED`, `errorCode: BACKUP_DUMP_FAILED`; ningún archivo nuevo; la retención **no** corre (las copias viejas siguen todas). |
+| 9 | `pg_dump` falso que escribe basura (no es un dump) | `BACKUP_VERIFY_FAILED`; no se mueve a `bases\`. |
+| 10 | `BACKUP_DIR` vacío | La API arranca; `state: NOT_CONFIGURED`, `errorCode: BACKUP_DISABLED`; cerrar la caja responde `backup.status = NOT_CONFIGURED`. |
+| 11 | `BACKUP_TMP_DIR` en otra unidad (en Linux: otro sistema de archivos montado, o se simula la comparación) | La API arranca; `NOT_CONFIGURED`, `BACKUP_CONFIG_INVALID`. |
+| 12 | `PG_BIN_DIR` sin `pg_dump` | La API arranca; `BACKUP_TOOL_NOT_FOUND`. Vender sigue funcionando (venta de prueba en el mismo test). |
+| 13 | **Espejo de adjuntos:** `UPLOADS_DIR` con `a.jpg` y `b.pdf`; primera copia | Los dos en `adjuntos\`. Segunda copia sin cambios: no se vuelve a copiar nada (misma fecha de modificación). Se borra `a.jpg` en `UPLOADS_DIR` (H-54 b): en la copia siguiente `a.jpg` pasa a `adjuntos-borrados\<hoy>\`. |
+| 14 | Un adjunto que no se puede leer (permiso) | La base queda copiada, `errorCode: BACKUP_ATTACHMENTS_FAILED`, `state: FAILED`; la retención no corre. |
+| 15 | `BACKUP_EXTRA_DIR` apunta a una carpeta que no existe (pendrive desconectado) | La copia principal `OK`; `extraDir.lastResult = NOT_FOUND`; `state: OK`. |
+| 16 | El `PGPASSWORD` y la URL de `kiosco_backup` | No aparecen en el registro ni en ninguna respuesta (buscar la contraseña en la salida capturada del logger). |
+| 17 | `GET /api/backups/status` como empleado | Solo `state` y `lastAttempt` (`result`, `finishedAt`); ningún nombre de archivo ni tamaño. |
+| 18 | La copia no frena la venta | Con el script de medición, durante una copia, un paso de venta no se atrasa más de 300 ms. |
+
+### 6.3 Visor de auditoría
+
+| # | Caso | Esperado |
+|---|---|---|
+| 1 | Encargado y empleado piden la lista y un detalle | `403 FORBIDDEN` en los dos. |
+| 2 | Dueño por la puerta remota | `200`. |
+| 3 | Datos: 3 `LOGIN` de Ana (01/12), 1 `SALE_VOID` de Lucía (02/12, venta 1532), 1 `ACCESS_DENIED` remoto (03/12), 1 `PRODUCT_IMPORT` del dueño (04/12) | Sin filtros: 6, el `PRODUCT_IMPORT` primero. `from=to=2026-12-02`: 1. `userId` de Ana: 3. `action=SALE_VOID`: 1. `channel=REMOTE`: 1. `entityType=Sale&entityId=1532`: 1. |
+| 4 | Un registro a las 01:30 del 02/12 (hora de Buenos Aires) | Entra con `from=to=2026-12-02` (día calendario, no de trabajo). |
+| 5 | La lista no trae `details`; el detalle sí | `hasDetails` correcto. |
+| 6 | Un `details` con `{ "passwordHash": "x", "nested": { "token": "y" }, "previewHash": "abc" }` (insertado a mano en el test) | El detalle devuelve solo `nested: {}` y `previewHash`. |
+| 7 | `from` sin `to`, `to < from`, 367 días, `pageSize=101`, `action=NO_EXISTE`, `entityId` sin `entityType` | `400 VALIDATION_ERROR`. |
+| 8 | Usuario desactivado como filtro | Aparecen sus registros; `user.isActive = false`. |
+| 9 | Con el usuario de base `kiosco_app` (ADR 006 2.3) | `UPDATE`, `DELETE` y `TRUNCATE` sobre `audit_logs` fallan; la API no tiene ninguna ruta que lo intente. |
+
+e2e: el dueño entra a "Auditoría", filtra por "Anulación de venta" y abre el detalle; el encargado no ve el menú y la ruta directa muestra "No tenés permiso".
+
+## 7. Lo que solo se prueba en Windows (PC del kiosco o máquina virtual)
+
+Lo lista el ADR 006 sección 10. Para este contrato: que la copia aparezca en `C:\KioscoCopias\bases` después de cerrar una caja y que **Google Drive para escritorio la suba** (y no suba nunca un `.partial`); el aviso de caja vieja después de **desenchufar** la PC con una caja abierta y prenderla al día siguiente (o adelantando la hora); que la copia al arrancar corra con el **inicio rápido de Windows** desactivado y que el control periódico la haga si alguien lo vuelve a activar; el pendrive conectado y desconectado; los permisos de la carpeta (`kiosco-svc` escribe, el usuario de Windows lee, Drive sube).
+
+## 8. Frenar y preguntar (etapa 8) — pendiente del dueño
+
+| H | Pregunta | Opciones | Recomendación | Dónde cambia |
+|---|---|---|---|---|
+| H-86 | **Visor de auditoría:** ¿qué filtros necesita el dueño? (El plan pide confirmar filtros y columnas con él.) Las columnas propuestas: fecha y hora, persona, acción, registro, puerta e IP, y el detalle al tocar una fila. | a) Fechas, persona y tipo de acción. b) a) + puerta (local o remota) + buscar un registro puntual (por ejemplo "venta 1532" o "producto 12"). c) Solo fechas (lo demás, leyendo la lista). | b): sale con los índices que ya hay y sirve para las preguntas típicas ("¿quién anuló la venta 1532?", "¿alguien intentó entrar desde afuera?"). | 4.2, 5, 6.3 |
+
+**Ya definido (no se pregunta):** solo el dueño ve la auditoría (2026-12-02); estado de copias para encargado y dueño (plan etapa 8, `modelo-datos.md` 6); quien cierra ve si la copia quedó guardada (NF-04); copias al cerrar y al arrancar con 12 h (NF-04); retención H-18 b; sin API de Google (PA-35); aviso de caja vieja solo informativo (H-49 a).
+
+**Decisiones técnicas de este contrato** (no son reglas de negocio; se explican en el ADR 006): sin botón de copia ni de restauración en la web; control cada 30 minutos con la misma regla de 12 h (por el inicio rápido de Windows); la respuesta del cierre no espera la copia; el empleado ve solo el resultado de la copia, sin detalles.
+
+## 9. Notas para los demás agentes
+
+- **base-datos:** sin tablas nuevas. ADR 006 sección 11: usuarios de base y `grants.sql`, triggers de caja cerrada y de coherencia caja ↔ cuenta corriente, `PRISMA_TARGET=migrate`, seed de producción sin datos de ejemplo. Lista `AUDIT_ENTITY_TYPES` sacada de los `entityType` que se usan hoy (para `shared`).
+- **backend:** módulo `backups` (servicio con la cola de una copia + una pendiente, el archivo de bloqueo, `pg_dump` con `PGPASSWORD`, verificación con `pg_restore --list`, espejo de adjuntos, retención como función pura, revisión de arranque, control cada 30 min, script `backup:now`); campo `backup` en el cierre; `GET /api/backups/status`; módulo `audit-logs` (rutas, filtro de claves sensibles de 4.4); `AUDIT_ACTION_LABELS` y `AUDIT_ENTITY_TYPES` en `shared`; variables nuevas en `config.ts` y `.env.example` (ADR 006 sección 4); parada ordenada con Ctrl+C / `SIGINT`; bcrypt B1/B2; `npm audit`; scripts de `deploy/windows/`.
+- **frontend:** sección 5 (cierre de caja, aviso general, pantalla de copias, pantalla de auditoría). La auditoría y sus menús solo para el dueño.
+- **qa:** sección 6 completa y la verificación en Windows (ADR 006 sección 10).
+- **seguridad:** revisar en especial: cuenta del servicio y permisos de `.env` y carpetas, PostgreSQL solo en la PC, usuarios de base y `grants.sql`, contraseñas fuera del registro, firewall, el visor (solo dueño, sin secretos), la lectura de planillas (archivo no confiable) y **si conviene cifrar las copias** (ADR 006 6.1).
+- **documentacion:** manual de instalación (ADR 006 sección 8), actualización (sección 9), restauración (sección 7), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría".
