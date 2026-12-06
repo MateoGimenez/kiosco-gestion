@@ -26,6 +26,8 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:production": "tsx prisma/seed-production.ts",
+    "db:grants": "tsx scripts/db-grants.ts",
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "db:test:prepare": "cross-env PRISMA_TARGET=test prisma migrate deploy"
   },

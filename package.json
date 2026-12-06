@@ -20,6 +20,8 @@
     "db:migrate": "npm run db:migrate -w @kiosco/api",
     "db:migrate:deploy": "npm run db:migrate:deploy -w @kiosco/api",
     "db:seed": "npm run db:seed -w @kiosco/api",
+    "db:seed:production": "npm run db:seed:production -w @kiosco/api",
+    "db:grants": "npm run db:grants -w @kiosco/api",
     "db:reset": "npm run db:reset -w @kiosco/api",
     "db:volume:load": "npm run db:volume:load -w @kiosco/api --",
     "db:volume:drop": "npm run db:volume:drop -w @kiosco/api --",
