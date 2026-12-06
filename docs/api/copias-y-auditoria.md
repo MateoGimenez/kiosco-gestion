@@ -3,7 +3,7 @@
 > Etapa 8, tarea 1. Requisitos: **NF-04** (copias al cerrar cada caja y al arrancar si la última tiene más de 12 h, con adjuntos, en una carpeta que sube Google Drive, nombre temporal y renombre, aviso si falla), **NF-18** (cortes de luz; aviso de caja abierta al arrancar), **NF-08** (auditoría) y **H-18 b** (retención). Deuda del plan: **visor de auditoría solo para el dueño** (decisión del dueño del 2026-12-02, pasado desde la etapa 7).
 > Base: contrato común (`docs/api/README.md`), ADR 003 (puertas), **ADR 006** (instalación y copias: cómo se hacen, dónde, nombre, retención, restauración), `docs/api/caja.md` (cierre, sección 10, y aviso de caja vieja, sección 14), `modelo-datos.md` 2.21 (`audit_logs`) y 6.
 > **Sin tablas nuevas:** la fecha de las copias sale de los nombres de los archivos (`modelo-datos.md` 6); el último intento vive en memoria del proceso (al reiniciar se vuelve a mirar la carpeta).
-> ⏳ = depende de **H-86** (filtros del visor, sección 8). El contrato está escrito con la recomendación.
+> **Decidido por el dueño (2026-12-06): H-86 b** — filtros del visor: fechas, persona, tipo de acción, puerta (local o remota) y buscar un registro puntual (por ejemplo "venta 1532"). Detalle en la sección 8. No queda nada pendiente.
 
 ## 1. Resumen de rutas
 
@@ -159,16 +159,18 @@ Cada copia deja en el registro (`pino`): inicio (motivo), fin (duración, tamañ
 ### 4.2 Esquemas
 
 ```ts
-AuditLogListQuerySchema = {          // estricto; README 5
+AuditLogListQuerySchema = {          // estricto; README 5. Filtros de H-86 b (decidido 2026-12-06); todos opcionales y combinables (AND)
   page?: number;                     // default 1
   pageSize?: number;                 // 1 a 100, default 50
-  from?: string; to?: string;        // YYYY-MM-DD, día CALENDARIO de Buenos Aires (como el historial de stock),
-                                     // ambos incluidos; si viene uno, viene el otro; to >= from; hasta 366 días
-  userId?: number;                   // ⏳ H-86: incluye usuarios desactivados
-  action?: AuditAction;              // ⏳ H-86: una de AUDIT_ACTIONS (shared/audit.ts)
-  channel?: 'LOCAL' | 'REMOTE' | 'SCRIPT';   // ⏳ H-86
-  entityType?: string;               // ⏳ H-86: uno de AUDIT_ENTITY_TYPES (lista nueva en shared: 'Sale', 'Product', ...)
-  entityId?: string;                 // ⏳ H-86: 1 a 200 caracteres; solo junto con entityType
+  from?: string; to?: string;        // FECHAS. YYYY-MM-DD, día CALENDARIO de Buenos Aires (como el historial de stock),
+                                     // ambos incluidos; si viene uno, viene el otro; to >= from; hasta 366 días.
+                                     // Sin from/to: todas las fechas (lo usa "buscar un registro")
+  userId?: number;                   // PERSONA. Entero > 0; incluye usuarios desactivados; un id que no existe → lista vacía
+  action?: AuditAction;              // TIPO DE ACCIÓN. Una de AUDIT_ACTIONS (shared/audit.ts); una sola por pedido
+  channel?: 'LOCAL' | 'REMOTE' | 'SCRIPT';   // PUERTA. SCRIPT = consola de la PC (owner:reset)
+  entityType?: AuditEntityType;      // REGISTRO PUNTUAL: tipo. Uno de AUDIT_ENTITY_TYPES (lista nueva en shared, 4.2.1)
+  entityId?: string;                 // REGISTRO PUNTUAL: id. ^[1-9][0-9]{0,9}$ (los ids son enteros); solo junto con entityType;
+                                     // se compara EXACTO con audit_logs.entity_id (texto): "venta 1532" = Sale + "1532"
 }
 // Orden fijo: createdAt descendente, después id descendente (lo más nuevo primero).
 
@@ -193,13 +195,40 @@ AuditLogDetailSchema = AuditLogListItem & {
 }
 ```
 
+#### 4.2.1 Listas nuevas en `shared` (`shared/audit.ts`)
+
+- `AUDIT_ACTION_LABELS`: nombre en español de cada `AuditAction` y su **grupo** para el desplegable (Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones). Un test verifica que toda acción de `AUDIT_ACTIONS` tiene nombre y grupo.
+- `AUDIT_ENTITY_TYPES`: los `entityType` que escribe la API hoy (`Sale`, `Purchase`, `PurchaseAttachment`, `Product`, `Category`, `Subcategory`, `BulkPriceUpdate`, `CashSession`, `CashSessionNote`, `CashMovement`, `PaymentMethod`, `Supplier`, `User`, `Setting`, `Report`, `Route`) más `ProductImport` (etapa 8). `backend` la saca del código y un test verifica que cada llamada a la auditoría usa uno de la lista (así el filtro nunca deja afuera un tipo).
+- `AUDIT_RECORD_SEARCH_TYPES` (subconjunto, con nombre en español, para "buscar un registro" de la pantalla): Venta (`Sale`), Compra (`Purchase`), Producto (`Product`), Caja (`CashSession`), Proveedor (`Supplier`), Usuario (`User`), Categoría (`Category`), Subcategoría (`Subcategory`), Aumento de precios (`BulkPriceUpdate`). Son los que tienen número propio que el dueño ve en otras pantallas.
+
 ### 4.3 `GET /api/audit-logs` y `GET /api/audit-logs/:id`
 
 - **Sesión:** sí. **Acceso:** `any`. **Roles:** **solo OWNER**; MANAGER y EMPLOYEE → `403 FORBIDDEN` (README 4: el rol que no puede ver un tipo de recurso recibe `403`, no `404`).
 - **Lista:** `AuditLogListQuerySchema` → `200` `AuditLogListResponseSchema`. **Sin `details`** (hay registros grandes, como `PRODUCT_IMPORT`): se piden de a uno.
 - **Detalle:** `:id` entero positivo → `200` `AuditLogDetailSchema`; no existe → `404 NOT_FOUND`.
-- **Rapidez:** los filtros usan los índices que ya existen (`created_at`, `(user_id, created_at)`, `(action, created_at)`, `(entity_type, entity_id)`). La consulta corre con `statement_timeout` de 15 s (como los reportes, ADR 008); si se pasa → `503 REPORT_TIMEOUT` (código existente).
-- **Errores:** `400 VALIDATION_ERROR` (fechas mal formadas, rango invertido o de más de 366 días → mismo mensaje que los reportes, acción o tipo desconocidos, `entityId` sin `entityType`, `pageSize` > 100), `401`, `403 FORBIDDEN`, `404 NOT_FOUND`, `503 REPORT_TIMEOUT`.
+- **Consulta (H-86 b):** una sola, armada con Prisma (`findMany` + `count` en la misma transacción de solo lectura), sin SQL a mano:
+  ```text
+  WHERE  created_at >= inicio(from) AND created_at < inicio(to + 1 día)   ← si vienen; límites calculados en Buenos Aires
+    AND  user_id = :userId                                               ← si viene
+    AND  action = :action                                                ← si viene
+    AND  channel = :channel                                              ← si viene
+    AND  entity_type = :entityType [AND entity_id = :entityId]           ← si vienen
+  ORDER BY created_at DESC, id DESC  LIMIT :pageSize OFFSET (page − 1) × pageSize
+  ```
+  Selecciona solo las columnas de la lista (nunca `details`) y el usuario (`id`, `username`, `fullName`, `isActive`) con un `include`.
+- **Índices: alcanzan los que ya existen** (`modelo-datos.md` 2.21); **no** se agrega ninguno. Cada filtro se apoya en uno:
+
+  | Filtro | Índice que usa | Por qué alcanza |
+  |---|---|---|
+  | Fechas (siempre en la pantalla, salvo al buscar un registro) | `created_at` | Rango por fecha y el mismo orden de la lista. |
+  | Persona (+ fechas) | `(user_id, created_at)` | Busca a la persona y adentro ya está ordenado por fecha. |
+  | Tipo de acción (+ fechas) | `(action, created_at)` | Igual, por acción. |
+  | Registro puntual ("venta 1532") | `(entity_type, entity_id)` | Son pocas filas por registro (alta, anulación, cambios): se ordenan en memoria. Por eso esta búsqueda no necesita fechas. |
+  | Puerta | ninguno propio | Se aplica sobre las filas que ya eligieron los otros filtros (como mucho 366 días; toda la tabla solo si se pide sin fechas). Con el volumen de un kiosco (cientos de registros por día; las ventas comunes no se auditan, solo anulaciones y descuentos) un año es del orden de 100.000 filas: se recorre en milisegundos. Si `base-datos` mide otra cosa en la PC real, el índice a sumar sería `(channel, created_at)`; hoy no hace falta. |
+
+  Combinaciones (persona + acción, etc.): PostgreSQL elige uno de esos índices y filtra el resto. `base-datos` corre `EXPLAIN ANALYZE` con el script de volumen de la etapa 7 (un año) para fechas solas, persona, acción, puerta y registro puntual, y lo deja anotado.
+- La consulta corre con `statement_timeout` de 15 s (como los reportes, ADR 008); si se pasa → `503 REPORT_TIMEOUT` (código existente).
+- **Errores:** `400 VALIDATION_ERROR` (fechas mal formadas, solo una de las dos, rango invertido o de más de 366 días → mismo mensaje que los reportes; acción, puerta o tipo desconocidos; `entityId` sin `entityType` o que no es un número; `pageSize` > 100; parámetros de más), `401`, `403 FORBIDDEN`, `404 NOT_FOUND`, `503 REPORT_TIMEOUT`.
 - **Auditoría:** no.
 
 ### 4.4 Qué se muestra y qué no
@@ -232,7 +261,13 @@ AuditLogDetailSchema = AuditLogListItem & {
 - Texto fijo: "Para restaurar una copia, seguí el manual (se hace en la PC, con la ayuda de quien instaló el sistema)."
 
 **Pantalla "Auditoría" (solo el dueño; menú Sistema; oculta para los demás):**
-- Filtros (⏳ H-86, recomendación b): rango de fechas (por defecto, los últimos 7 días), persona (incluye desactivados, marcados), tipo de acción (lista en español, agrupada: Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones), puerta (Todas / Local / Remota / Consola) y "buscar un registro" (tipo + número, por ejemplo "Venta 1532").
+- Filtros (H-86 b, decidido por el dueño 2026-12-06), todos juntos arriba y combinables:
+  - **Fechas:** desde / hasta (por defecto, los últimos 7 días; hasta 366 días, mismo aviso que los reportes).
+  - **Persona:** lista de usuarios (los desactivados al final, marcados "desactivado"); "Todas".
+  - **Tipo de acción:** desplegable en español agrupado con `AUDIT_ACTION_LABELS` (Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones); "Todas".
+  - **Puerta:** Todas / Local / Remota / Consola.
+  - **Buscar un registro:** tipo (`AUDIT_RECORD_SEARCH_TYPES`: Venta, Compra, Producto, Caja, Proveedor, Usuario, Categoría, Subcategoría, Aumento de precios) + número (solo dígitos). Al buscar un registro, las fechas pasan a "Todas las fechas" (se pueden volver a poner) y se muestra "Historial de la venta 1532" arriba de la tabla.
+  - Botón "Limpiar filtros". Los filtros quedan en la URL (volver atrás o recargar los conserva). Sin resultados: "No hay registros con estos filtros".
 - Tabla: fecha y hora, persona, acción, registro (con enlace), puerta e IP; paginada de a 50. En celular, tarjetas.
 - Al tocar una fila: el detalle. Los cambios `before`/`after` se muestran como "Campo: antes → después" con dinero en es-AR cuando el campo es un importe conocido; lo demás, como lista de clave y valor. Nunca se muestra el JSON crudo como primera opción (sí un "ver datos técnicos" plegado).
 - Accesos rechazados (`ACCESS_DENIED`, `LOGIN_FAILED`, `LOGIN_LOCKED`) resaltados.
@@ -289,31 +324,40 @@ AuditLogDetailSchema = AuditLogListItem & {
 | 4 | Un registro a las 01:30 del 02/12 (hora de Buenos Aires) | Entra con `from=to=2026-12-02` (día calendario, no de trabajo). |
 | 5 | La lista no trae `details`; el detalle sí | `hasDetails` correcto. |
 | 6 | Un `details` con `{ "passwordHash": "x", "nested": { "token": "y" }, "previewHash": "abc" }` (insertado a mano en el test) | El detalle devuelve solo `nested: {}` y `previewHash`. |
-| 7 | `from` sin `to`, `to < from`, 367 días, `pageSize=101`, `action=NO_EXISTE`, `entityId` sin `entityType` | `400 VALIDATION_ERROR`. |
+| 7 | `from` sin `to`, `to < from`, 367 días, `pageSize=101`, `action=NO_EXISTE`, `channel=WIFI`, `entityType=Nada`, `entityId` sin `entityType`, `entityId=abc`, `entityId=0`, parámetro desconocido | `400 VALIDATION_ERROR`. |
 | 8 | Usuario desactivado como filtro | Aparecen sus registros; `user.isActive = false`. |
 | 9 | Con el usuario de base `kiosco_app` (ADR 006 2.3) | `UPDATE`, `DELETE` y `TRUNCATE` sobre `audit_logs` fallan; la API no tiene ninguna ruta que lo intente. |
+| 10 | **H-86 b, registro puntual sin fechas:** datos del caso 3 más un `SALE_VOID` de la venta 1532 del 15/11 (fuera de los 7 días) y un `SALE_VOID` de la venta **15320** | `entityType=Sale&entityId=1532` sin `from`/`to`: 2 (el del 02/12 y el del 15/11), el más nuevo primero; la venta 15320 no aparece (comparación exacta). |
+| 11 | **H-86 b, combinados:** `userId` de Ana + `action=LOGIN` + `from=to=2026-12-01`; `channel=REMOTE` + `action=ACCESS_DENIED` | 3; 1. `total` coincide con la cantidad. |
+| 12 | **H-86 b, puerta consola:** un registro de `owner:reset` (`channel=SCRIPT`, sin usuario) | `channel=SCRIPT`: 1, con `user: null`. |
+| 13 | `userId=9999` (no existe) | `200` con lista vacía y `total: 0`. |
+| 14 | Paginación: 120 registros en el rango, `pageSize=50`, `page=3` | 20 ítems, `total: 120`; mismo orden estable con registros de la misma hora (por `id` descendente). |
+| 15 | Unitario de `shared`: toda acción de `AUDIT_ACTIONS` tiene nombre y grupo en `AUDIT_ACTION_LABELS`; `AUDIT_RECORD_SEARCH_TYPES` ⊂ `AUDIT_ENTITY_TYPES` | Pasa. |
+| 16 | Rapidez (con el script de volumen de un año, `base-datos`) | Cada filtro de la tabla de 4.3 responde en menos de 1 s en la PC del kiosco o una parecida. |
 
-e2e: el dueño entra a "Auditoría", filtra por "Anulación de venta" y abre el detalle; el encargado no ve el menú y la ruta directa muestra "No tenés permiso".
+e2e: el dueño entra a "Auditoría", filtra por "Anulación de venta" y abre el detalle; filtra por puerta "Remota"; busca "Venta" + "1532" y ve su historial sin fechas; "Limpiar filtros" vuelve a los últimos 7 días. El encargado no ve el menú y la ruta directa muestra "No tenés permiso".
 
 ## 7. Lo que solo se prueba en Windows (PC del kiosco o máquina virtual)
 
 Lo lista el ADR 006 sección 10. Para este contrato: que la copia aparezca en `C:\KioscoCopias\bases` después de cerrar una caja y que **Google Drive para escritorio la suba** (y no suba nunca un `.partial`); el aviso de caja vieja después de **desenchufar** la PC con una caja abierta y prenderla al día siguiente (o adelantando la hora); que la copia al arrancar corra con el **inicio rápido de Windows** desactivado y que el control periódico la haga si alguien lo vuelve a activar; el pendrive conectado y desconectado; los permisos de la carpeta (`kiosco-svc` escribe, el usuario de Windows lee, Drive sube).
 
-## 8. Frenar y preguntar (etapa 8) — pendiente del dueño
+## 8. Frenar y preguntar (etapa 8) — resuelto por el dueño (2026-12-06)
 
-| H | Pregunta | Opciones | Recomendación | Dónde cambia |
+El dueño aceptó la recomendación (`requisitos.md` 7.12, `relevamiento.md` "Etapa 8"). La tabla conserva las opciones como registro.
+
+| H | Pregunta | Opciones | Decisión | Dónde quedó |
 |---|---|---|---|---|
-| H-86 | **Visor de auditoría:** ¿qué filtros necesita el dueño? (El plan pide confirmar filtros y columnas con él.) Las columnas propuestas: fecha y hora, persona, acción, registro, puerta e IP, y el detalle al tocar una fila. | a) Fechas, persona y tipo de acción. b) a) + puerta (local o remota) + buscar un registro puntual (por ejemplo "venta 1532" o "producto 12"). c) Solo fechas (lo demás, leyendo la lista). | b): sale con los índices que ya hay y sirve para las preguntas típicas ("¿quién anuló la venta 1532?", "¿alguien intentó entrar desde afuera?"). | 4.2, 5, 6.3 |
+| H-86 | **Visor de auditoría:** ¿qué filtros necesita el dueño? Columnas: fecha y hora, persona, acción, registro, puerta e IP, y el detalle al tocar una fila. | a) Fechas, persona y tipo de acción. b) a) + puerta (local o remota) + buscar un registro puntual (por ejemplo "venta 1532" o "producto 12"). c) Solo fechas. | **b)**. Con los índices que ya existen (ninguno nuevo); la búsqueda de un registro no necesita fechas; la puerta suma "Consola" para lo hecho desde la PC (`owner:reset`). | 4.2, 4.2.1, 4.3, 5, 6.3 casos 3, 7, 10 a 16 |
 
-**Ya definido (no se pregunta):** solo el dueño ve la auditoría (2026-12-02); estado de copias para encargado y dueño (plan etapa 8, `modelo-datos.md` 6); quien cierra ve si la copia quedó guardada (NF-04); copias al cerrar y al arrancar con 12 h (NF-04); retención H-18 b; sin API de Google (PA-35); aviso de caja vieja solo informativo (H-49 a).
+**Ya definido (no se preguntó):** solo el dueño ve la auditoría (2026-12-02); estado de copias para encargado y dueño (plan etapa 8, `modelo-datos.md` 6); quien cierra ve si la copia quedó guardada (NF-04); copias al cerrar y al arrancar con 12 h (NF-04); retención H-18 b; sin API de Google (PA-35); aviso de caja vieja solo informativo (H-49 a).
 
 **Decisiones técnicas de este contrato** (no son reglas de negocio; se explican en el ADR 006): sin botón de copia ni de restauración en la web; control cada 30 minutos con la misma regla de 12 h (por el inicio rápido de Windows); la respuesta del cierre no espera la copia; el empleado ve solo el resultado de la copia, sin detalles.
 
 ## 9. Notas para los demás agentes
 
-- **base-datos:** sin tablas nuevas. ADR 006 sección 11: usuarios de base y `grants.sql`, triggers de caja cerrada y de coherencia caja ↔ cuenta corriente, `PRISMA_TARGET=migrate`, seed de producción sin datos de ejemplo. Lista `AUDIT_ENTITY_TYPES` sacada de los `entityType` que se usan hoy (para `shared`).
-- **backend:** módulo `backups` (servicio con la cola de una copia + una pendiente, el archivo de bloqueo, `pg_dump` con `PGPASSWORD`, verificación con `pg_restore --list`, espejo de adjuntos, retención como función pura, revisión de arranque, control cada 30 min, script `backup:now`); campo `backup` en el cierre; `GET /api/backups/status`; módulo `audit-logs` (rutas, filtro de claves sensibles de 4.4); `AUDIT_ACTION_LABELS` y `AUDIT_ENTITY_TYPES` en `shared`; variables nuevas en `config.ts` y `.env.example` (ADR 006 sección 4); parada ordenada con Ctrl+C / `SIGINT`; bcrypt B1/B2; `npm audit`; scripts de `deploy/windows/`.
-- **frontend:** sección 5 (cierre de caja, aviso general, pantalla de copias, pantalla de auditoría). La auditoría y sus menús solo para el dueño.
-- **qa:** sección 6 completa y la verificación en Windows (ADR 006 sección 10).
+- **base-datos:** sin tablas nuevas. ADR 006 sección 11: usuarios de base y `grants.sql`, triggers de caja cerrada y de coherencia caja ↔ cuenta corriente, `PRISMA_TARGET=migrate`, seed de producción sin datos de ejemplo. Lista `AUDIT_ENTITY_TYPES` sacada de los `entityType` que se usan hoy (para `shared`). Visor (H-86 b): **sin índices nuevos**; `EXPLAIN ANALYZE` de los filtros de 4.3 con el script de volumen de un año, anotado.
+- **backend:** módulo `backups` (servicio con la cola de una copia + una pendiente, el archivo de bloqueo, `pg_dump` con `PGPASSWORD`, verificación con `pg_restore --list`, espejo de adjuntos, retención como función pura, revisión de arranque, control cada 30 min, script `backup:now`); campo `backup` en el cierre; `GET /api/backups/status`; módulo `audit-logs` (rutas, la consulta de 4.3 con los filtros de H-86 b, filtro de claves sensibles de 4.4); `AUDIT_ACTION_LABELS` (con grupo), `AUDIT_ENTITY_TYPES` y `AUDIT_RECORD_SEARCH_TYPES` en `shared` (4.2.1); variables nuevas en `config.ts` y `.env.example` (ADR 006 sección 4); parada ordenada con Ctrl+C / `SIGINT`; bcrypt B1/B2; `npm audit`; scripts de `deploy/windows/`.
+- **frontend:** sección 5 (cierre de caja, aviso general, pantalla de copias, pantalla de auditoría con los cinco filtros de H-86 b en la URL). La auditoría y sus menús solo para el dueño.
+- **qa:** sección 6 completa (en el visor, los casos 10 a 16 de H-86 b) y la verificación en Windows (ADR 006 sección 10).
 - **seguridad:** revisar en especial: cuenta del servicio y permisos de `.env` y carpetas, PostgreSQL solo en la PC, usuarios de base y `grants.sql`, contraseñas fuera del registro, firewall, el visor (solo dueño, sin secretos), la lectura de planillas (archivo no confiable) y **si conviene cifrar las copias** (ADR 006 6.1).
-- **documentacion:** manual de instalación (ADR 006 sección 8), actualización (sección 9), restauración (sección 7), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría".
+- **documentacion:** manual de instalación (ADR 006 sección 8), actualización (sección 9), restauración (sección 7), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría" (cómo filtrar por fechas, persona, acción y puerta, y cómo buscar el historial de un registro, por ejemplo "venta 1532").

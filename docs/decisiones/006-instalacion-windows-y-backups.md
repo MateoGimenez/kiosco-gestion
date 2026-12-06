@@ -1,6 +1,6 @@
 # ADR 006 — Instalación en la PC Windows, servicio, base de datos y copias de seguridad
 
-- **Estado:** propuesto (etapa 8; lo revisa `seguridad` al cerrar la etapa). Lo marcado con ⏳ depende de una respuesta del dueño (H-82 a H-86, `requisitos.md` 7.12) o de un dato del cliente (sección 13).
+- **Estado:** propuesto (etapa 8; lo revisa `seguridad` al cerrar la etapa). Las preguntas del dueño de esta etapa (H-82 a H-86, `requisitos.md` 7.12) quedaron resueltas el 2026-12-06 y no cambian este ADR; los datos que hay que pedirle al cliente están en la sección 13.
 - **Fecha:** 2026-12-06
 - **Etapa:** 8 (Instalación). Número reservado desde la etapa 1 (el plan decía "ADR 005", pero el 005 se usó para los adjuntos).
 - **Origen:** NF-01, NF-02, NF-03, NF-04, NF-12, NF-13, NF-18; PA-35, PA-36 (respuestas del cliente en `relevamiento.md`); H-18 b (retención); plan etapa 8 (tareas, tests, "Seguridad revisa en especial" y toda la deuda anotada: usuario de base separado, servicio en cuenta aparte, `npm audit`, `UPLOADS_DIR` en las copias, triggers, worker de bcrypt B1/B2, extensiones en Windows, medir reportes en la PC real).
@@ -381,5 +381,5 @@ El contrato completo está en `docs/api/importacion-productos.md`. Lo técnico:
 
 ## Preguntas abiertas
 
-- Las de la importación y el visor de auditoría: **H-82 a H-86** (`requisitos.md` 7.12). No cambian este ADR.
+- Las de la importación y el visor de auditoría (**H-82 a H-86**, `requisitos.md` 7.12): **resueltas por el dueño el 2026-12-06** (82a, 83a, 84b, 85a, 86b). No cambian este ADR; quedaron en `docs/api/importacion-productos.md` 14 y `docs/api/copias-y-auditoria.md` 8.
 - **Cifrar las copias:** la evalúa `seguridad` al cerrar la etapa (6.1); si recomienda cifrar, se le pregunta al dueño.

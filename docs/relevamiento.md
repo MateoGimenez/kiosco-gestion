@@ -243,3 +243,18 @@ En H-72 a H-76 se aceptaron todas las recomendaciones del arquitecto (`requisito
 | Apóstrofo de protección en el Excel (2026-12-02) | **Se deja**: los textos que empiezan con `=`, `+`, `-` o `@` se guardan con `'` adelante y así se ven en el Excel (casi nunca pasa). Es la protección contra fórmulas. |
 
 En H-77 a H-81 se aceptaron todas las recomendaciones del arquitecto (`requisitos.md` 7.11, `docs/api/reportes.md` 11).
+
+## Etapa 8: instalación e importación (decisiones del dueño, 2026-12-06)
+
+| Tema | Decisión |
+|---|---|
+| H-82 Qué cambia la planilla en un producto que ya existe | **Todo menos el stock:** nombre, categoría y subcategoría, unidad, IVA, costo, precio, mínimo y unidades por bulto; el **margen propio solo si importa el dueño**. Cada cambio de costo o precio queda en el **historial de precios como "Importación"** y se ve **antes → después en la vista previa**. La planilla **puede bajar precios**: las bajas quedan **a la vista en la vista previa** (aviso en la fila, "N productos bajan de precio" y un filtro), sin una confirmación aparte; si un precio queda por debajo del costo, se pide la confirmación de venta a pérdida de siempre. Se descartaron: que la planilla no toque costos ni precios de los existentes, y que los precios solo cambien si suben. |
+| H-83 Margen de una categoría nueva | En la **vista previa** se **escribe el margen de cada categoría nueva** antes de importar. Lo puede hacer **también el encargado**, porque es el margen **inicial** (como al crear una categoría, H-23); después solo lo cambia el dueño. Se descartaron: un solo margen para todas las categorías nuevas, y una columna de margen de la categoría en la planilla. |
+| H-84 Productos sin código de barras | Se buscan por **nombre igual, sin mayúsculas ni acentos**, entre los productos sin código: si hay **uno**, se actualiza; si hay **varios**, es un **error en esa fila** (no se adivina cuál); si **no hay ninguno**, se crea. Se descartaron: crearlos siempre como nuevos, y no importar las filas sin código. |
+| H-85 Filas con errores | Se **importan las filas sin errores** y las demás **quedan listadas** para corregirlas en Excel y volver a importar la planilla (lo ya importado aparece como "sin cambios"). Se descartó: no importar nada hasta corregir todas. |
+| H-86 Filtros del visor de auditoría (solo el dueño) | **Fechas, persona, tipo de acción, puerta (local o remota) y buscar un registro puntual** (por ejemplo "venta 1532", que muestra todo lo que pasó con esa venta, sin importar la fecha). Se descartaron: solo fechas, persona y acción; y solo fechas. |
+| No se reactivan desactivados (decisión prudente) | La importación **no reactiva ni cambia** productos, categorías ni subcategorías **desactivados**: la fila da error y se reactiva a mano desde la ficha (como al comprar un producto desactivado, H-57). |
+| Producto repetido en la planilla (decisión prudente) | Si el mismo producto aparece en **dos o más filas** (mismo código, o mismo nombre si no tiene código), es un **error en todas esas filas**: el sistema no elige una; la persona deja una sola. |
+| Celda vacía (decisión prudente) | Una **celda vacía nunca borra** un valor de un producto que ya existe: significa "no cambia". Para quitar un dato (por ejemplo, el código o las unidades por bulto) se usa la ficha del producto. |
+
+En H-82 a H-86 se aceptaron todas las recomendaciones del arquitecto, y también sus tres decisiones prudentes (`requisitos.md` 7.12, `docs/api/importacion-productos.md` 14, `docs/api/copias-y-auditoria.md` 8).
