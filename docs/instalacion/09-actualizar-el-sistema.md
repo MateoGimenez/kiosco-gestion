@@ -85,7 +85,7 @@ Todos los comandos, en PowerShell **como administrador**.
 
 - [ ] Entrar con el dueño, buscar un producto por código de barras y ver la **caja** y un **reporte**.
 - [ ] Mirar el registro del servicio en `C:\kiosco\data\logs`: no tiene que haber errores al arrancar.
-- [ ] Mirar el estado de las copias (pantalla **Copias de seguridad**, **(PENDIENTE: nombre del menú)**): tiene que decir que la última copia está bien.
+- [ ] Mirar el estado de las copias (pantalla **Copias de seguridad** <!-- PENDIENTE: nombre del menú -->): tiene que decir que la última copia está bien.
 - [ ] Hacer una venta de prueba (y anularla, si el dueño lo autoriza) o, al menos, que el mostrador responda.
 
 ## Volver atrás

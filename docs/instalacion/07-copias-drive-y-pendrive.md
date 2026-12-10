@@ -27,7 +27,7 @@ El script de la guía 06 ya creó `C:\KioscoCopias`. Adentro, el sistema va a cr
    - Agregá la carpeta `C:\KioscoCopias`.
    - Dejá que sincronice.
 
-**(PENDIENTE: nombres exactos de las opciones de Google Drive para escritorio; cambian según la versión)** (comprobar en la PC)
+<!-- PENDIENTE: nombres exactos de las opciones de Google Drive para escritorio; cambian según la versión --> (comprobar en la PC)
 
 **Cómo verificar:** en Drive para escritorio, la carpeta `KioscoCopias` aparece como carpeta respaldada. Después de la primera copia (guía 08), el archivo `.dump` aparece en la web de Google Drive, dentro de la sección de computadoras, cuando termina la subida. **Eso lo confirma Google, no el sistema.**
 
@@ -69,7 +69,7 @@ Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver 
 - Si Windows le cambia la letra al pendrive, hay que **cambiarla en el `.env`** y reiniciar el servicio.
 
 > [!NOTE]
-> El pendrive también tiene las copias **sin cifrar**. Guardalo en un lugar seguro, no lo dejes conectado si no hace falta y no lo prestes. **(PENDIENTE: confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano)** (comprobar en la PC).
+> El pendrive también tiene las copias **sin cifrar**. Guardalo en un lugar seguro, no lo dejes conectado si no hace falta y no lo prestes. <!-- PENDIENTE: confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano --> (comprobar en la PC).
 
 ## Paso 5: probar que se copia
 

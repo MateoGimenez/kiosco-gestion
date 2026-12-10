@@ -22,6 +22,15 @@ Parte del backend (API y scripts de instalación). Falta el frontend, la verific
 - `AUDIT_ACTIONS` suma `PRODUCT_IMPORT`, `CASH_MOVEMENT_IN/OUT`, `SUPPLIER_OPENING_BALANCE` y `SUPPLIER_ACCOUNT_ADJUST` (ya se escribían, faltaban en la lista); `shared` suma `AUDIT_ACTION_LABELS` y `AUDIT_RECORD_SEARCH_TYPES`.
 - `read-excel-file` y `fflate` pasan a `dependencies` de la API (versión exacta).
 
+### Documentación (en curso)
+
+- **Manual de instalación en Windows** (`docs/instalacion/`, guías 01 a 13): preparar la PC, PostgreSQL 16, Node 24 y el código, base y usuarios con `setup-database.sql`, `.env`, migraciones con `update-db.ps1`, datos de producción, servicio con WinSW, firewall e IP fija, copias con Google Drive y pendrive, comprobación de arranque y tablet.
+- **Actualizar el sistema** (lista de control de la guía 09) y **restaurar una copia** (guía 10, con advertencias y prueba previa en otra base).
+- **`owner:reset` en la PC** (guía 11), **UPS y corte de luz** (guía 12) y **lista de datos del cliente**, imprimible (guía 13).
+- **Manual de uso**, guías 37 a 39: importar productos desde Excel (plantilla, qué cambia en un producto que ya existe, bajas de precio, productos sin código, categorías nuevas, filas con error), copias de seguridad (cuándo, dónde, cuánto y qué significa cada aviso) y auditoría (solo dueño, filtros y búsqueda de un registro). La guía 05 apunta al procedimiento de Windows. Índice y roles actualizados.
+- **README raíz**: camino C (la PC del kiosco) y los scripts `db:seed:production`, `db:grants` y `backup:now`.
+- **Pendiente de confirmar en la PC y con el frontend:** los nombres de menús, botones y avisos de las pantallas nuevas (marcados `PENDIENTE` en las guías), los pasos de Google Drive para escritorio y el procedimiento de la IP fija según el router del cliente. Nada de esto se probó todavía en Windows.
+
 ### Seguridad: `npm audit`
 
 - Antes: 5 avisos (1 crítico: `cross-spawn` 7.0.6; 3 altos: `effect` 3.20.0 y, por arrastre, `@prisma/config` y `prisma`; 1 bajo: `minimatch` 11.0.9).

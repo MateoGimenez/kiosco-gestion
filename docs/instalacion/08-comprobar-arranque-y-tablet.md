@@ -56,7 +56,7 @@ Es la medición de rendimiento del ADR 006 (sección 10). Se hace **una vez**, c
 1. Medí cuánto tarda **entrar** (desde que apretás "Entrar" hasta ver la pantalla de inicio). Si tarda **más de 1 segundo**, bajá `BCRYPT_COST` del `.env` de 12 a **11**, y reiniciá el servicio.
 2. Medí cuánto tarda una **búsqueda por código de barras** en Vender. Tiene que ser **menos de 1 segundo**.
 
-**(PENDIENTE: el procedimiento de medición con `npm run bench:login` necesita un usuario y una clave de prueba; definir con backend cómo se corre sin escribir la clave en un archivo ni en el historial)**.
+<!-- PENDIENTE: el procedimiento de medición con `npm run bench:login` necesita un usuario y una clave de prueba; definir con backend cómo se corre sin escribir la clave en un archivo ni en el historial -->.
 
 ## Paso 5: prueba de corte de luz (solo en la PC de prueba)
 

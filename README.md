@@ -98,6 +98,21 @@ Los pasos 1 a 3 son iguales en los dos caminos.
 > [!NOTE]
 > `npm run db:up` y `npm run db:down` no se usan en el camino B. El seed (`npm run db:seed`) carga datos de ejemplo, pero no crea usuarios: el dueño siempre se crea con `owner:reset`.
 
+### Camino C: la PC del kiosco (Windows, producción)
+
+Para instalar el sistema en la PC del kiosco, como servicio de Windows, con PostgreSQL 16 instalado directo en Windows (sin Docker), **seguí la guía de instalación**: [`docs/instalacion/README.md`](docs/instalacion/README.md). Ahí están los pasos en orden, cómo actualizar, cómo restaurar una copia y la lista de datos a pedir al cliente.
+
+Resumen de lo que hace la guía:
+
+1. Preparar Windows (región, zona horaria, inicio rápido apagado, usuario diario sin permisos de administrador).
+2. Instalar PostgreSQL 16 y crear la base y sus tres usuarios con `deploy/windows/sql/setup-database.sql` (las claves se escriben en el momento, nunca en archivos).
+3. Instalar Node 24, `npm ci` y `npm run build`, y crear el `.env` desde `.env.example`.
+4. Migrar y dar permisos con `deploy/windows/update-db.ps1` (pide la clave del usuario dueño de las tablas), cargar datos de producción con `npm run db:seed:production` y crear al dueño con `npm run owner:reset`.
+5. Instalar el servicio con `deploy/windows/install-service.ps1` (WinSW, cuenta `kiosco-svc` sin permisos de administrador) y el firewall con `deploy/windows/firewall.ps1`.
+
+> [!WARNING]
+> En producción, `JWT_SECRET`, las claves de la base y las de Windows **nunca** van en un archivo del repositorio ni en el historial de la consola. Todo lo de `.env` queda solo en la PC, con permisos restringidos.
+
 ### Datos de ejemplo
 
 `npm run db:seed` carga datos para probar: **9 categorías** con sus subcategorías, **51 productos** (por unidad y por kilo, con distintos IVA y márgenes), el producto especial **"Varios"** y **4 proveedores** de ejemplo. Los códigos de barras, los teléfonos y los mails son inventados.
@@ -202,6 +217,9 @@ Todos se corren desde la raíz del repo.
 | `npm run db:reset` | **Borra** la base de desarrollo, la recrea y corre el seed. Ver la nota de abajo. |
 | `npm run db:test:prepare` | Aplica las migraciones a la base de pruebas `kiosco_test`. |
 | `npm run owner:reset` | Crea al dueño o resetea su contraseña, desde la consola de la PC. |
+| `npm run db:seed:production` | Datos iniciales para la PC del kiosco: solo "Varios", medios de pago y la configuración. Sin datos de ejemplo. |
+| `npm run db:grants` | Aplica los permisos de `kiosco_app` y `kiosco_backup`. Se corre después de cada migración, con el usuario dueño (lo hace `update-db.ps1`). |
+| `npm run backup:now` | Hace una copia de seguridad ahora, desde la consola de la PC (por ejemplo, antes de actualizar). |
 | `npm run bench:login -w @kiosco/api` | Medición de desarrollo (ADR 004): lanza 16 logins fallidos en paralelo y mide cuánto tarda una búsqueda por código durante la avalancha. Necesita la API andando y las variables `BENCH_USERNAME` y `BENCH_PASSWORD` (de un usuario válido, en la consola, nunca en un archivo del repo). Criterio: la búsqueda sigue por debajo de 200 ms (p95). No forma parte de la app. |
 | `npm test` | Tests unitarios e integración (Vitest) en todos los paquetes. |
 | `npm run test:e2e` | Tests de Playwright. |
@@ -262,4 +280,5 @@ Las fotos y los PDF de las compras **no se guardan en la base de datos**: quedan
   - [004: bcrypt fuera del hilo principal](docs/decisiones/004-bcrypt-fuera-del-hilo-principal.md)
 - [`docs/api/`](docs/api/README.md): contrato de la API. Login y usuarios en [`auth-usuarios.md`](docs/api/auth-usuarios.md); productos, precios, categorías, stock y configuración en [`productos-stock.md`](docs/api/productos-stock.md); ventas, anulaciones y medios de pago en [`ventas.md`](docs/api/ventas.md); caja (apertura, cierre, arqueo, movimientos y notas) en [`caja.md`](docs/api/caja.md); proveedores, cuenta corriente, pagos y pedido sugerido en [`proveedores.md`](docs/api/proveedores.md); compras, fotos de facturas y anulación en [`compras.md`](docs/api/compras.md).
 - [`docs/manual/`](docs/manual/README.md): manual de uso para el dueño, el encargado y el personal.
+- [`docs/instalacion/`](docs/instalacion/README.md): instalación en la PC de Windows del kiosco, actualizaciones, restauración de copias, `owner:reset` en la PC, UPS y la lista de datos del cliente.
 - [`CHANGELOG.md`](CHANGELOG.md): qué se agregó en cada etapa.

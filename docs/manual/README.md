@@ -3,7 +3,9 @@
 Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el personal del kiosco, sin conocimientos técnicos.
 
 > [!NOTE]
-> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias) y la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido) la **etapa 6** (aumentos masivos, precios después de una compra e historial de precios) y la **etapa 7** (reportes y exportación a Excel). La etapa 7 está en curso.
+> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias), la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido), la **etapa 6** (aumentos masivos, precios después de una compra e historial de precios), la **etapa 7** (reportes y exportación a Excel) y la **etapa 8** (importar productos desde Excel, copias de seguridad y auditoría). La etapa 8 está en curso.
+>
+> **¿Vas a instalar el sistema en la PC del kiosco?** La instalación en Windows, las actualizaciones, la restauración de copias y el UPS están en [`docs/instalacion/`](../instalacion/README.md). Ese material es para quien instala, no para el personal.
 
 ## Guías
 
@@ -78,15 +80,27 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | [35. Ganancia y stock valorizado](35-ganancia-y-stock-valorizado.md) | Solo dueño | Cómo se calcula la ganancia sobre el neto con el costo del momento de la venta, y el stock valorizado a costo neto con los negativos aparte. |
 | [36. Exportar a Excel](36-exportar-a-excel.md) | Encargado y dueño (cada uno, lo que puede ver) | Qué trae el archivo, nombres, formato de números, que no tiene fórmulas, los límites y qué hacer si otro está exportando. |
 
+### Etapa 8: importación, copias y auditoría
+
+| Guía | Para quién | Qué resuelve |
+|---|---|---|
+| [37. Importar productos desde Excel](37-importar-productos-desde-excel.md) | Encargado y dueño | La plantilla, las columnas, qué cambia en un producto que ya existe (todo menos el stock), las bajas de precio, productos sin código, el margen de las categorías nuevas y las filas con error. |
+| [38. Copias de seguridad](38-copias-de-seguridad.md) | Encargado y dueño (el empleado ve solo el resultado del cierre) | Cuándo se hacen, dónde quedan, cuánto se guardan y qué significa cada aviso. |
+| [39. Auditoría](39-auditoria.md) | Solo dueño | Filtros por fechas, persona, tipo de acción y puerta, y cómo buscar un registro como "venta 1532". |
+
+### Para quien instala
+
+No es para el personal. Está en [`docs/instalacion/`](../instalacion/README.md): instalación en Windows, actualizar el sistema, restaurar una copia, `owner:reset` en la PC, UPS y corte de luz, y la lista de datos a pedir al cliente.
+
 ## Roles
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Dueño** | Todo lo que hace el sistema, incluida la gestión de usuarios (menú **Usuarios**), los márgenes, la **Configuración** y los reportes de **Ganancia** y **Stock valorizado**. |
-| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, hacer aumentos masivos y elegir los precios después de una compra, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Ver los reportes de ventas, más vendidos, sin movimiento, diferencias de caja, deuda con proveedores y ventas de "Varios", y bajarlos a Excel. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve el menú **Usuarios** ni **Configuración**. No carga el saldo inicial de un proveedor ni corrige cuentas. |
+| **Dueño** | Todo lo que hace el sistema, incluida la gestión de usuarios (menú **Usuarios**), los márgenes, la **Configuración**, los reportes de **Ganancia** y **Stock valorizado**, y la **Auditoría** (guía 39). |
+| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, hacer aumentos masivos y elegir los precios después de una compra, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Ver los reportes de ventas, más vendidos, sin movimiento, diferencias de caja, deuda con proveedores y ventas de "Varios", y bajarlos a Excel. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve el menú **Usuarios** ni **Configuración**. No carga el saldo inicial de un proveedor ni corrige cuentas. Importar productos desde Excel (guía 37) y ver el estado de las copias de seguridad (guía 38). |
 | **Empleado** | Entrar, cambiar su contraseña y cambiar de usuario. Buscar y ver productos, sin costos. Abrir la caja y vender (con cobro y sin descuentos). Cerrar la caja que abrió él. No ve el menú **Usuarios**, ni **Ventas**, ni **Caja**, ni **Proveedores** y **Compras**, ni **Reportes**. Solo entra desde el local. |
 
-Los permisos de reportes están explicados en las guías 32 a 36. El servidor es el que controla los permisos de verdad: esconder un botón no alcanza.
+Los permisos de reportes están explicados en las guías 32 a 36. Los de importación, copias y auditoría, en las guías 37 a 39. El servidor es el que controla los permisos de verdad: esconder un botón no alcanza.
 
 ## Antes de empezar
 

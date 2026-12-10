@@ -87,7 +87,7 @@ Si la PC cambia de IP, las tablets no la encuentran. Hay que **reservarle una IP
 4. Guardá. Reiniciá la PC y confirmá con `ipconfig` que quedó esa IP.
 
 > [!WARNING]
-> El paso exacto depende del modelo de router. **(PENDIENTE: cada instalación tiene su router; anotar acá el procedimiento del modelo del cliente)**. (comprobar en la PC)
+> El paso exacto depende del modelo de router. <!-- PENDIENTE: cada instalación tiene su router; anotar acá el procedimiento del modelo del cliente --> (comprobar en la PC)
 
 Después de fijar la IP, **actualizá el `.env`** (ver guía 04):
 

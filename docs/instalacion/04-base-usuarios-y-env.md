@@ -115,7 +115,7 @@ Qué significa lo importante:
 | `PG_BIN_DIR` | `C:\Program Files\PostgreSQL\16\bin` | Donde están `pg_dump` y `pg_restore`. |
 
 > [!NOTE]
-> Las variables `POSTGRES_USER`, `POSTGRES_PASSWORD` y `DATABASE_URL_TEST` son de desarrollo y **no se usan** en la PC del kiosco. **(PENDIENTE: confirmar con backend si pueden quedar vacías o si el arranque de producción pide que estén)**.
+> Las variables `POSTGRES_USER`, `POSTGRES_PASSWORD` y `DATABASE_URL_TEST` son de desarrollo y **no se usan** en la PC del kiosco. <!-- PENDIENTE: confirmar con backend si pueden quedar vacías o si el arranque de producción pide que estén -->.
 
 > [!NOTE]
 > `PG_BIN_DIR` tiene espacios en la ruta. **(comprobar en la PC que la API la lee bien; si no, avisar)**.

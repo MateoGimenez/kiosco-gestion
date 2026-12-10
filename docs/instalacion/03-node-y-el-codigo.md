@@ -2,7 +2,7 @@
 
 Para: quien instala. Node es el programa que ejecuta la API y las pantallas. Se instala con el instalador oficial, **sin** las herramientas para compilar módulos nativos (no hacen falta: todo el sistema es JavaScript puro).
 
-Necesitás: la cuenta de administrador, internet y el **.zip** de la versión aprobada del sistema (la entrega quien instala; **(PENDIENTE: definir dónde se publica el .zip de cada versión)**).
+Necesitás: la cuenta de administrador, internet y el **.zip** de la versión aprobada del sistema (la entrega quien instala; <!-- PENDIENTE: definir dónde se publica el .zip de cada versión -->).
 
 ## Paso 1: instalar Node 24 LTS
 
