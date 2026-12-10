@@ -202,7 +202,7 @@ describe('filtros (casos 3, 4 y 10 a 14)', () => {
   });
 
   it('caso 14: paginación con 120 registros y orden estable con la misma hora', async () => {
-    const same = '2026-12-10T12:00:00Z';
+    const same = '2026-11-15T12:00:00Z';
     await prisma.auditLog.createMany({
       data: Array.from({ length: 120 }, () => ({
         userId: ana,
@@ -213,7 +213,7 @@ describe('filtros (casos 3, 4 y 10 a 14)', () => {
         createdAt: new Date(same),
       })),
     });
-    const q = '?from=2026-12-10&to=2026-12-10&pageSize=50';
+    const q = '?from=2026-11-15&to=2026-11-15&pageSize=50';
     const p3 = await list(`${q}&page=3`);
     expect(p3.body).toMatchObject({ page: 3, pageSize: 50, total: 120 });
     expect(p3.body.items).toHaveLength(20);
