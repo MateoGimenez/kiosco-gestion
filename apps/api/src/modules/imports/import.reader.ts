@@ -22,14 +22,14 @@ const typeNotAllowed = () =>
   new AppError(
     400,
     ERROR_CODES.IMPORT_FILE_TYPE_NOT_ALLOWED,
-    'El archivo tiene que ser una planilla de Excel .xlsx (no .xls, .csv ni otro formato).',
+    'El archivo tiene que ser una planilla de Excel .xlsx sin contraseña. Si es un .xls o tiene contraseña, abrilo en Excel y guardalo como .xlsx sin contraseña.',
   );
 
 const unreadable = () =>
   new AppError(
     422,
     ERROR_CODES.IMPORT_FILE_UNREADABLE,
-    'No se pudo leer la planilla: está dañada, protegida con contraseña o es demasiado grande.',
+    'No se pudo leer la planilla: está dañada o es demasiado grande.',
   );
 
 /** Revisa que sea un `.xlsx` y que no sea una bomba zip, SIN descomprimir. Lanza `AppError`. */

@@ -1,0 +1,184 @@
+/* Etapa 8: copias de seguridad, aviso general y auditoría. */
+
+/* Aviso general de copias (arriba de todo, solo si hay un problema) */
+.backup-banner {
+  border-top: 1px solid transparent;
+  font-weight: 600;
+}
+.backup-banner__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+}
+.backup-banner--bad {
+  background: var(--color-danger-soft);
+  border-top-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+.backup-banner--warn {
+  background: var(--color-warning-soft);
+  border-top-color: var(--color-warning);
+  color: var(--color-warning);
+}
+.backup-banner__link {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  padding-block: var(--space-1);
+}
+/* En la pantalla de venta, una línea fina: no tapa el mostrador */
+.backup-banner--thin .backup-banner__inner {
+  padding-block: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+/* Progreso de la copia al cerrar la caja */
+.backup-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+/* Pantalla de copias */
+.backup-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  max-width: 48rem;
+}
+.backup-status--ok {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+.backup-status--warn {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+.backup-status--bad {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+}
+.backup-status__title {
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+.backup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+.backup-grid .panel {
+  max-width: none;
+}
+.backup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+.backup-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.backup-facts dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.backup-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.backup-facts--list > div {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.backup-facts--list dt {
+  flex: 0 0 14rem;
+  max-width: 100%;
+}
+.plist--backups {
+  --plist-cols: minmax(0, 2fr) minmax(0, 2fr) 8rem;
+}
+
+/* Auditoría */
+.audit-filters {
+  gap: var(--space-4);
+}
+.audit-filters__dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+.audit-filters__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.audit-filters__shortcuts .btn[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.audit-record {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(10rem, 14rem) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+.audit-record .btn {
+  min-height: var(--target-large);
+}
+@media (max-width: 40rem) {
+  .audit-record {
+    grid-template-columns: 1fr;
+  }
+}
+.audit-history {
+  font-size: var(--text-xl);
+}
+.plist--audit {
+  --plist-cols: 11rem minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.2fr) 6rem;
+}
+.audit-row--denied {
+  background: var(--color-danger-soft);
+}
+.audit-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit-tech summary {
+  min-height: var(--target-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.audit-tech pre {
+  max-height: 24rem;
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

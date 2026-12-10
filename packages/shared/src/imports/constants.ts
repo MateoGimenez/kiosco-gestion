@@ -70,6 +70,7 @@ export const IMPORT_ROW_WARNING_CODES = [
   'WARN_STOCK_IGNORED',
   'WARN_BARCODE_AS_NUMBER',
   'WARN_BELOW_COST',
+  'WARN_ALREADY_BELOW_COST',
   'WARN_PRICE_DOWN',
   'WARN_SAME_NAME_WITH_BARCODE',
   'WARN_NEW_CATEGORY',
@@ -108,6 +109,8 @@ export const IMPORT_ISSUE_MESSAGES: Record<ImportRowIssueCode, string> = {
   WARN_BARCODE_AS_NUMBER:
     'El código vino como número: si empezaba con 0, se perdió. Dale formato Texto a la columna.',
   WARN_BELOW_COST: 'El precio queda por debajo del costo (venta a pérdida).',
+  WARN_ALREADY_BELOW_COST:
+    'Este producto ya se vende por debajo del costo. La planilla no cambia su precio ni su costo.',
   WARN_PRICE_DOWN: 'El precio baja: de $ {before} a $ {after}.',
   WARN_SAME_NAME_WITH_BARCODE:
     'Ya hay un producto con este nombre que tiene código de barras: se va a crear otro. Si es el mismo, escribí su código en la fila.',

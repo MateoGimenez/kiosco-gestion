@@ -25,6 +25,19 @@ describe('assertSafeXlsx: tipo real y bomba zip', () => {
     }
   });
 
+  it('caso 12: el mensaje de tipo no permitido explica .xls y contraseña', () => {
+    // Un .xlsx con contraseña de apertura no es un zip: Excel lo guarda como contenedor OLE cifrado.
+    let message = '';
+    try {
+      assertSafeXlsx(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0]));
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toBe(
+      'El archivo tiene que ser una planilla de Excel .xlsx sin contraseña. Si es un .xls o tiene contraseña, abrilo en Excel y guardalo como .xlsx sin contraseña.',
+    );
+  });
+
   it('un zip que no es una planilla (sin xl/workbook.xml) tampoco', () => {
     const bytes = zipOf({ 'documento.txt': new TextEncoder().encode('hola') });
     expect(() => assertSafeXlsx(bytes)).toThrowError(

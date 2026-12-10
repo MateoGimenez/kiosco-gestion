@@ -21,7 +21,8 @@ interface Props {
 export function CloseBackupResult({ backup, pollMs = POLL_MS }: Props) {
   const role = useRole();
   const requestedAt = Date.parse(backup.requestedAt);
-  const active = backup.status !== 'NOT_CONFIGURED' && Date.now() - requestedAt < STALE_MS;
+  const [mountedAt] = useState(() => Date.now());
+  const active = backup.status !== 'NOT_CONFIGURED' && mountedAt - requestedAt < STALE_MS;
   const [timedOut, setTimedOut] = useState(false);
 
   const status = useQuery({
@@ -31,8 +32,7 @@ export function CloseBackupResult({ backup, pollMs = POLL_MS }: Props) {
     staleTime: 0,
     refetchInterval: (query) => {
       const data = query.state.data;
-      const finished =
-        data?.lastAttempt && Date.parse(data.lastAttempt.finishedAt) >= requestedAt;
+      const finished = data?.lastAttempt && Date.parse(data.lastAttempt.finishedAt) >= requestedAt;
       return finished && data.state !== 'RUNNING' ? false : pollMs;
     },
   });

@@ -107,6 +107,24 @@ const MESSAGES_BY_CODE: Record<string, string> = {
     'Un precio o costo nuevo es demasiado grande. Probá con un porcentaje menor.',
   PRODUCT_NOT_IN_COST_CHANGES: 'Ese producto no cambió de costo en esta compra.',
   NO_SUGGESTED_PRICE: 'Este producto no tiene precio sugerido (costo $ 0): escribí el precio.',
+  // Etapa 8: importación de productos (docs/api/importacion-productos.md, sección 10.1).
+  IMPORT_FILE_REQUIRED: 'Elegí una planilla para importar.',
+  IMPORT_FILE_TOO_LARGE: 'La planilla pesa más de 5 MB. Dividila en dos archivos.',
+  IMPORT_FILE_TYPE_NOT_ALLOWED:
+    'Tiene que ser un archivo de Excel .xlsx. Si es .xls o .csv, abrilo en Excel y guardalo como "Libro de Excel (.xlsx)".',
+  IMPORT_FILE_UNREADABLE:
+    'No se pudo leer la planilla. Puede estar dañada o tener contraseña. Abrila en Excel, guardala de nuevo como .xlsx sin contraseña y probá otra vez.',
+  IMPORT_TEMPLATE_MISMATCH:
+    'Los títulos de la fila 1 no son los de la plantilla. Descargá la plantilla de nuevo y pegá tus datos debajo, sin tocar la fila 1.',
+  IMPORT_EMPTY: 'La planilla no tiene ninguna fila con datos.',
+  IMPORT_TOO_MANY_ROWS: 'La planilla tiene más de 5.000 filas. Dividila en varias planillas.',
+  IMPORT_PREVIEW_OUTDATED: 'Algo cambió desde la vista previa. La volvemos a calcular.',
+  IMPORT_REQUEST_ID_REUSED:
+    'Esa importación ya se había hecho con otros datos. Elegí la planilla de nuevo para empezar otra.',
+  IMPORT_NEW_CATEGORY_MARGINS_MISMATCH:
+    'Las categorías nuevas cambiaron. Revisá los márgenes en la vista previa nueva.',
+  IMPORT_NOTHING_TO_DO: 'No hay nada para importar: ninguna fila nueva ni con cambios.',
+  SERVER_BUSY: 'El sistema está ocupado con otra tarea. Esperá unos segundos y probá de nuevo.',
   FORBIDDEN: 'No tenés permiso para hacer esto. Si lo necesitás, pedíselo al dueño.',
 };
 

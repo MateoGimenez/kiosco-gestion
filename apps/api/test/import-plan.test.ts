@@ -131,6 +131,7 @@ describe('planilla de 13.2 (dueño)', () => {
   it('fila 17: a pérdida', () => {
     expect(row(p, 17).action).toBe('CREATE');
     expect(warnCodes(row(p, 17))).toContain('WARN_BELOW_COST');
+    expect(warnCodes(row(p, 17))).not.toContain('WARN_ALREADY_BELOW_COST');
     expect(p.belowCostRowNumbers).toEqual([17]);
   });
 
@@ -273,6 +274,41 @@ describe('H-82 a: qué cambia en un producto que ya existe (casos 23 a 27)', () 
     const p = plan([cola({ 7: 900 })]);
     expect(warnCodes(row(p, 2)).sort()).toEqual(['WARN_BELOW_COST', 'WARN_PRICE_DOWN']);
     expect(p.belowCostRowNumbers).toEqual([2]);
+  });
+
+  it('casos 35 a 38: producto que ya estaba a pérdida (WARN_ALREADY_BELOW_COST)', () => {
+    // El producto 12 con precio 900 (costo final 968,00).
+    const losing = CATALOG_PRODUCTS.map((x) => (x.id === 12 ? { ...x, salePrice: '900.00' } : x));
+    const p35 = plan([cola({ 1: 'Coca-Cola 500ml', 7: 900 })], 'OWNER', losing);
+    expect(row(p35, 2).action).toBe('UPDATE');
+    expect(warnCodes(row(p35, 2))).toEqual(['WARN_ALREADY_BELOW_COST']);
+    expect(row(p35, 2).warnings[0]!.column).toBe('salePrice');
+    expect(row(p35, 2).isBelowCost).toBe(false);
+    expect(p35.belowCostRowNumbers).toEqual([]);
+    expect(p35.updates[0]!.isBelowCost).toBe(false);
+
+    // 36: todo igual al catálogo.
+    const p36 = plan([cola({ 7: 900 })], 'OWNER', losing);
+    expect(row(p36, 2).action).toBe('UNCHANGED');
+    expect(warnCodes(row(p36, 2))).toEqual(['WARN_ALREADY_BELOW_COST']);
+    expect(p36.belowCostRowNumbers).toEqual([]);
+
+    // 37: el dueño cambia solo el margen.
+    const p37 = plan([cola({ 7: 900, 8: 45 })], 'OWNER', losing);
+    expect(row(p37, 2).action).toBe('UPDATE');
+    expect(row(p37, 2).changes.map((c) => c.field)).toEqual(['marginPercent']);
+    expect(warnCodes(row(p37, 2))).toEqual(['WARN_ALREADY_BELOW_COST']);
+    expect(p37.belowCostRowNumbers).toEqual([]);
+    expect(p37.updates[0]!.priceChange).not.toBeNull();
+
+    // 38: IVA 27 (costo final 1.016,00) o precio 920: pide confirmación.
+    const p38a = plan([cola({ 5: 27, 7: 900 })], 'OWNER', losing);
+    expect(warnCodes(row(p38a, 2))).toEqual(['WARN_BELOW_COST']);
+    expect(p38a.belowCostRowNumbers).toEqual([2]);
+    expect(row(p38a, 2).isBelowCost).toBe(true);
+    const p38b = plan([cola({ 7: 920 })], 'OWNER', losing);
+    expect(warnCodes(row(p38b, 2)).sort()).toEqual(['WARN_BELOW_COST']);
+    expect(p38b.belowCostRowNumbers).toEqual([2]);
   });
 
   it('caso 25: solo el IVA cambia el costo final y hay un cambio de precios', () => {

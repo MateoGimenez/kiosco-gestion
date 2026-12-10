@@ -103,7 +103,10 @@ function BackupsContent({ status }: { status: BackupStatus }) {
   const last = status.lastSuccess;
   return (
     <>
-      <section className={`backup-status backup-status--${head.tone}`} aria-labelledby="backup-state">
+      <section
+        className={`backup-status backup-status--${head.tone}`}
+        aria-labelledby="backup-state"
+      >
         <Badge tone={head.tone}>{head.badge}</Badge>
         <h2 id="backup-state" className="backup-status__title">
           {head.title}
@@ -161,10 +164,7 @@ function BackupsContent({ status }: { status: BackupStatus }) {
                     ? EXTRA_DIR_TEXT[status.extraDir.lastResult]
                     : 'Todavía no se hizo ninguna copia'}
                 {status.extraDir.isConfigured && status.extraDir.lastCopyAt && (
-                  <>
-                    {' '}
-                    · última copia: {formatDateTime(status.extraDir.lastCopyAt)}
-                  </>
+                  <> · última copia: {formatDateTime(status.extraDir.lastCopyAt)}</>
                 )}
               </dd>
             </div>

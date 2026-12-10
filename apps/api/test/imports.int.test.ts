@@ -456,6 +456,13 @@ describe('confirmación de 13.2', () => {
     );
     for (const n of [2, 3, 4, 5, 6, 7, 10, 17]) expect(actions[n], `fila ${n}`).toBe('UNCHANGED');
     for (const n of [8, 9, 11, 12, 13, 14, 15, 16]) expect(actions[n], `fila ${n}`).toBe('ERROR');
+    // La fila 17 quedó a pérdida y la planilla ya no cambia nada: solo el aviso informativo.
+    const row17 = again.body.rows.find((r: { rowNumber: number }) => r.rowNumber === 17);
+    expect(row17.warnings.map((x: { code: string }) => x.code)).toEqual([
+      'WARN_ALREADY_BELOW_COST',
+    ]);
+    expect(row17.isBelowCost).toBe(false);
+    expect(again.body.belowCostRowNumbers).toEqual([]);
     expect(
       again.body.rows
         .find((r: { rowNumber: number }) => r.rowNumber === 2)
@@ -875,6 +882,58 @@ describe('el archivo', () => {
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('IMPORT_FILE_TYPE_NOT_ALLOWED');
     }
+  });
+
+  it('caso 35 a 38: un producto que ya estaba a pérdida solo pide confirmación si la fila cambia precio, costo o IVA', async () => {
+    await prisma.product.update({
+      where: { id: IMPORT_PRODUCT_IDS.cola },
+      data: { salePrice: '900.00' },
+    });
+    // 35: solo el nombre.
+    const r35 = await importRows([colaRow({ 1: 'Coca-Cola 500ml', 7: 900 })]);
+    expect(r35.pre.body.rows[0].action).toBe('UPDATE');
+    expect(r35.pre.body.rows[0].warnings.map((x: { code: string }) => x.code)).toEqual([
+      'WARN_ALREADY_BELOW_COST',
+    ]);
+    expect(r35.pre.body.rows[0].isBelowCost).toBe(false);
+    expect(r35.pre.body.belowCostRowNumbers).toEqual([]);
+    expect(r35.res.status, JSON.stringify(r35.res.body)).toBe(201);
+    const log = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'PRODUCT_IMPORT' },
+      orderBy: { id: 'desc' },
+    });
+    expect((log.details as { belowCostProductIds: number[] }).belowCostProductIds).toEqual([]);
+
+    // 36: todo igual al catálogo (ya con el nombre nuevo).
+    const r36 = await importRows([colaRow({ 1: 'Coca-Cola 500ml', 7: 900 })]);
+    expect(r36.pre.body.rows[0].action).toBe('UNCHANGED');
+    expect(r36.pre.body.rows[0].warnings.map((x: { code: string }) => x.code)).toEqual([
+      'WARN_ALREADY_BELOW_COST',
+    ]);
+    expect(r36.res.status).toBe(422);
+    expect(r36.res.body.error.code).toBe('IMPORT_NOTHING_TO_DO');
+
+    // 37: el dueño cambia solo el margen.
+    const r37 = await importRows([colaRow({ 1: 'Coca-Cola 500ml', 7: 900, 8: 45 })]);
+    expect(r37.pre.body.rows[0].action).toBe('UPDATE');
+    expect(r37.pre.body.rows[0].warnings.map((x: { code: string }) => x.code)).toEqual([
+      'WARN_ALREADY_BELOW_COST',
+    ]);
+    expect(r37.res.status, JSON.stringify(r37.res.body)).toBe(201);
+    expect(await prisma.priceChange.count({ where: { source: 'IMPORT' } })).toBe(1);
+
+    // 38: IVA 27 (sigue a pérdida y cambia el costo): pide confirmación.
+    const r38 = await importRows([colaRow({ 1: 'Coca-Cola 500ml', 5: 27, 7: 900 })]);
+    expect(r38.pre.body.rows[0].warnings.map((x: { code: string }) => x.code)).toEqual([
+      'WARN_BELOW_COST',
+    ]);
+    expect(r38.pre.body.rows[0].isBelowCost).toBe(true);
+    expect(r38.pre.body.belowCostRowNumbers).toEqual([2]);
+    expect(r38.res.status).toBe(422);
+    expect(r38.res.body.error.code).toBe('PRICE_BELOW_COST');
+    expect(r38.res.body.error.details.items[0].rowNumber).toBe(2);
+    const ok = await confirm(r38.file, { hash: r38.pre.body.previewHash, belowCost: true });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
   });
 
   it('caso 13: un .xlsx de 6 MB -> 400 IMPORT_FILE_TOO_LARGE, antes de leer nada', async () => {

@@ -1,0 +1,293 @@
+/* Importar productos desde Excel (etapa 8). */
+.imp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.imp-steps__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.imp-steps__n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
+  font-size: var(--text-sm);
+}
+.imp-steps__item.is-current {
+  color: var(--color-text);
+}
+.imp-steps__item.is-current .imp-steps__n {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.imp-steps__item.is-done .imp-steps__n {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary-hover);
+}
+
+.imp-upload {
+  max-width: 48rem;
+}
+.imp-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  max-width: 62ch;
+}
+.imp-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.imp-upload__pick {
+  position: relative;
+  cursor: pointer;
+}
+.imp-upload__pick:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.imp-upload__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.imp-upload__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.imp-summary {
+  font-size: var(--text-lg);
+}
+.imp-pricedown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1.5px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.imp-pricedown p {
+  margin: 0;
+  max-width: 60ch;
+}
+.imp-cats {
+  max-width: 48rem;
+}
+.imp-cats__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+}
+.imp-subcats__list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+.imp-loss {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 48rem;
+}
+.imp-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  font-weight: 600;
+}
+.imp-check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-primary);
+}
+
+/* Filas de la vista previa */
+.imp-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.imp-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1.6fr) 8rem minmax(0, 2.4fr);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+.imp-row + .imp-row {
+  border-top: 1px solid var(--color-border);
+}
+.imp-row--error {
+  background: var(--color-danger-soft);
+}
+.imp-row--unchanged {
+  color: var(--color-text-muted);
+}
+.imp-row__label {
+  display: none;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.imp-row__num {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.imp-row__who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.imp-row__name {
+  font-weight: 650;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.imp-row__sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.imp-row__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.imp-row__price {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.imp-row__what p {
+  margin: 0;
+}
+.imp-changes,
+.imp-issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.imp-issues {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+.imp-issue--bad {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+.imp-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.imp-change__field {
+  flex: 0 0 100%;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.imp-change__before {
+  color: var(--color-text-muted);
+}
+.imp-change__after {
+  font-weight: 700;
+}
+.imp-change--drop .imp-change__after {
+  color: var(--color-danger);
+}
+.imp-arrow {
+  vertical-align: -2px;
+}
+.imp-change__drop-text {
+  font-size: var(--text-sm);
+}
+.imp-apply__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+@media (max-width: 52rem) {
+  .imp-row {
+    grid-template-columns: 1fr auto;
+    padding: var(--space-4);
+  }
+  .imp-row__num {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--space-2);
+  }
+  .imp-row__label {
+    display: inline;
+  }
+  .imp-row__price {
+    text-align: right;
+  }
+  .imp-row__what {
+    grid-column: 1 / -1;
+  }
+  .imp-row__price .imp-row__label {
+    display: block;
+  }
+  .imp-apply__buttons,
+  .imp-apply__buttons .btn {
+    width: 100%;
+  }
+}
+
+/* Resultado */
+.imp-result {
+  max-width: 48rem;
+}
+.imp-result__main {
+  font-size: var(--text-lg);
+}
+.imp-skipped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.imp-skipped > li {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+}
+.imp-skipped ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}

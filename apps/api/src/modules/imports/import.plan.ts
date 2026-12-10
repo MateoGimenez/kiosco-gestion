@@ -367,6 +367,8 @@ export function buildImportPlan(input: ImportPlanInput): ImportPlan {
     let action: ImportRowAction;
     const changes: ImportFieldChange[] = [];
     let belowCost = false;
+    // Queda a pérdida aunque la fila no toque precio ni costo (aviso informativo, no pide confirmación).
+    let alreadyBelowCost = false;
 
     if (errors.length > 0) {
       action = 'ERROR';
@@ -433,11 +435,18 @@ export function buildImportPlan(input: ImportPlanInput): ImportPlan {
           unitsPerPack,
         );
       }
+      const staysBelowCost = isBelowCost(sale!, net, cost, vat);
       if (changes.length === 0) {
         action = 'UNCHANGED';
+        alreadyBelowCost = staysBelowCost;
       } else {
         action = 'UPDATE';
-        belowCost = isBelowCost(sale!, net, cost, vat);
+        // Solo pide confirmación si la fila cambia precio, costo o IVA (4.3).
+        const touchesCostOrPrice = changes.some((c) =>
+          ['salePrice', 'netCostPrice', 'costPrice', 'vatRatePercent'].includes(c.field),
+        );
+        belowCost = staysBelowCost && touchesCostOrPrice;
+        alreadyBelowCost = staysBelowCost && !belowCost;
         const priceDown = toDecimal(sale!).lt(toDecimal(matched.salePrice));
         if (priceDown) {
           issue(
@@ -488,6 +497,7 @@ export function buildImportPlan(input: ImportPlanInput): ImportPlan {
     }
 
     if (belowCost) issue(warnings, 'WARN_BELOW_COST', 'salePrice');
+    else if (alreadyBelowCost) issue(warnings, 'WARN_ALREADY_BELOW_COST', 'salePrice');
 
     // Categorías y subcategorías que se crearían: solo las usan las filas que se importan.
     if (action === 'CREATE' || action === 'UPDATE') {
