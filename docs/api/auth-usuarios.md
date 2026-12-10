@@ -310,4 +310,4 @@ Antes eran preguntas pendientes (H-19 a H-22); el dueño aceptó las recomendaci
 
 - Mostrar los mensajes por `code`: `INVALID_CREDENTIALS` (con `remainingAttempts` si viene), `LOGIN_LOCKED` (con los minutos de `retryAfterSeconds`), `LOCAL_ONLY` (aviso de acceso remoto), `PASSWORD_CHANGE_REQUIRED` (llevar a la pantalla de cambio de contraseña), `INVALID_CURRENT_PASSWORD`, `LAST_ACTIVE_OWNER`.
 - Con `access: "REMOTE"`: ocultar venta, anulación, caja, "crear usuario" y "resetear contraseña", y mostrar un aviso claro de acceso remoto (etapa 9). El servidor bloquea igual.
-- El menú de usuarios solo aparece para `OWNER`.
+- El ítem **Usuarios** solo aparece para `OWNER`. Va dentro del menú **"Sistema"** (decisión del dueño, 2026-12-10: agrupa Copias, Auditoría, Usuarios y Configuración; `copias-y-auditoria.md` 5).

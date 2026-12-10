@@ -4,7 +4,7 @@
 > Base: contrato común (`docs/api/README.md`), ADR 003 (puertas), **ADR 006** (instalación y copias: cómo se hacen, dónde, nombre, retención, restauración), `docs/api/caja.md` (cierre, sección 10, y aviso de caja vieja, sección 14), `modelo-datos.md` 2.21 (`audit_logs`) y 6.
 > **Sin tablas nuevas:** la fecha de las copias sale de los nombres de los archivos (`modelo-datos.md` 6); el último intento vive en memoria del proceso (al reiniciar se vuelve a mirar la carpeta).
 > **Decidido por el dueño (2026-12-06): H-86 b** — filtros del visor: fechas, persona, tipo de acción, puerta (local o remota) y buscar un registro puntual (por ejemplo "venta 1532"). Detalle en la sección 8.
-> **Decidido por el dueño (2026-12-10): copias cifradas** (ADR 006 6.7). Los empleados usan la misma sesión de Windows que lee la carpeta de copias (hallazgo A1 de `seguridad`, Alto), así que todo lo que va a Drive y al pendrive se cifra con `age` y una clave pública; la privada la guarda el dueño fuera de la PC en dos lugares; prueba de restauración cada mes. Cambia: nombres `.dump.age` (2.1, 6.1), códigos `BACKUP_KEY_MISSING`, `BACKUP_KEY_INVALID` y `BACKUP_ENCRYPT_FAILED` (2.2), campos `encryption` y `lastRestoreTest` (2.3), textos de pantalla (5), casos 19 a 30 (6.2). **Pendientes: H-87** (aviso de prueba vencida; campo `restoreTestDue`) y **H-88** (sección 8).
+> **Decidido por el dueño (2026-12-10): copias cifradas** (ADR 006 6.7). Los empleados usan la misma sesión de Windows que lee la carpeta de copias (hallazgo A1 de `seguridad`, Alto), así que todo lo que va a Drive y al pendrive se cifra con `age` y una clave pública; la privada la guarda el dueño fuera de la PC en dos lugares; prueba de restauración cada mes. Cambia: nombres `.dump.age` (2.1, 6.1), códigos `BACKUP_KEY_MISSING`, `BACKUP_KEY_INVALID` y `BACKUP_ENCRYPT_FAILED` (2.2), campos `encryption` y `lastRestoreTest` (2.3), textos de pantalla (5), casos 19 a 32 (6.2). **Resueltos por el dueño (2026-12-10): H-87 a)** banda amarilla solo para el dueño si pasaron más de 31 días sin una prueba de restauración que salió bien o si la última falló (campo `restoreTestDue`, 2.3 y 5); **H-88 b)** la segunda copia de la clave privada se prueba cada 6 meses (sección 8.1). Pantallas de copias y auditoría en el menú **"Sistema"** (5).
 
 ## 1. Resumen de rutas
 
@@ -102,7 +102,9 @@ BackupStatusSchema = {               // OWNER y MANAGER
     result: 'OK' | 'FAILED';
     fileName: string | null;         // la copia probada (solo el nombre)
   } | null;
-  // restoreTestDue: boolean;        // SOLO si el dueño elige H-87 a (sección 8); y solo con rol OWNER
+  restoreTestDue?: boolean;          // H-87 a (2026-12-10). SOLO en la respuesta al OWNER (al MANAGER no se manda).
+                                     // true si lastRestoreTest es null, si su result es FAILED, o si pasaron más de
+                                     // 31 días (31 × 24 h) desde lastRestoreTest.at; false en otro caso
   checkedAt: string;
 }
 
@@ -136,7 +138,7 @@ BackupStatusPublicSchema = {         // EMPLOYEE: solo lo que necesita la pantal
   "attachments": { "fileCount": 412, "totalBytes": 1288494780, "deletedKeptCount": 2 },
   "extraDir": { "isConfigured": false, "lastResult": null, "lastCopyAt": null },
   "clockWarning": false,
-  "encryption": { "recipientHint": "…k2q9xw7d" },
+  "encryption": { "recipientHint": "…k2q9xw7d" }, "restoreTestDue": false,
   "lastRestoreTest": { "at": "2026-12-05T13:10:00.000Z", "result": "OK",
                        "fileName": "kiosco_20261204-224501_cierre.dump.age" },
   "checkedAt": "2026-12-07T00:36:00.000Z"
@@ -271,9 +273,11 @@ AuditLogDetailSchema = AuditLogListItem & {
 - Con `NOT_CONFIGURED`: a empleados nada; a encargado y dueño, "Las copias de seguridad no están configuradas".
 - Si pasan 5 minutos sin resultado: "La copia sigue en curso" (no se bloquea nada).
 
-**Aviso general (encargado y dueño):** banda arriba en todas las pantallas según 2.2 (`NOT_CONFIGURED`, `FAILED` en rojo; `STALE` en amarillo; con `BACKUP_KEY_MISSING` / `BACKUP_KEY_INVALID`, el texto propio de 2.2), con enlace a "Copias de seguridad". **Pendiente de H-87:** si el dueño elige a), al **dueño solo** se le suma una banda amarilla con `restoreTestDue`: "Pasó más de un mes sin probar las copias. Hacé la prueba de restauración (manual de instalación, guía 10)." Se consulta al cargar la app, después del login y cada 5 minutos. No tapa el mostrador: en la pantalla de venta es una línea fina.
+**Aviso general (encargado y dueño):** banda arriba en todas las pantallas según 2.2 (`NOT_CONFIGURED`, `FAILED` en rojo; `STALE` en amarillo; con `BACKUP_KEY_MISSING` / `BACKUP_KEY_INVALID`, el texto propio de 2.2), con enlace a "Copias de seguridad". **H-87 a (2026-12-10):** al **dueño solo**, con `restoreTestDue = true`, se suma una banda amarilla (no frena nada; se va cuando hay una prueba que sale bien): "Pasó más de un mes sin probar las copias. Hacé la prueba de restauración (manual de instalación, guía 10)." Se consulta al cargar la app, después del login y cada 5 minutos. No tapa el mostrador: en la pantalla de venta es una línea fina.
 
-**Pantalla "Copias de seguridad" (encargado y dueño; menú Configuración o Sistema):**
+**Menú "Sistema"** (decisión del dueño, 2026-12-10): agrupa **Copias de seguridad**, **Auditoría**, **Usuarios** y **Configuración**. Cada ítem aparece solo para los roles que ya lo podían ver (Copias: encargado y dueño; Auditoría y Usuarios: solo el dueño; Configuración: como hasta ahora); un rol que no ve ninguno no ve "Sistema".
+
+**Pantalla "Copias de seguridad" (encargado y dueño; menú Sistema):**
 - Estado en grande ("Todo bien · última copia hoy 21:35", o el problema y qué hacer).
 - Última copia: fecha y hora es-AR, motivo en español ("Cierre de caja", "Al prender la PC", "Control automático", "Manual"), tamaño en MB.
 - Lista de copias guardadas (fecha, motivo, tamaño) y la explicación de la retención: "Se guardan todas las de los últimos 7 días y una por día hasta 30 días".
@@ -281,10 +285,10 @@ AuditLogDetailSchema = AuditLogListItem & {
 - Pendrive: "No configurado", "Última copia: …" o "No está conectado".
 - Si `clockWarning`: "La fecha de la PC parece estar mal: revisala. Mientras tanto no se borran copias viejas."
 - **Cifrado (2026-12-10):** "Las copias se guardan cifradas. Solo se pueden abrir con la clave privada que guarda el dueño fuera de la PC. Si se pierden las dos copias de esa clave, ninguna copia se puede abrir." Y: "Clave en uso: termina en …k2q9xw7d (tiene que coincidir con la anotada en la hoja de la clave)". Si `recipientHint` es `null`: "Falta la clave para cifrar: no se están haciendo copias."
-- **Última prueba de restauración:** "05/12/2026 · salió bien" / "05/12/2026 · falló: avisale a quien instaló el sistema" / "Nunca se probó". Al lado, "Cómo hacer la prueba: manual de instalación, guía 10". (Si el dueño elige H-87 a, además el aviso de la sección "Aviso general".)
+- **Última prueba de restauración:** "05/12/2026 · salió bien" / "05/12/2026 · falló: avisale a quien instaló el sistema" / "Nunca se probó". Al lado, "Cómo hacer la prueba: manual de instalación, guía 10". Con `restoreTestDue`, el dueño ve además la banda amarilla del "Aviso general" (H-87 a). Texto fijo: "Cada 6 meses, hacé la prueba con la segunda copia de la clave (la que está en el otro lugar)" (H-88 b).
 - Texto fijo: "Para restaurar una copia, seguí el manual (se hace en la PC, con la clave del dueño y la ayuda de quien instaló el sistema)."
 
-**Pantalla "Auditoría" (solo el dueño; menú Sistema; oculta para los demás):**
+**Pantalla "Auditoría" (solo el dueño; menú "Sistema"; oculta para los demás):**
 - Filtros (H-86 b, decidido por el dueño 2026-12-06), todos juntos arriba y combinables:
   - **Fechas:** desde / hasta (por defecto, los últimos 7 días; hasta 366 días, mismo aviso que los reportes).
   - **Persona:** lista de usuarios (los desactivados al final, marcados "desactivado"); "Todas".
@@ -352,6 +356,8 @@ AuditLogDetailSchema = AuditLogListItem & {
 | 28 | `backup:test-restore` con la clave correcta (contra `kiosco_test` y una `kiosco_prueba` de test) | Termina "Prueba OK"; un `BACKUP_RESTORE_TEST` con `result: OK`; `restaurar\` vacía; `kiosco_prueba` sin tablas. |
 | 29 | `backup:test-restore` con otra clave | Falla en el paso 1 sin descifrar nada; `BACKUP_RESTORE_TEST` con `result: FAILED` y el paso; `restaurar\` vacía. |
 | 30 | `backup:test-restore` con una copia dañada (un byte cambiado en el medio del `.dump.age`) | `age` rechaza el archivo; `FAILED`; `kiosco_prueba` queda vacía. |
+| 31 | **H-87 a:** `restoreTestDue` con reloj falso. Datos: sin pruebas; prueba `OK` hace 31 días menos 1 minuto; `OK` hace 31 días más 1 minuto; la más nueva `FAILED` de hace 2 días y otra `OK` de hace 10 días | `true`; `false`; `true`; `true`. |
+| 32 | **H-87 a:** `GET /api/backups/status` como encargado y como empleado | El encargado **no** recibe `restoreTestDue` (sí `lastRestoreTest`); el empleado, ninguno de los dos. |
 
 ### 6.3 Visor de auditoría
 
@@ -380,7 +386,7 @@ e2e: el dueño entra a "Auditoría", filtra por "Anulación de venta" y abre el 
 
 Lo lista el ADR 006 sección 10. Para este contrato: que la copia aparezca en `C:\KioscoCopias\bases` después de cerrar una caja y que **Google Drive para escritorio la suba** (y no suba nunca un `.partial`); el aviso de caja vieja después de **desenchufar** la PC con una caja abierta y prenderla al día siguiente (o adelantando la hora); que la copia al arrancar corra con el **inicio rápido de Windows** desactivado y que el control periódico la haga si alguien lo vuelve a activar; el pendrive conectado y desconectado; los permisos de la carpeta (`kiosco-svc` escribe, el usuario de Windows lee, Drive sube). **Cifrado (2026-12-10):** en `C:\KioscoCopias` y en el pendrive solo hay archivos cifrados; el usuario diario no puede abrir `backup-tmp`, `restaurar` ni `tools\age`, y no es administrador; una copia bajada de la web de Drive se abre con `backup:test-restore --file`; la prueba con las dos copias de la clave (ADR 006 sección 10).
 
-## 8. Frenar y preguntar (etapa 8) — H-86 resuelto (2026-12-06); H-87 y H-88 pendientes (8.1)
+## 8. Frenar y preguntar (etapa 8) — H-86 resuelto (2026-12-06); H-87 y H-88 resueltos (2026-12-10, 8.1)
 
 El dueño aceptó la recomendación (`requisitos.md` 7.12, `relevamiento.md` "Etapa 8"). La tabla conserva las opciones como registro.
 
@@ -392,21 +398,21 @@ El dueño aceptó la recomendación (`requisitos.md` 7.12, `relevamiento.md` "Et
 
 **Decisiones técnicas de este contrato** (no son reglas de negocio; se explican en el ADR 006): sin botón de copia ni de restauración en la web; control cada 30 minutos con la misma regla de 12 h (por el inicio rápido de Windows); la respuesta del cierre no espera la copia; el empleado ve solo el resultado de la copia, sin detalles. **Del cifrado (ADR 006 6.7):** herramienta `age` 1.3.2 con clave post-cuántica; un archivo cifrado por adjunto; sin clave pública no hay copias (nunca en claro); la clave pública se cambia solo por consola; prueba mensual por consola con la base `kiosco_prueba`; registros `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` en la auditoría.
 
-### 8.1 Copias cifradas (2026-12-10) — preguntas abiertas para el dueño
+### 8.1 Copias cifradas (2026-12-10) — H-87 y H-88 resueltos por el dueño (2026-12-10)
 
-El dueño decidió (2026-12-10) cifrar las copias, con la clave privada fuera de la PC en dos lugares y una **prueba de restauración cada mes** (`relevamiento.md` "Etapa 8: copias cifradas"). Quedan dos reglas que el dueño no definió:
+El dueño decidió (2026-12-10) cifrar las copias, con la clave privada fuera de la PC en dos lugares y una **prueba de restauración cada mes** (`relevamiento.md` "Etapa 8: copias cifradas"). Aparecieron dos reglas que el dueño resolvió el mismo día (`requisitos.md` 7.12, `relevamiento.md` "Etapa 8: copias cifradas"). La tabla conserva las opciones como registro.
 
-| H | Pregunta | Opciones | Recomendación | Qué cambia según la respuesta |
+| H | Pregunta | Opciones | Recomendación | Decisión y dónde quedó |
 |---|---|---|---|---|
-| H-87 | **¿La pantalla avisa cuando pasó un mes sin probar las copias?** La PC no puede saber si una copia cifrada se abre (no tiene la clave privada): la prueba mensual del dueño es la única forma de saberlo. | a) Sí: al **dueño** (solo a él), banda amarilla en todas las pantallas cuando pasaron **más de 31 días** desde la última prueba que salió bien (o la última falló), hasta que haga una que salga bien. No frena nada. b) No: solo se ve la fecha de la última prueba en la pantalla "Copias"; el dueño se acuerda solo (por ejemplo, con una alarma en el celular). c) Como a), pero también al **encargado**. | **a)**: es fácil de olvidar y, si la clave o las copias fallan, se descubre justo el día que hacen falta. Solo al dueño porque es el único que tiene la clave; al encargado le mostraría un aviso que no puede resolver. | a) y c): campo `restoreTestDue` en `BackupStatus` (2.3, solo para quien ve el aviso) y la banda de la sección 5. b): nada (ya está `lastRestoreTest`). |
-| H-88 | **¿Cada cuánto se prueba la copia 2 de la clave** (la que está en "otro lugar")? La prueba mensual usa la copia 1. Si la copia 2 se arruina (pendrive que falla con los años, papel que se moja) y nadie lo nota, el día que falle la copia 1 se pierden todas las copias. | a) Una vez por año: en la prueba de ese mes se usa la copia 2 en vez de la 1. b) Cada 6 meses. c) Solo al instalar (prueba número 0). | **a)**: con la copia 2 en papel (lo recomendado), un año es razonable y no obliga a traerla seguido. Si la copia 2 es un pendrive, conviene b). | Nada en el sistema: es un paso del manual (guía de instalación 10). Si el dueño quisiera también un aviso, se suma a H-87. |
+| H-87 | **¿La pantalla avisa cuando pasó un mes sin probar las copias?** La PC no puede saber si una copia cifrada se abre (no tiene la clave privada): la prueba mensual del dueño es la única forma de saberlo. | a) Sí: al **dueño** (solo a él), banda amarilla en todas las pantallas cuando pasaron **más de 31 días** desde la última prueba que salió bien (o la última falló), hasta que haga una que salga bien. No frena nada. b) No: solo se ve la fecha de la última prueba en la pantalla "Copias"; el dueño se acuerda solo (por ejemplo, con una alarma en el celular). c) Como a), pero también al **encargado**. | **a)**: es fácil de olvidar y, si la clave o las copias fallan, se descubre justo el día que hacen falta. Solo al dueño porque es el único que tiene la clave; al encargado le mostraría un aviso que no puede resolver. | **a)** (2026-12-10). Campo `restoreTestDue` (2.3, solo OWNER) y banda amarilla del dueño (5); casos 31 y 32 de 6.2. |
+| H-88 | **¿Cada cuánto se prueba la copia 2 de la clave** (la que está en "otro lugar")? La prueba mensual usa la copia 1. Si la copia 2 se arruina (pendrive que falla con los años, papel que se moja) y nadie lo nota, el día que falle la copia 1 se pierden todas las copias. | a) Una vez por año: en la prueba de ese mes se usa la copia 2 en vez de la 1. b) Cada 6 meses. c) Solo al instalar (prueba número 0). | **a)**: con la copia 2 en papel (lo recomendado), un año es razonable y no obliga a traerla seguido. Si la copia 2 es un pendrive, conviene b). | **b)** (2026-12-10): cada 6 meses. Sin cambios en el sistema: paso del manual (guía de instalación 10) y texto fijo en la pantalla de copias (5). |
 
 ## 9. Notas para los demás agentes
 
 - **base-datos:** sin tablas nuevas. ADR 006 sección 11: usuarios de base y `grants.sql`, triggers de caja cerrada y de coherencia caja ↔ cuenta corriente, `PRISMA_TARGET=migrate`, seed de producción sin datos de ejemplo. Lista `AUDIT_ENTITY_TYPES` sacada de los `entityType` que se usan hoy (para `shared`). Visor (H-86 b): **sin índices nuevos**; `EXPLAIN ANALYZE` de los filtros de 4.3 con el script de volumen de un año, anotado.
 - **backend:** módulo `backups` (servicio con la cola de una copia + una pendiente, el archivo de bloqueo, `pg_dump` con `PGPASSWORD`, verificación con `pg_restore --list`, espejo de adjuntos, retención como función pura, revisión de arranque, control cada 30 min, script `backup:now`); campo `backup` en el cierre; `GET /api/backups/status`; módulo `audit-logs` (rutas, la consulta de 4.3 con los filtros de H-86 b, filtro de claves sensibles de 4.4); `AUDIT_ACTION_LABELS` (con grupo), `AUDIT_ENTITY_TYPES` y `AUDIT_RECORD_SEARCH_TYPES` en `shared` (4.2.1); variables nuevas en `config.ts` y `.env.example` (ADR 006 sección 4); parada ordenada con Ctrl+C / `SIGINT`; bcrypt B1/B2; `npm audit`; scripts de `deploy/windows/`.
-- **Cifrado de copias (2026-12-10), ADR 006 6.7 y sección 11:** `backend` (orden de 6.7.4, espejo y pendrive cifrados, cambio de clave, códigos nuevos, `encryption` y `lastRestoreTest`, `backup:test-restore`, `set-backup-key.ps1`, `restore-attachments.ps1`, `age` en el script de instalación, variables `BACKUP_AGE_RECIPIENT` y `AGE_BIN_DIR`, acciones `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` y tipo `Backup` en `shared`, `age` 1.3.2 en CI); `base-datos` (base `kiosco_prueba` en `setup-database.sql`); `frontend` (textos nuevos de la sección 5; `restoreTestDue` solo si H-87 a); qa (casos 19 a 30 de 6.2).
+- **Cifrado de copias (2026-12-10), ADR 006 6.7 y sección 11:** `backend` (orden de 6.7.4, espejo y pendrive cifrados, cambio de clave, códigos nuevos, `encryption` y `lastRestoreTest`, `backup:test-restore`, `set-backup-key.ps1`, `restore-attachments.ps1`, `age` en el script de instalación, variables `BACKUP_AGE_RECIPIENT` y `AGE_BIN_DIR`, acciones `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` y tipo `Backup` en `shared`, `age` 1.3.2 en CI); `base-datos` (base `kiosco_prueba` en `setup-database.sql`); `frontend` (textos nuevos de la sección 5, banda del dueño con `restoreTestDue` por H-87 a, menú "Sistema"); qa (casos 19 a 30 de 6.2).
 - **frontend:** sección 5 (cierre de caja, aviso general, pantalla de copias, pantalla de auditoría con los cinco filtros de H-86 b en la URL). La auditoría y sus menús solo para el dueño.
-- **qa:** sección 6 completa (en el visor, los casos 10 a 16 de H-86 b; en copias, los casos 19 a 30 del cifrado) y la verificación en Windows (ADR 006 sección 10).
+- **qa:** sección 6 completa (en el visor, los casos 10 a 16 de H-86 b; en copias, los casos 19 a 32 del cifrado) y la verificación en Windows (ADR 006 sección 10).
 - **seguridad:** revisar en especial: cuenta del servicio y permisos de `.env` y carpetas, PostgreSQL solo en la PC, usuarios de base y `grants.sql`, contraseñas fuera del registro, firewall, el visor (solo dueño, sin secretos), la lectura de planillas (archivo no confiable) y el **cifrado de las copias** (ADR 006 6.7: orden, carpeta temporal, permisos de `tools\age`, clave privada nunca en la PC, riesgos que quedan de 6.7.1).
 - **documentacion:** manual de instalación (ADR 006 sección 8, con `age` y la clave, 6.7.5), actualización (sección 9), restauración (sección 7, con el descifrado) y prueba mensual (6.7.9), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría" (cómo filtrar por fechas, persona, acción y puerta, y cómo buscar el historial de un registro, por ejemplo "venta 1532").
