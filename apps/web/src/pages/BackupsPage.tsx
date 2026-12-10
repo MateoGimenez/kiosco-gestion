@@ -22,7 +22,7 @@ function headline(status: BackupStatus): Headline {
     case 'OK':
       return {
         tone: 'ok',
-        badge: 'Todo bien',
+        badge: 'Funcionando',
         title: status.lastSuccess
           ? `Todo bien · última copia ${whenText(status.lastSuccess.createdAt)}`
           : 'Todo bien',

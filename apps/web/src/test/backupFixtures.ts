@@ -58,7 +58,10 @@ export const STATUS_NOT_CONFIGURED = {
 };
 
 /** Lo que recibe el empleado. */
-export function publicStatus(full: typeof STATUS_OK) {
+export function publicStatus(full: {
+  state: string;
+  lastAttempt: { result: string; finishedAt: string } | null;
+}) {
   return {
     state: full.state,
     lastAttempt: full.lastAttempt && {

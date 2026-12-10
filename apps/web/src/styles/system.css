@@ -182,3 +182,19 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.audit-filters__dates .form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(9rem, 12rem));
+  gap: var(--space-3);
+}
+.audit-record .btn {
+  justify-self: start;
+}
+@media (max-width: 40rem) {
+  .audit-filters__dates .form__row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .audit-record .btn {
+    justify-self: stretch;
+  }
+}

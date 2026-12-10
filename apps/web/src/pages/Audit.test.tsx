@@ -86,13 +86,13 @@ describe('Auditoría: lista y filtros', () => {
     const fetchMock = setup();
     renderApp('/auditoria');
     const list = await screen.findByRole('list', { name: 'Registros de auditoría' });
-    const first = within(list).getAllByRole('listitem')[1]!;
+    const first = within(list).getAllByRole('listitem')[0]!;
     expect(first).toHaveTextContent('Lucía Pérez');
     expect(first).toHaveTextContent('Venta 1532');
     expect(first).toHaveTextContent('Local');
     expect(first).toHaveTextContent('02/12/2026, 01:30');
     // Acceso rechazado: resaltado con texto, y sin persona.
-    const denied = within(list).getAllByRole('listitem')[2]!;
+    const denied = within(list).getAllByRole('listitem')[1]!;
     expect(denied).toHaveTextContent('Rechazado');
     expect(denied).toHaveTextContent('Sin sesión');
     const url = lastAuditUrl(fetchMock);
@@ -170,7 +170,7 @@ describe('Auditoría: lista y filtros', () => {
       expect(url.searchParams.has('from')).toBe(false);
       expect(url.searchParams.has('to')).toBe(false);
     });
-    expect(screen.getByText(/^Todas las fechas/)).toBeInTheDocument();
+    expect(screen.getByText(/^Todas las fechas ·/)).toBeInTheDocument();
 
     // Las fechas se pueden volver a poner.
     await user.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
@@ -200,7 +200,9 @@ describe('Auditoría: lista y filtros', () => {
     const to = screen.getByLabelText('Hasta');
     await user.clear(to);
     await user.type(to, '2026-11-01');
-    expect(await screen.findByText(/posterior|antes|Elegí|desde/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText('La fecha final no puede ser anterior a la inicial.'),
+    ).toBeInTheDocument();
     expect(calls()).toBe(before);
   });
 

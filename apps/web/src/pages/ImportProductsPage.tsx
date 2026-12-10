@@ -248,20 +248,22 @@ export function ImportProductsPage() {
       {!result && (
         <section className="panel panel--wide imp-upload" aria-labelledby="imp-file-title">
           <h2 id="imp-file-title">{file ? 'Planilla elegida' : 'Elegí la planilla'}</h2>
-          <ul className="imp-help">
-            <li>
-              Bajá la plantilla, completala en Excel (una fila por producto) y subila acá. No
-              cambies los títulos de la fila 1.
-            </li>
-            <li>
-              El stock de los productos que ya existen no cambia. Para corregirlo, usá un ajuste de
-              stock.
-            </li>
-            <li>
-              Hasta {new Intl.NumberFormat('es-AR').format(IMPORT_MAX_ROWS)} filas y{' '}
-              {IMPORT_MAX_FILE_MB} MB. Conviene importar con el kiosco tranquilo.
-            </li>
-          </ul>
+          {!preview && (
+            <ul className="imp-help">
+              <li>
+                Bajá la plantilla, completala en Excel (una fila por producto) y subila acá. No
+                cambies los títulos de la fila 1.
+              </li>
+              <li>
+                El stock de los productos que ya existen no cambia. Para corregirlo, usá un ajuste
+                de stock.
+              </li>
+              <li>
+                Hasta {new Intl.NumberFormat('es-AR').format(IMPORT_MAX_ROWS)} filas y{' '}
+                {IMPORT_MAX_FILE_MB} MB. Conviene importar con el kiosco tranquilo.
+              </li>
+            </ul>
+          )}
           <div className="imp-upload__actions">
             <Button
               variant="secondary"

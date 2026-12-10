@@ -224,7 +224,7 @@ export function AuditPage() {
           className="audit-record"
           onSubmit={submitRecord}
           noValidate
-          aria-label="Buscar un registro"
+          aria-label="Búsqueda de un registro"
         >
           <SelectField
             label="Buscar un registro"
