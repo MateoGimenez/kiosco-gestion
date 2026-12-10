@@ -5,6 +5,7 @@
 > Reglas ya aprobadas que se reusan: alta de producto (`productos-stock.md` 6.4), venta a pérdida con confirmación (`productos-stock.md` 7.4), márgenes solo del dueño salvo el inicial de una categoría (H-05, H-23), costo a mano con el IVA del producto (H-24, H-25), no se usa un producto desactivado sin reactivarlo (H-57, mismo criterio).
 > Modelo: `Product`, `Category`, `Subcategory`, `StockMovement` (`ADJUSTMENT` / `INITIAL_LOAD`), `PriceChange` (`source = IMPORT`), `AuditLog` (`PRODUCT_IMPORT`). **Sin tablas nuevas.**
 > **Decidido por el dueño (2026-12-06):** H-82 a (en un producto que ya existe la planilla cambia todo menos el stock), H-83 a (margen de cada categoría nueva en la vista previa), H-84 b (sin código: se busca por nombre igual), H-85 a (se importan las filas sin errores) y las tres decisiones prudentes (no se reactivan desactivados, producto repetido en la planilla = error en todas sus filas, celda vacía nunca borra). Detalle y dónde quedó cada una: sección 14. No queda nada pendiente.
+> **Ajustes de coherencia (2026-12-10, sin reglas nuevas):** (1) venta a pérdida en filas `UPDATE`: se pide confirmación solo si la fila cambia precio, costo o IVA, como en `productos-stock.md` 7.4 (4.3, aviso nuevo `WARN_ALREADY_BELOW_COST`); (2) `.xls` y planilla con contraseña de apertura dan el mismo `400 IMPORT_FILE_TYPE_NOT_ALLOWED` (10.1, ADR 006 sección 12).
 
 ## 1. Resumen de rutas
 
@@ -103,7 +104,17 @@ Dos o más filas con el **mismo código de barras**, o (sin código) con el **mi
 Reglas que se aplican igual que en las rutas de productos:
 - **Productos por unidad:** mínimo, bulto y stock inicial enteros → si no, `ROW_NOT_WHOLE` (en la columna).
 - **Pasar un existente a `Unidad`:** stock, mínimo y bulto actuales enteros; si no → `ROW_SALE_UNIT_NOT_WHOLE` (como `422 SALE_UNIT_NOT_WHOLE` de `productos-stock.md` 6.5).
-- **Venta a pérdida** (`productos-stock.md` 7.4, `isBelowCost` de `shared`): una fila `CREATE` o `UPDATE` cuyo precio final queda por debajo del costo final lleva el aviso `WARN_BELOW_COST` y la confirmación pide `confirmBelowCost: true` (8 paso 8).
+- **Venta a pérdida** (`productos-stock.md` 7.4: se confirma **al poner** ese precio; `isBelowCost` de `shared` decide si queda a pérdida). Con el producto como quedaría después de la fila:
+
+  | Fila | ¿Queda a pérdida? | Resultado |
+  |---|---|---|
+  | `CREATE` (fija precio y costo) | Sí | `WARN_BELOW_COST`, `isBelowCost: true`, va en `belowCostRowNumbers`: la confirmación pide `confirmBelowCost: true` (8.1 paso 8). |
+  | `UPDATE` cuyos `changes` incluyen `salePrice`, `netCostPrice`, `costPrice` o `vatRatePercent` | Sí | Igual que `CREATE`: pide confirmación. Vale también si ya estaba a pérdida y el precio cambia pero sigue abajo (como el aumento masivo, `precios.md` 4.4). |
+  | `UPDATE` que **no** cambia ninguno de esos cuatro (solo nombre, categoría, unidad, margen, mínimo o bulto) | Sí (ya lo estaba) | **No pide nada**: `isBelowCost: false`, no va en `belowCostRowNumbers`. Lleva el aviso informativo `WARN_ALREADY_BELOW_COST`. Cambiar solo el margen no lo dispara (7.4). |
+  | `UNCHANGED` | Sí (ya lo estaba) | Solo el aviso informativo `WARN_ALREADY_BELOW_COST`. |
+  | Cualquiera | No | Nada. |
+
+  Con costo 0 no se controla (lo resuelve `isBelowCost`). Las filas `ERROR` no llevan ninguno de los dos avisos.
 - **Costo final enorme** que no entra en la columna → `ROW_NUMBER_INVALID` en "Costo neto".
 
 ### 4.4 Categorías y subcategorías
@@ -128,7 +139,7 @@ Reglas que se aplican igual que en las rutas de productos:
 
 - Toda fila `UPDATE` cuyo precio **nuevo es menor** que el actual lleva el aviso `WARN_PRICE_DOWN` (`details: { before, after }`) y su número va en `priceDownRowNumbers`; `totals.priceDown` las cuenta.
 - La pantalla las muestra **arriba de todo** ("3 productos bajan de precio"), con un filtro propio ("Bajan de precio") y el antes → después resaltado (12).
-- **No pide una confirmación aparte**: el dueño eligió que quede a la vista, no que se confirme (la confirmación de la importación es el botón "Importar"). **Sí** pide la de venta a pérdida si el precio nuevo queda **por debajo del costo** (4.3, 8.1 paso 8): esa regla es la de siempre (cierre de la etapa 2) y vale igual para altas y cambios.
+- **No pide una confirmación aparte**: el dueño eligió que quede a la vista, no que se confirme (la confirmación de la importación es el botón "Importar"). **Sí** pide la de venta a pérdida si el precio nuevo queda **por debajo del costo** (4.3, 8.1 paso 8; una baja de precio siempre cambia `salePrice`): esa regla es la de siempre (cierre de la etapa 2) y vale igual para altas y cambios.
 - Una baja de **costo** (neto o final) no lleva aviso: no cambia lo que se cobra y se ve en el antes → después.
 
 ## 5. Esquemas (van a Zod en `@kiosco/shared`, carpeta nueva `imports/`)
@@ -180,7 +191,9 @@ ImportPreviewRowSchema = {
   changes: ImportFieldChange[];        // [] si no es UPDATE
   errors: ImportIssue[];               // [] si no es ERROR
   warnings: ImportIssue[];
-  isBelowCost: boolean;
+  isBelowCost: boolean;                // true = la fila pide confirmación de venta a pérdida (4.3): CREATE, o UPDATE que
+                                       // cambia precio, costo o IVA, y queda a pérdida. Un producto que ya estaba a
+                                       // pérdida y la fila no toca esos datos: false (solo WARN_ALREADY_BELOW_COST)
 }
 
 ProductImportPreviewSchema = {
@@ -192,7 +205,7 @@ ProductImportPreviewSchema = {
   newCategories: { name: string; rowNumbers: number[] }[];   // necesitan margen (H-83 a); orden alfabético;
                                                               // rowNumbers: filas sin error que la usan
   newSubcategories: { categoryName: string; name: string; isInNewCategory: boolean }[];
-  belowCostRowNumbers: number[];
+  belowCostRowNumbers: number[];       // filas con isBelowCost: true (las que piden confirmación, 4.3)
   priceDownRowNumbers: number[];       // H-82 a: filas UPDATE con WARN_PRICE_DOWN (4.5)
   rows: ImportPreviewRow[];            // TODAS las filas con datos, por rowNumber
 }
@@ -259,7 +272,7 @@ ProductImportResultSchema = {
 | 5 | Recalcular la vista previa con la base bloqueada y su huella. Distinta de `previewHash` → no se guarda nada. | `409 IMPORT_PREVIEW_OUTDATED` |
 | 6 | H-83 a: `newCategoryMargins` tiene que tener **exactamente** las categorías de `newCategories` **recalculadas** en el paso 5 (comparando sin mayúsculas): ni de menos ni de más. El formato de cada margen ya se validó en el paso 1. | `422 IMPORT_NEW_CATEGORY_MARGINS_MISMATCH`, `details: { missing: [...], unexpected: [...] }` |
 | 7 | No queda ninguna fila `CREATE` ni `UPDATE`. Con filas `ERROR` y alguna para importar, se sigue (H-85 a). | `422 IMPORT_NOTHING_TO_DO` |
-| 8 | Alguna fila `CREATE`/`UPDATE` queda a pérdida y no vino `confirmBelowCost: true`. | `422 PRICE_BELOW_COST`, forma **en lista** (`productos-stock.md` 7.4) con `rowNumber` además: `details.items: [{ rowNumber, productId \| null, name, salePrice, costPrice, realMarginPercent }]` |
+| 8 | Alguna fila tiene `isBelowCost: true` en la vista previa **recalculada** del paso 5 (4.3: `CREATE`, o `UPDATE` que cambia precio, costo o IVA, y queda a pérdida) y no vino `confirmBelowCost: true`. Las de `WARN_ALREADY_BELOW_COST` no cuentan. | `422 PRICE_BELOW_COST`, forma **en lista** (`productos-stock.md` 7.4) con `rowNumber` además: `details.items: [{ rowNumber, productId \| null, name, salePrice, costPrice, realMarginPercent }]` |
 | 9 | Crear las categorías nuevas con el margen de `newCategoryMargins` (H-83 a; con el nombre como aparece en la primera fila, 4.4) y las subcategorías nuevas (sin margen). | Choque de nombre con otra creada recién (`P2002`) → deshacer todo y `409 IMPORT_PREVIEW_OUTDATED` |
 | 10 | Crear los productos `CREATE` (`INSERT ... RETURNING id`, en orden de `rowNumber`) y, para los que tienen stock inicial, sus `StockMovement` `INITIAL_LOAD` (`createMany`), con `stockQuantity` igual al stock inicial. | Choque de código de barras (`P2002`) → deshacer todo y `409 IMPORT_PREVIEW_OUTDATED` |
 | 11 | Actualizar los productos `UPDATE` (una sentencia con `UPDATE ... FROM (VALUES ...)`) y un `PriceChange` `IMPORT` por cada uno al que le cambió costo neto, costo final, precio o margen (`createMany`, 4.5). El stock no se toca (H-82 a). | — |
@@ -302,13 +315,13 @@ La pantalla genera un UUID **por vista previa**. Si se corta el WiFi después de
 | `400` | `VALIDATION_ERROR` | `payload` inválido (falta la huella, UUID mal formado, margen sin formato, nombres repetidos, campo desconocido). | `fields` |
 | `400` | `IMPORT_FILE_REQUIRED` | No vino la parte `file`, o vino vacía, o vinieron dos. | — |
 | `400` | `IMPORT_FILE_TOO_LARGE` | Más de 5 MB. | `{ maxMb: 5 }` |
-| `400` | `IMPORT_FILE_TYPE_NOT_ALLOWED` | No es un `.xlsx` (por ejemplo, `.xls` viejo, `.csv`, `.ods` o un archivo renombrado). | — |
+| `400` | `IMPORT_FILE_TYPE_NOT_ALLOWED` | No es un `.xlsx` sin cifrar: `.xls` viejo, `.xlsx` **con contraseña de apertura** (Excel lo guarda en el mismo envase OLE que el `.xls`, y no se distinguen sin abrirlo: ADR 006 sección 12), `.csv`, `.ods` o un archivo renombrado. Mensaje sugerido: "El archivo tiene que ser una planilla de Excel .xlsx sin contraseña. Si es un .xls o tiene contraseña, abrilo en Excel y guardalo como .xlsx sin contraseña." | — |
 | `401` | `UNAUTHENTICATED` | Sin sesión. | — |
 | `403` | `FORBIDDEN` | Empleado. | — |
 | `409` | `IMPORT_PREVIEW_OUTDATED` | Algo cambió entre la vista previa y la confirmación (8.1 pasos 5, 9 y 10). La pantalla pide una vista previa nueva con el mismo archivo. | — |
 | `409` | `IMPORT_REQUEST_ID_REUSED` | Mismo `clientRequestId` que una importación ya hecha, con otro archivo, otra huella, otro usuario u otros márgenes de categorías nuevas. | `{ importedAt }` |
 | `415` | `UNSUPPORTED_MEDIA_TYPE` | No es `multipart/form-data`. | — |
-| `422` | `IMPORT_FILE_UNREADABLE` | El `.xlsx` está dañado, protegido con contraseña, descomprimido pesa más de 50 MB, o la lectura pasó los 20 s o la memoria. | — |
+| `422` | `IMPORT_FILE_UNREADABLE` | El `.xlsx` está dañado, descomprimido pesa más de 50 MB, o la lectura pasó los 20 s o la memoria. (La contraseña de apertura va por `IMPORT_FILE_TYPE_NOT_ALLOWED`; la protección de hoja sin contraseña de apertura se lee normalmente.) | — |
 | `422` | `IMPORT_TEMPLATE_MISMATCH` | Los títulos no son los de la plantilla. | `{ expected: string[], found: string[] }` |
 | `422` | `IMPORT_EMPTY` | No hay ninguna fila con datos. | — |
 | `422` | `IMPORT_TOO_MANY_ROWS` | Más de 5.000 filas con datos. | `{ max: 5000, found }` |
@@ -344,7 +357,8 @@ Constantes en `shared` (`IMPORT_ROW_ERROR_CODES`, `IMPORT_ROW_WARNING_CODES`) co
 | Error | `ROW_STOCK_NEGATIVE` | El stock inicial no puede ser negativo. |
 | Aviso | `WARN_STOCK_IGNORED` | El producto ya existe: el stock no cambia. Para corregirlo, usá un ajuste. |
 | Aviso | `WARN_BARCODE_AS_NUMBER` | El código vino como número: si empezaba con 0, se perdió. |
-| Aviso | `WARN_BELOW_COST` | El precio queda por debajo del costo (venta a pérdida). |
+| Aviso | `WARN_BELOW_COST` | El precio queda por debajo del costo (venta a pérdida): confirmalo antes de importar. (4.3; pide `confirmBelowCost`) |
+| Aviso | `WARN_ALREADY_BELOW_COST` | Este producto ya se vende por debajo del costo. La planilla no cambia su precio ni su costo. (4.3; informativo, no pide nada) |
 | Aviso | `WARN_PRICE_DOWN` | El precio baja: de $ X a $ Y. (H-82 a, 4.5) |
 | Aviso | `WARN_SAME_NAME_WITH_BARCODE` | Ya hay un producto con este nombre que tiene código de barras: se va a crear otro. Si es el mismo, escribí su código en la fila. (H-84 b, 4.1) |
 | Aviso | `WARN_NEW_CATEGORY` / `WARN_NEW_SUBCATEGORY` | Se va a crear la categoría (o subcategoría) "…". |
@@ -362,6 +376,7 @@ En la misma transacción (README 8):
     updated: [{ rowNumber, productId, matchedBy, changes: { <campo>: [antes, después] } }],
     newCategories: [{ categoryId, name, marginPercent }],      ← H-83 a: el margen que escribió quien importó
     newSubcategoryIds, belowCostProductIds, priceDownProductIds, skippedRowNumbers }
+                                   ← belowCostProductIds: solo las filas con isBelowCost: true (las confirmadas, 4.3)
   ```
   `updated[].changes` tiene **todos** los campos cambiados (nombre, subcategoría, unidad, IVA, costos, precio, margen, mínimo, bulto: H-82 a), no solo los de precio; los de precio además quedan en `PriceChange`. `matchedBy` (`BARCODE` / `NAME`) deja ver cuáles se encontraron por nombre (H-84 b).
   (Hasta 5.000 filas: es un solo registro grande, a propósito, en vez de miles de `PRODUCT_CREATE`.) **Nunca** el contenido del archivo ni la huella del pedido.
@@ -379,7 +394,7 @@ Pantalla **"Importar productos"** (menú de Productos; encargado y dueño; tambi
    - **Bajas de precio (H-82 a):** si `totals.priceDown > 0`, una línea destacada debajo del resumen: "3 productos bajan de precio" con enlace al filtro. Sin casilla de confirmación (4.5).
    - Filtros por tipo (Todos / Nuevos / Cambian / **Bajan de precio** / Sin cambios / Con errores / Con avisos) y la tabla con número de fila de Excel, código, nombre, categoría › subcategoría, precio y lo que pasa con esa fila. En "Cambian", el antes → después de **cada** campo que cambia (nombre, categoría, unidad, IVA, costos, precio, margen, mínimo, bulto; dinero en es-AR), con la baja de precio resaltada (flecha hacia abajo y color, sin depender solo del color). Los encontrados por nombre (H-84 b) dicen "encontrado por nombre". En "Con errores", cada error con la columna y el mensaje.
    - **Categorías nuevas (H-83 a):** un campo de margen % por cada una, obligatorio, con las filas que la usan ("Quesos — filas 6 y 20"). Para el encargado, la ayuda: "Es el margen inicial de la categoría; después solo lo cambia el dueño". Las subcategorías nuevas se listan como información (heredan el margen de su categoría).
-   - Si hay filas a pérdida: la lista y la casilla "Confirmo los precios por debajo del costo" (como el aumento masivo).
+   - Si `belowCostRowNumbers` no está vacía: la lista y la casilla "Confirmo los precios por debajo del costo" (como el aumento masivo). Las filas con `WARN_ALREADY_BELOW_COST` se ven como aviso en "Con avisos", **sin** casilla.
    - Botón "Importar N productos" (crear + cambiar), deshabilitado si no hay nada para importar o faltan márgenes. Con errores (H-85 a): aviso "Las filas con errores no se importan. Podés corregirlas en Excel y volver a importar la planilla: lo que ya se importó va a aparecer como 'sin cambios'".
    - Con muchas filas la tabla se pagina **en la pantalla** (la respuesta trae todas).
 3. **Paso 3 — Resultado:** "Se crearon 5 productos y se cambiaron 2", la lista de filas que no se importaron, y enlaces a la lista de productos.
@@ -435,14 +450,14 @@ Pantalla **"Importar productos"** (menú de Productos; encargado y dueño; tambi
 | 2 | Confirmar sin `confirmBelowCost` | `422 PRICE_BELOW_COST` con `items[0].rowNumber = 17`; nada guardado. |
 | 3 | Entre la vista previa y la confirmación, otro usuario cambia el precio del producto 12 a 1.480 | `409 IMPORT_PREVIEW_OUTDATED`; nada guardado. |
 | 4 | Confirmar dos veces con el mismo `clientRequestId` | La segunda: `200`, `isReplay: true`, mismo resumen; sin productos duplicados. |
-| 5 | Confirmar de nuevo la misma planilla con **otro** `clientRequestId` y la huella vieja | `409 IMPORT_PREVIEW_OUTDATED`. Pidiendo una vista previa nueva: filas 2, 3, 4, 5, 6, 7, 10, 17 como `UNCHANGED` (la fila 2 con `WARN_STOCK_IGNORED`) y las mismas 8 con error → confirmar da `422 IMPORT_NOTHING_TO_DO`. |
+| 5 | Confirmar de nuevo la misma planilla con **otro** `clientRequestId` y la huella vieja | `409 IMPORT_PREVIEW_OUTDATED`. Pidiendo una vista previa nueva: filas 2, 3, 4, 5, 6, 7, 10, 17 como `UNCHANGED` (la fila 2 con `WARN_STOCK_IGNORED`; la 17 con `WARN_ALREADY_BELOW_COST` y `belowCostRowNumbers = []`) y las mismas 8 con error → confirmar da `422 IMPORT_NOTHING_TO_DO`. |
 | 6 | La planilla de 13.2 la importa el **encargado** con "35" en la columna I de la fila 5 | Fila 5 `ERROR` `ROW_MARGIN_OWNER_ONLY`; el resto igual. Con el **dueño**: fila 5 `CREATE` con margen propio 35,00. |
 | 7 | Dos productos sin código llamados "Pan de campo" en la base | Fila 7: `ROW_NAME_AMBIGUOUS` con los dos ids. |
 | 8 | Código como número `7790895000997` (celda numérica) | Encuentra el producto 12; aviso `WARN_BARCODE_AS_NUMBER`. |
 | 9 | Precio `1440,505` (texto) o `=1000/3` (fórmula) | `ROW_NUMBER_INVALID` en la columna H. |
 | 10 | Precio `1.440` (texto) | `ROW_NUMBER_INVALID` ("sin puntos de miles"). |
 | 11 | Títulos cambiados ("Precio" en lugar de "Precio de venta (con IVA)") | `422 IMPORT_TEMPLATE_MISMATCH` con `expected` y `found`. |
-| 12 | Archivo `.csv`, `.xls` o un `.txt` renombrado a `.xlsx` | `400 IMPORT_FILE_TYPE_NOT_ALLOWED`. |
+| 12 | Archivo `.csv`, `.xls`, un `.xlsx` **con contraseña de apertura** (guardado así con Excel o LibreOffice) o un `.txt` renombrado a `.xlsx` | `400 IMPORT_FILE_TYPE_NOT_ALLOWED` en todos. |
 | 13 | `.xlsx` de 6 MB | `400 IMPORT_FILE_TOO_LARGE` (sin leer el resto del cuerpo). |
 | 14 | "Bomba zip" (`.xlsx` de 100 KB que descomprimido pesa 1 GB) | `422 IMPORT_FILE_UNREADABLE`, la API sigue respondiendo y la memoria no sube. |
 | 15 | 5.001 filas con datos | `422 IMPORT_TOO_MANY_ROWS`. |
@@ -465,6 +480,10 @@ Pantalla **"Importar productos"** (menú de Productos; encargado y dueño; tambi
 | 32 | **H-83 a, encargado:** el ejemplo de 13.2 lo confirma el encargado con margen 35 para "Quesos" | `201`; el `CATEGORY_CREATE` tiene el `userId` del encargado y margen 35,00. |
 | 33 | **H-83 a, margen inválido o de más:** `marginPercent` `"-5"` / `"10.555"`; o un margen para "Lácteos" que no es nueva | `400 VALIDATION_ERROR` / `422 IMPORT_NEW_CATEGORY_MARGINS_MISMATCH` con `unexpected: ["Lácteos"]`. |
 | 34 | **H-83 a, reintento:** después del `201` del ejemplo, repetir con el mismo `clientRequestId` y margen 40 para "Quesos" | `409 IMPORT_REQUEST_ID_REUSED`; "Quesos" sigue con 35,00. Con margen 35 → `200`, `isReplay: true`. |
+| 35 | **Ya a pérdida, solo nombre** (4.3): en el seed, producto 12 con precio **900** (final 968,00). Planilla con una fila: el producto 12 con nombre "Coca-Cola 500ml" y el resto igual | `UPDATE` (nombre), `WARN_ALREADY_BELOW_COST`, **sin** `WARN_BELOW_COST`, `isBelowCost: false`, `belowCostRowNumbers = []`. Confirmar **sin** `confirmBelowCost` → `201`; `belowCostProductIds = []` en la auditoría. |
+| 36 | Igual que 35 pero la fila trae todo igual al catálogo | `UNCHANGED` con `WARN_ALREADY_BELOW_COST`; confirmar → `422 IMPORT_NOTHING_TO_DO`. |
+| 37 | Igual que 35, el **dueño** con "45" en la columna I (solo cambia el margen) | `UPDATE` con `PriceChange` `IMPORT` (margen); `WARN_ALREADY_BELOW_COST`; sin `confirmBelowCost` → `201` (cambiar solo el margen no pide confirmación, `productos-stock.md` 7.4). |
+| 38 | Igual que 35 pero con IVA **27** (costo final 968,00 → 1.016,00; precio 900) | `UPDATE`, `WARN_BELOW_COST`, `isBelowCost: true`, `belowCostRowNumbers = [2]`; sin `confirmBelowCost` → `422 PRICE_BELOW_COST` con `rowNumber: 2`; con `true` → `201`. Lo mismo con precio **920** e IVA 21 (sube, pero sigue a pérdida). |
 
 e2e: descargar la plantilla, subir la planilla 13.2 (archivo de prueba en `e2e/fixtures/`), ver el resumen, escribir el margen de "Quesos", tildar la confirmación de pérdida, importar y ver el resultado; buscar "Queso cremoso" en el mostrador. Segundo e2e: subir la planilla del caso 23, ver "1 producto baja de precio" y el filtro "Bajan de precio", importar sin casilla extra y ver "Importación" en el historial de precios del producto.
 
@@ -486,7 +505,7 @@ El dueño aceptó todas las recomendaciones (`requisitos.md` 7.12, `relevamiento
 ## 15. Notas para los demás agentes
 
 - **base-datos:** sin tablas ni columnas nuevas. Verificar que el índice `(action, created_at)` de `audit_logs` alcanza para buscar `PRODUCT_IMPORT` por `clientRequestId` (son pocas filas). Seed de test con el catálogo de 13.1. Confirmar que `price_changes` acepta `source = 'IMPORT'` con `purchase_id` y `bulk_price_update_id` en `NULL` (doble implicancia de la etapa 6). **No** hace falta un índice por nombre normalizado: la búsqueda de H-84 b se hace en la API (4.1 punto 3).
-- **backend:** esquemas de la sección 5 en `shared/imports/`; `read-excel-file` a `dependencies` con versión exacta (ADR 006 punto 12); lectura en `worker_thread` con límites; `spreadsheetNumberToDecimalString` y `normalizeImportProductName` (4.1 punto 3) en un solo lugar cada una, con test; la búsqueda y las acciones de la sección 4 (incluidos `WARN_PRICE_DOWN` y `WARN_SAME_NAME_WITH_BARCODE`) en **una** función que usan la vista previa y la confirmación (como `calculateBulkPriceItem`); `PriceChange` `IMPORT` según 4.5; reintento que compara también los márgenes (8.1 paso 2); rutas `body: 'multipart'` con `busboy` (como los adjuntos); el `PRICE_BELOW_COST` con `rowNumber`; auditoría de la sección 11. Plantilla con `write-excel-file`.
+- **backend:** esquemas de la sección 5 en `shared/imports/`; `read-excel-file` a `dependencies` con versión exacta (ADR 006 punto 12); lectura en `worker_thread` con límites; `spreadsheetNumberToDecimalString` y `normalizeImportProductName` (4.1 punto 3) en un solo lugar cada una, con test; la búsqueda y las acciones de la sección 4 (incluidos `WARN_PRICE_DOWN` y `WARN_SAME_NAME_WITH_BARCODE`) en **una** función que usan la vista previa y la confirmación (como `calculateBulkPriceItem`); `PriceChange` `IMPORT` según 4.5; reintento que compara también los márgenes (8.1 paso 2); rutas `body: 'multipart'` con `busboy` (como los adjuntos); el `PRICE_BELOW_COST` con `rowNumber`; auditoría de la sección 11. Plantilla con `write-excel-file`. **Ajuste 2026-12-10:** venta a pérdida en `UPDATE` solo si cambia precio, costo o IVA, y `WARN_ALREADY_BELOW_COST` (4.3); mensaje de `IMPORT_FILE_TYPE_NOT_ALLOWED` que cubre `.xls` y contraseña (10.1).
 - **frontend:** sección 12 (línea y filtro de bajas de precio, márgenes de categorías nuevas con su ayuda para el encargado, "encontrado por nombre"). El archivo elegido queda en memoria para la confirmación y para pedir otra vista previa después de un `409`. Mensajes por `code` (10). En el historial de precios, el origen `IMPORT` se muestra "Importación" (`precios.md` 14).
 - **qa:** sección 13 completa (la planilla de 13.2 se arma en el test con `write-excel-file` y se guarda también como archivo para el e2e); "la vista previa no cambia nada"; los casos 23 a 34 de las decisiones del dueño (H-82 a H-85).
 - **documentacion:** guía del manual "Importar productos desde Excel" (plantilla, columnas, qué cambia en un producto que ya existe y que el stock no cambia, que las bajas de precio se ven antes de importar, productos sin código buscados por nombre, margen de las categorías nuevas, que las filas con error no se importan y se corrigen volviendo a importar, errores comunes: puntos de miles, códigos como número, títulos cambiados).

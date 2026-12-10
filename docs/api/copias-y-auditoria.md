@@ -281,15 +281,18 @@ AuditLogDetailSchema = AuditLogListItem & {
 | # | Archivos en `bases\` | Se borran | Se quedan |
 |---|---|---|---|
 | 1 | Tres por día (`080000`, `150000`, `233000`, motivo `cierre`) desde el 01/11/2026 hasta el 06/12/2026 | Todo el 01/11 al 06/11 (18 archivos); del 07/11 al 29/11, las de 08:00 y 15:00 (46 archivos) | Del 30/11 al 06/12 las 21 (7 días × 3); del 07/11 al 29/11 la de 23:30 de cada día (23). **Total 44.** |
-| 2 | `kiosco_20261129-020000_arranque.dump` y `kiosco_20261129-233000_cierre.dump` | La de las 02:00 | La de 23:30 (la más nueva del día, por hora) |
-| 3 | `kiosco_20261107-233000_cierre.dump` y `kiosco_20261106-233000_cierre.dump` | La del 06/11 (`hoy − 30`) | La del 07/11 (`hoy − 29`) |
+| 2 | `kiosco_20261129-020000_arranque.dump` y `kiosco_20261129-233000_cierre.dump`, **más** las 7 copias de base (una `cierre` de 23:30 por día del 30/11 al 06/12) | La de las 02:00 | La de 23:30 del 29/11 (la más nueva del día, por hora) y las 7 de base: 8 |
+| 3 | `kiosco_20261107-233000_cierre.dump` y `kiosco_20261106-233000_cierre.dump`, **más** las 7 copias de base del caso 2 | La del 06/11 (`hoy − 30`) | La del 07/11 (`hoy − 29`) y las 7 de base: 8 |
 | 4 | Además: `notas.txt`, `kiosco_20261101-080000_cierre.dump.partial`, `Copia de kiosco_20261101-080000_cierre.dump`, `kiosco_2026111-080000_cierre.dump`, carpeta `viejas\` | Nada de eso | Todo eso (no cumple el nombre exacto) |
 | 5 | Copias del 01/12 al 06/12 **y** `kiosco_20261215-100000_cierre.dump` (más de 1 día en el futuro) | **Nada** | Todo; `clockWarning: true` |
 | 6 | Solo `kiosco_20250101-080000_cierre.dump` (muy vieja) | Nada (es la más nueva) | Esa |
 | 7 | 10 copias del 01/01/2026 y `now` = 06/12/2026 (la PC estuvo apagada) — se corre **después** de escribir la copia nueva de hoy | Las 4 viejas más antiguas (nunca quedan menos de 7 copias en total, ADR 006 6.4) | 7: la de hoy + las 6 más nuevas de las viejas |
 | 8 | `adjuntos-borrados\2026-11-06\` y `adjuntos-borrados\2026-11-07\` | La del 06/11 | La del 07/11 |
+| 9 | Solo `kiosco_20261001-233000_cierre.dump`, `kiosco_20261002-233000_cierre.dump` y `kiosco_20261003-233000_cierre.dump` (ninguna de hoy: la función se llama sola, sin copia nueva) | **Nada** | Las 3 (el piso de 7 vale **siempre**, no depende de la fecha de la más nueva) |
 
-(El caso 7 cuida un reloj adelantado: con la regla sola se borrarían las 10.)
+- El caso 7 cuida un reloj adelantado o una PC apagada más de un mes: con la regla sola se borrarían las 10.
+- **Las "7 copias de base" de los casos 2 y 3** reflejan el uso real: la retención corre solo después de escribir una copia nueva, así que en la carpeta siempre está, como mínimo, la de hoy, y en un kiosco que abre todos los días, las de la última semana. Sin ellas, el piso de 7 (ADR 006 6.4 punto 5) no deja borrar nada con 2 archivos, y eso es lo correcto.
+- El caso 9 verifica que el piso **no** depende de que la copia más nueva sea de hoy (ajuste del 2026-12-10).
 
 ### 6.2 Cuándo se hace una copia y qué pasa si se corta (integración, con `BACKUP_DIR` y `BACKUP_TMP_DIR` en carpetas temporales del test y `pg_dump` real contra `kiosco_test`)
 
