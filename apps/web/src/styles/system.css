@@ -191,8 +191,20 @@
   justify-self: start;
 }
 @media (max-width: 40rem) {
+  .audit-filters__dates,
   .audit-filters__dates .form__row {
-    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .audit-filters__dates .form__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .audit-filters__dates .field,
+  .audit-filters__dates .field__input {
+    min-width: 0;
+  }
+  .audit-filters__dates .field__input {
+    padding-inline: var(--space-2);
+    font-size: var(--text-base);
   }
   .audit-record .btn {
     justify-self: stretch;
