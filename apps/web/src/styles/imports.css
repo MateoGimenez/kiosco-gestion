@@ -260,9 +260,25 @@
   .imp-row__price .imp-row__label {
     display: block;
   }
-  .imp-apply__buttons,
-  .imp-apply__buttons .btn {
+  /* La barra de abajo no tapa la pantalla: una fila compacta con los dos botones */
+  .applybar {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .imp-apply__buttons {
+    flex-wrap: nowrap;
     width: 100%;
+    gap: var(--space-2);
+  }
+  .imp-apply__buttons .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--space-3);
+    min-height: var(--target-min);
+    font-size: var(--text-base);
+  }
+  .imp-apply__buttons .btn--large {
+    flex: 2 1 0;
   }
 }
 
