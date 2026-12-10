@@ -7,7 +7,8 @@
 --   kiosco_app    la aplicación (DATABASE_URL): SELECT, INSERT y UPDATE en las tablas; DELETE solo en las tablas donde el
 --                 código borra filas (hoy "sessions"); en "audit_logs" SOLO SELECT e INSERT. Sin TRUNCATE, sin REFERENCES,
 --                 sin TRIGGER y sin poder crear, cambiar ni borrar tablas.
---   kiosco_backup las copias (BACKUP_DATABASE_URL): solo lectura (es miembro de pg_read_all_data; ver setup-database.sql).
+--   kiosco_backup las copias (BACKUP_DATABASE_URL): solo lectura: SELECT en tablas y secuencias (sin pg_read_all_data, que
+--                 también leería catálogos del sistema como pg_authid).
 --
 -- Los roles los crea deploy/windows/sql/setup-database.sql (como postgres). Si falta alguno, este script falla en el primer GRANT.
 
@@ -53,7 +54,15 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kiosco_owner IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO kiosco_app;
 
 -- ---- kiosco_backup: solo lectura -----------------------------------------------------------------------------------------
--- La lectura de todo la da la pertenencia a pg_read_all_data (setup-database.sql). Acá solo se asegura que no tenga
--- ningún permiso de escritura propio sobre tablas ni secuencias.
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM kiosco_backup;
-REVOKE USAGE, UPDATE ON ALL SEQUENCES IN SCHEMA public FROM kiosco_backup;
+-- Solo SELECT sobre las tablas y secuencias de este esquema (lo que necesita pg_dump). No usa pg_read_all_data a propósito:
+-- esa membresía también da lectura sobre catálogos del sistema (pg_authid con los hashes de las claves de todos los roles).
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM kiosco_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO kiosco_backup;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM kiosco_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO kiosco_backup;
+
+-- Lo que cree después kiosco_owner (migraciones) también nace legible para las copias.
+ALTER DEFAULT PRIVILEGES FOR ROLE kiosco_owner IN SCHEMA public
+  GRANT SELECT ON TABLES TO kiosco_backup;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiosco_owner IN SCHEMA public
+  GRANT SELECT ON SEQUENCES TO kiosco_backup;
