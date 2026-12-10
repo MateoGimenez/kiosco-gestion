@@ -73,6 +73,9 @@ describe('nombres de copias (ADR 006 6.3)', () => {
   });
 });
 
+/** Las 7 copias de base del contrato: una de las 23:30 por día del 30/11 al 06/12. */
+const baseCopies = () => days('2026-11-30', '2026-12-06').map((d) => name(d, '233000'));
+
 describe('selectBackupsToDelete (H-18 b)', () => {
   it('caso 1: tres por día del 01/11 al 06/12 deja 44 y borra 64', () => {
     const files = days('2026-11-01', '2026-12-06').flatMap((d) => [
@@ -102,13 +105,18 @@ describe('selectBackupsToDelete (H-18 b)', () => {
   it('caso 2: del mismo día se guarda la más nueva por hora', () => {
     const a = 'kiosco_20261129-020000_arranque.dump';
     const b = 'kiosco_20261129-233000_cierre.dump';
-    expect(selectBackupsToDelete([a, b], NOW).toDelete).toEqual([a]);
+    expect(selectBackupsToDelete([a, b, ...baseCopies()], NOW).toDelete).toEqual([a]);
   });
 
   it('caso 3: hoy-29 se guarda y hoy-30 se borra', () => {
     const keep = name('2026-11-07', '233000');
     const drop = name('2026-11-06', '233000');
-    expect(selectBackupsToDelete([keep, drop], NOW).toDelete).toEqual([drop]);
+    expect(selectBackupsToDelete([keep, drop, ...baseCopies()], NOW).toDelete).toEqual([drop]);
+  });
+
+  it('caso 9: tres copias de octubre, ninguna de hoy: no se borra nada (el piso vale siempre)', () => {
+    const files = ['20261001', '20261002', '20261003'].map((d) => `kiosco_${d}-233000_cierre.dump`);
+    expect(selectBackupsToDelete(files, NOW)).toEqual({ toDelete: [], clockWarning: false });
   });
 
   it('caso 4: lo que no cumple el nombre exacto no se toca', () => {

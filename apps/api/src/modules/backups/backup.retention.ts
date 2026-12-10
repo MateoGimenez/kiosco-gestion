@@ -6,8 +6,7 @@
 //  - nunca se borra la copia más nueva;
 //  - si la más nueva es de más de 1 día en el futuro, NO se borra nada y se avisa (`clockWarning`);
 //  - nunca quedan menos de 7 copias en total (si la regla dejaría menos, se conservan las más nuevas de las que iba a
-//    borrar). Esa regla solo corre cuando la copia más nueva es "de hoy" (hoy ± 1 día), o sea, justo después de escribir
-//    una copia nueva, que es el único momento en que se aplica la retención; ver la nota sobre el caso 3 del contrato.
+//    borrar). Ese piso vale SIEMPRE, sin importar la fecha de la copia más nueva (caso 9 del contrato).
 import { BACKUP_KEEP_ALL_DAYS, BACKUP_KEEP_DAILY_DAYS, BACKUP_MIN_COPIES } from '@kiosco/shared';
 import {
   buenosAiresDate,
@@ -53,8 +52,8 @@ export function selectBackupsToDelete(files: readonly string[], now: Date): Rete
     (keep ? kept : doomed).push(f);
   }
 
-  // Piso de copias: solo justo después de escribir una copia nueva (la más nueva es de hoy, ±1 día).
-  if (newestAge <= 1 && kept.length < BACKUP_MIN_COPIES) {
+  // Piso de copias: siempre, aunque la más nueva no sea de hoy.
+  if (kept.length < BACKUP_MIN_COPIES) {
     // Se rescatan las más nuevas de las que iban a borrarse.
     const rescue = [...doomed].reverse().slice(0, BACKUP_MIN_COPIES - kept.length);
     const rescued = new Set(rescue.map((f) => f.fileName));
