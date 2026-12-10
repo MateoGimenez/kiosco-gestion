@@ -3,7 +3,8 @@
 > Etapa 8, tarea 1. Requisitos: **NF-04** (copias al cerrar cada caja y al arrancar si la última tiene más de 12 h, con adjuntos, en una carpeta que sube Google Drive, nombre temporal y renombre, aviso si falla), **NF-18** (cortes de luz; aviso de caja abierta al arrancar), **NF-08** (auditoría) y **H-18 b** (retención). Deuda del plan: **visor de auditoría solo para el dueño** (decisión del dueño del 2026-12-02, pasado desde la etapa 7).
 > Base: contrato común (`docs/api/README.md`), ADR 003 (puertas), **ADR 006** (instalación y copias: cómo se hacen, dónde, nombre, retención, restauración), `docs/api/caja.md` (cierre, sección 10, y aviso de caja vieja, sección 14), `modelo-datos.md` 2.21 (`audit_logs`) y 6.
 > **Sin tablas nuevas:** la fecha de las copias sale de los nombres de los archivos (`modelo-datos.md` 6); el último intento vive en memoria del proceso (al reiniciar se vuelve a mirar la carpeta).
-> **Decidido por el dueño (2026-12-06): H-86 b** — filtros del visor: fechas, persona, tipo de acción, puerta (local o remota) y buscar un registro puntual (por ejemplo "venta 1532"). Detalle en la sección 8. No queda nada pendiente.
+> **Decidido por el dueño (2026-12-06): H-86 b** — filtros del visor: fechas, persona, tipo de acción, puerta (local o remota) y buscar un registro puntual (por ejemplo "venta 1532"). Detalle en la sección 8.
+> **Decidido por el dueño (2026-12-10): copias cifradas** (ADR 006 6.7). Los empleados usan la misma sesión de Windows que lee la carpeta de copias (hallazgo A1 de `seguridad`, Alto), así que todo lo que va a Drive y al pendrive se cifra con `age` y una clave pública; la privada la guarda el dueño fuera de la PC en dos lugares; prueba de restauración cada mes. Cambia: nombres `.dump.age` (2.1, 6.1), códigos `BACKUP_KEY_MISSING`, `BACKUP_KEY_INVALID` y `BACKUP_ENCRYPT_FAILED` (2.2), campos `encryption` y `lastRestoreTest` (2.3), textos de pantalla (5), casos 19 a 30 (6.2). **Pendientes: H-87** (aviso de prueba vencida; campo `restoreTestDue`) y **H-88** (sección 8).
 
 ## 1. Resumen de rutas
 
@@ -23,7 +24,9 @@
 ### 2.1 Cómo funcionan (resumen del ADR 006)
 
 - Se hacen **solas**: después de cada cierre de caja, al arrancar si la última copia válida tiene más de `BACKUP_MAX_AGE_HOURS` (12) y en un control cada 30 minutos con esa misma regla. A mano solo por consola (`npm run backup:now`).
-- Cada copia: un archivo `kiosco_AAAAMMDD-HHMMSS_<motivo>.dump` en `BACKUP_DIR\bases\` (escrito en `BACKUP_TMP_DIR` y movido al terminar) + el **espejo** de adjuntos en `BACKUP_DIR\adjuntos\`.
+- Cada copia: un archivo **cifrado** `kiosco_AAAAMMDD-HHMMSS_<motivo>.dump.age` en `BACKUP_DIR\bases\` (volcado y verificado en claro en `BACKUP_TMP_DIR`, cifrado ahí mismo, y movido al terminar; ADR 006 6.7.4) + el **espejo cifrado** de adjuntos en `BACKUP_DIR\adjuntos\` (un `<nombre>.age` por adjunto).
+- **Cifradas (2026-12-10):** a `BACKUP_DIR` y al pendrive nunca llega un archivo sin cifrar. Si falta la clave pública (`BACKUP_AGE_RECIPIENT`) o no sirve, **no se hacen copias** y se avisa (2.2). La API no puede abrir las copias (no tiene la clave privada).
+- **Prueba de restauración mensual** por consola (`npm run backup:test-restore`, ADR 006 6.7.9); deja un registro `BACKUP_RESTORE_TEST` en la auditoría, del que sale `lastRestoreTest` (2.3).
 - Retención H-18 b después de cada copia exitosa.
 - **De a una por vez**; un cierre durante una copia deja **una** copia pendiente.
 
@@ -37,11 +40,14 @@ BackupErrorCodeSchema =
   | 'BACKUP_DISABLED'            // BACKUP_DIR vacío (desarrollo y tests)
   | 'BACKUP_CONFIG_INVALID'      // carpetas en distinta unidad, tmp dentro de BACKUP_DIR, falta BACKUP_DATABASE_URL
   | 'BACKUP_DIR_NOT_WRITABLE'    // no se puede escribir en BACKUP_DIR o BACKUP_TMP_DIR
-  | 'BACKUP_TOOL_NOT_FOUND'      // no está pg_dump / pg_restore (PG_BIN_DIR)
-  | 'BACKUP_TOOL_VERSION'        // pg_dump más viejo que el servidor
+  | 'BACKUP_TOOL_NOT_FOUND'      // no está pg_dump / pg_restore (PG_BIN_DIR) o age / age-inspect (AGE_BIN_DIR)
+  | 'BACKUP_TOOL_VERSION'        // pg_dump más viejo que el servidor, o age más viejo que 1.3
+  | 'BACKUP_KEY_MISSING'         // (2026-12-10) BACKUP_DIR puesta y BACKUP_AGE_RECIPIENT vacía: no se hacen copias
+  | 'BACKUP_KEY_INVALID'         // (2026-12-10) la clave pública no empieza con age1pq1, age no la acepta, o es una clave PRIVADA
   | 'BACKUP_DISK_FULL'           // poco espacio libre (ADR 006 6.2)
   | 'BACKUP_DUMP_FAILED'         // pg_dump terminó con error (por ejemplo, la base no responde)
-  | 'BACKUP_VERIFY_FAILED'       // pg_restore --list no pudo leer el archivo
+  | 'BACKUP_VERIFY_FAILED'       // pg_restore --list no pudo leer el archivo en claro (antes de cifrar)
+  | 'BACKUP_ENCRYPT_FAILED'      // (2026-12-10) age falló o age-inspect no reconoce el cifrado; no se escribió nada en BACKUP_DIR
   | 'BACKUP_TIMEOUT'             // pg_dump pasó los 10 minutos
   | 'BACKUP_ATTACHMENTS_FAILED'  // la base quedó copiada, pero no todos los adjuntos
   | 'BACKUP_INTERRUPTED';        // se cortó (parada del servicio); solo en el registro
@@ -51,7 +57,7 @@ BackupErrorCodeSchema =
 
 | `state` | Cuándo | Qué ve encargado y dueño |
 |---|---|---|
-| `NOT_CONFIGURED` | `BACKUP_DIR` vacío o la revisión de arranque falló (ADR 006 6.6); `errorCode` dice por qué. | Aviso rojo en todas las pantallas: "Las copias de seguridad no están funcionando. Avisale a quien instaló el sistema." |
+| `NOT_CONFIGURED` | `BACKUP_DIR` vacío o la revisión de arranque falló (ADR 006 6.6); `errorCode` dice por qué. | Aviso rojo en todas las pantallas: "Las copias de seguridad no están funcionando. Avisale a quien instaló el sistema." Con `BACKUP_KEY_MISSING` o `BACKUP_KEY_INVALID`, el texto es: "Las copias de seguridad están frenadas: falta la clave para cifrarlas (o no es válida). No se está guardando ninguna copia. Avisale a quien instaló el sistema." |
 | `RUNNING` | Hay una copia en curso. | En la pantalla de copias: "Haciendo una copia…". Sin aviso general. |
 | `FAILED` | El **último** intento falló. | Aviso rojo: "La última copia de seguridad falló (hora). Avisale a quien instaló el sistema." |
 | `STALE` | No hay ninguna copia válida, o la más nueva tiene más de `BACKUP_MAX_AGE_HOURS`, y no hay una en curso. | Aviso amarillo: "La última copia tiene más de 12 horas." |
@@ -61,7 +67,7 @@ BackupErrorCodeSchema =
 
 ```ts
 BackupCopySchema = {
-  fileName: string;                  // solo el nombre, nunca la ruta: "kiosco_20261206-213512_cierre.dump"
+  fileName: string;                  // solo el nombre, nunca la ruta: "kiosco_20261206-213512_cierre.dump.age"
   createdAt: string;                 // ISO UTC, sacado del nombre (hora de Buenos Aires)
   reason: BackupReason;
   sizeBytes: number;                 // entero
@@ -87,6 +93,16 @@ BackupStatusSchema = {               // OWNER y MANAGER
     lastCopyAt: string | null;
   };
   clockWarning: boolean;             // la copia más nueva es "del futuro": no se borró nada (ADR 006 6.4)
+  encryption: {                      // (2026-12-10) ADR 006 6.7
+    recipientHint: string | null;    // "…" + últimos 8 caracteres de BACKUP_AGE_RECIPIENT (ej. "…k2q9xw7d"); null si falta.
+                                     // Es pública; sirve para compararla con lo anotado en la hoja de la clave privada
+  };
+  lastRestoreTest: {                 // (2026-12-10) el BACKUP_RESTORE_TEST más nuevo de audit_logs; null si nunca hubo
+    at: string;                      // ISO UTC
+    result: 'OK' | 'FAILED';
+    fileName: string | null;         // la copia probada (solo el nombre)
+  } | null;
+  // restoreTestDue: boolean;        // SOLO si el dueño elige H-87 a (sección 8); y solo con rol OWNER
   checkedAt: string;
 }
 
@@ -96,7 +112,8 @@ BackupStatusPublicSchema = {         // EMPLOYEE: solo lo que necesita la pantal
 }
 ```
 
-- **Nunca** se devuelven rutas del disco, la salida de `pg_dump` ni el texto del error: solo el código. El detalle queda en el registro del servidor (README 4).
+- **Nunca** se devuelven rutas del disco, la salida de `pg_dump` o de `age` ni el texto del error: solo el código. El detalle queda en el registro del servidor (README 4). La clave pública completa tampoco se devuelve (no es secreta, pero no hace falta): solo `recipientHint`.
+- `lastRestoreTest` se lee con una consulta sobre `audit_logs` (`action = 'BACKUP_RESTORE_TEST'`, la más nueva), que usa el índice `(action, created_at)`: sin índices nuevos.
 - **No hay estado "subido a Drive":** no se puede saber sin la API de Google (PA-35). La pantalla dice "Google Drive la sube cuando hay internet".
 
 ### 2.4 `GET /api/backups/status`
@@ -112,13 +129,17 @@ BackupStatusPublicSchema = {         // EMPLOYEE: solo lo que necesita la pantal
   "lastAttempt": { "reason": "CASH_CLOSE", "startedAt": "2026-12-07T00:35:12.000Z",
                    "finishedAt": "2026-12-07T00:35:40.000Z", "result": "OK", "errorCode": null,
                    "cashSessionId": 152 },
-  "lastSuccess": { "fileName": "kiosco_20261206-213512_cierre.dump", "createdAt": "2026-12-07T00:35:12.000Z",
-                   "reason": "CASH_CLOSE", "sizeBytes": 31457280 },
-  "copies": [ { "fileName": "kiosco_20261206-213512_cierre.dump", "createdAt": "2026-12-07T00:35:12.000Z",
-                "reason": "CASH_CLOSE", "sizeBytes": 31457280 } ],
-  "attachments": { "fileCount": 412, "totalBytes": 1288490188, "deletedKeptCount": 2 },
+  "lastSuccess": { "fileName": "kiosco_20261206-213512_cierre.dump.age", "createdAt": "2026-12-07T00:35:12.000Z",
+                   "reason": "CASH_CLOSE", "sizeBytes": 31457536 },
+  "copies": [ { "fileName": "kiosco_20261206-213512_cierre.dump.age", "createdAt": "2026-12-07T00:35:12.000Z",
+                "reason": "CASH_CLOSE", "sizeBytes": 31457536 } ],
+  "attachments": { "fileCount": 412, "totalBytes": 1288494780, "deletedKeptCount": 2 },
   "extraDir": { "isConfigured": false, "lastResult": null, "lastCopyAt": null },
-  "clockWarning": false, "checkedAt": "2026-12-07T00:36:00.000Z"
+  "clockWarning": false,
+  "encryption": { "recipientHint": "…k2q9xw7d" },
+  "lastRestoreTest": { "at": "2026-12-05T13:10:00.000Z", "result": "OK",
+                       "fileName": "kiosco_20261204-224501_cierre.dump.age" },
+  "checkedAt": "2026-12-07T00:36:00.000Z"
 }
 ```
 
@@ -141,7 +162,7 @@ CloseCashSessionBackupSchema = {
 
 ### 2.6 Registro del servidor
 
-Cada copia deja en el registro (`pino`): inicio (motivo), fin (duración, tamaño, adjuntos copiados, copias borradas por la retención) o error (código + detalle técnico **sin** contraseñas: la de `kiosco_backup` viaja en `PGPASSWORD` y nunca se registra). Nivel `info` si salió bien, `error` si falló, `warn` para `clockWarning` y pendrive desconectado.
+Cada copia deja en el registro (`pino`): inicio (motivo), fin (duración, tamaño, adjuntos cifrados, copias borradas por la retención) o error (código + detalle técnico **sin** contraseñas: la de `kiosco_backup` viaja en `PGPASSWORD` y nunca se registra). Nivel `info` si salió bien, `error` si falló, `warn` para `clockWarning`, pendrive desconectado y **cambio de clave** (con los finales de la clave vieja y la nueva). El valor de `BACKUP_AGE_RECIPIENT` nunca se registra completo, y si es una clave privada pegada por error, **nada** de su valor (ADR 006 6.7.7).
 
 ## 3. Aviso de caja abierta al arrancar (NF-18)
 
@@ -198,7 +219,8 @@ AuditLogDetailSchema = AuditLogListItem & {
 #### 4.2.1 Listas nuevas en `shared` (`shared/audit.ts`)
 
 - `AUDIT_ACTION_LABELS`: nombre en español de cada `AuditAction` y su **grupo** para el desplegable (Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones). Un test verifica que toda acción de `AUDIT_ACTIONS` tiene nombre y grupo.
-- `AUDIT_ENTITY_TYPES`: los `entityType` que escribe la API hoy (`Sale`, `Purchase`, `PurchaseAttachment`, `Product`, `Category`, `Subcategory`, `BulkPriceUpdate`, `CashSession`, `CashSessionNote`, `CashMovement`, `PaymentMethod`, `Supplier`, `User`, `Setting`, `Report`, `Route`) más `ProductImport` (etapa 8). `backend` la saca del código y un test verifica que cada llamada a la auditoría usa uno de la lista (así el filtro nunca deja afuera un tipo).
+- `AUDIT_ENTITY_TYPES`: los `entityType` que escribe la API hoy (`Sale`, `Purchase`, `PurchaseAttachment`, `Product`, `Category`, `Subcategory`, `BulkPriceUpdate`, `CashSession`, `CashSessionNote`, `CashMovement`, `PaymentMethod`, `Supplier`, `User`, `Setting`, `Report`, `Route`) más `ProductImport` (etapa 8) y `Backup` (2026-12-10).
+- **Acciones nuevas (2026-12-10, ADR 006 6.7):** `BACKUP_RESTORE_TEST` ("Prueba de restauración de copias"; la escribe `npm run backup:test-restore`) y `BACKUP_KEY_CHANGED` ("Cambio de la clave de las copias"; la escribe el servicio al notar una clave pública distinta). Las dos con `channel = SCRIPT`, sin usuario, `entityType = Backup`, `entityId` vacío; grupo **Configuración** en `AUDIT_ACTION_LABELS`. `details` sin importes ni claves: solo los **últimos 8 caracteres** de las claves públicas. `backend` la saca del código y un test verifica que cada llamada a la auditoría usa uno de la lista (así el filtro nunca deja afuera un tipo).
 - `AUDIT_RECORD_SEARCH_TYPES` (subconjunto, con nombre en español, para "buscar un registro" de la pantalla): Venta (`Sale`), Compra (`Purchase`), Producto (`Product`), Caja (`CashSession`), Proveedor (`Supplier`), Usuario (`User`), Categoría (`Category`), Subcategoría (`Subcategory`), Aumento de precios (`BulkPriceUpdate`). Son los que tienen número propio que el dueño ve en otras pantallas.
 
 ### 4.3 `GET /api/audit-logs` y `GET /api/audit-logs/:id`
@@ -249,7 +271,7 @@ AuditLogDetailSchema = AuditLogListItem & {
 - Con `NOT_CONFIGURED`: a empleados nada; a encargado y dueño, "Las copias de seguridad no están configuradas".
 - Si pasan 5 minutos sin resultado: "La copia sigue en curso" (no se bloquea nada).
 
-**Aviso general (encargado y dueño):** banda arriba en todas las pantallas según 2.2 (`NOT_CONFIGURED`, `FAILED` en rojo; `STALE` en amarillo), con enlace a "Copias de seguridad". Se consulta al cargar la app, después del login y cada 5 minutos. No tapa el mostrador: en la pantalla de venta es una línea fina.
+**Aviso general (encargado y dueño):** banda arriba en todas las pantallas según 2.2 (`NOT_CONFIGURED`, `FAILED` en rojo; `STALE` en amarillo; con `BACKUP_KEY_MISSING` / `BACKUP_KEY_INVALID`, el texto propio de 2.2), con enlace a "Copias de seguridad". **Pendiente de H-87:** si el dueño elige a), al **dueño solo** se le suma una banda amarilla con `restoreTestDue`: "Pasó más de un mes sin probar las copias. Hacé la prueba de restauración (manual de instalación, guía 10)." Se consulta al cargar la app, después del login y cada 5 minutos. No tapa el mostrador: en la pantalla de venta es una línea fina.
 
 **Pantalla "Copias de seguridad" (encargado y dueño; menú Configuración o Sistema):**
 - Estado en grande ("Todo bien · última copia hoy 21:35", o el problema y qué hacer).
@@ -258,7 +280,9 @@ AuditLogDetailSchema = AuditLogListItem & {
 - Adjuntos: cantidad y espacio ("412 archivos, 1,2 GB").
 - Pendrive: "No configurado", "Última copia: …" o "No está conectado".
 - Si `clockWarning`: "La fecha de la PC parece estar mal: revisala. Mientras tanto no se borran copias viejas."
-- Texto fijo: "Para restaurar una copia, seguí el manual (se hace en la PC, con la ayuda de quien instaló el sistema)."
+- **Cifrado (2026-12-10):** "Las copias se guardan cifradas. Solo se pueden abrir con la clave privada que guarda el dueño fuera de la PC. Si se pierden las dos copias de esa clave, ninguna copia se puede abrir." Y: "Clave en uso: termina en …k2q9xw7d (tiene que coincidir con la anotada en la hoja de la clave)". Si `recipientHint` es `null`: "Falta la clave para cifrar: no se están haciendo copias."
+- **Última prueba de restauración:** "05/12/2026 · salió bien" / "05/12/2026 · falló: avisale a quien instaló el sistema" / "Nunca se probó". Al lado, "Cómo hacer la prueba: manual de instalación, guía 10". (Si el dueño elige H-87 a, además el aviso de la sección "Aviso general".)
+- Texto fijo: "Para restaurar una copia, seguí el manual (se hace en la PC, con la clave del dueño y la ayuda de quien instaló el sistema)."
 
 **Pantalla "Auditoría" (solo el dueño; menú Sistema; oculta para los demás):**
 - Filtros (H-86 b, decidido por el dueño 2026-12-06), todos juntos arriba y combinables:
@@ -281,20 +305,20 @@ AuditLogDetailSchema = AuditLogListItem & {
 | # | Archivos en `bases\` | Se borran | Se quedan |
 |---|---|---|---|
 | 1 | Tres por día (`080000`, `150000`, `233000`, motivo `cierre`) desde el 01/11/2026 hasta el 06/12/2026 | Todo el 01/11 al 06/11 (18 archivos); del 07/11 al 29/11, las de 08:00 y 15:00 (46 archivos) | Del 30/11 al 06/12 las 21 (7 días × 3); del 07/11 al 29/11 la de 23:30 de cada día (23). **Total 44.** |
-| 2 | `kiosco_20261129-020000_arranque.dump` y `kiosco_20261129-233000_cierre.dump`, **más** las 7 copias de base (una `cierre` de 23:30 por día del 30/11 al 06/12) | La de las 02:00 | La de 23:30 del 29/11 (la más nueva del día, por hora) y las 7 de base: 8 |
-| 3 | `kiosco_20261107-233000_cierre.dump` y `kiosco_20261106-233000_cierre.dump`, **más** las 7 copias de base del caso 2 | La del 06/11 (`hoy − 30`) | La del 07/11 (`hoy − 29`) y las 7 de base: 8 |
-| 4 | Además: `notas.txt`, `kiosco_20261101-080000_cierre.dump.partial`, `Copia de kiosco_20261101-080000_cierre.dump`, `kiosco_2026111-080000_cierre.dump`, carpeta `viejas\` | Nada de eso | Todo eso (no cumple el nombre exacto) |
-| 5 | Copias del 01/12 al 06/12 **y** `kiosco_20261215-100000_cierre.dump` (más de 1 día en el futuro) | **Nada** | Todo; `clockWarning: true` |
-| 6 | Solo `kiosco_20250101-080000_cierre.dump` (muy vieja) | Nada (es la más nueva) | Esa |
+| 2 | `kiosco_20261129-020000_arranque.dump.age` y `kiosco_20261129-233000_cierre.dump.age`, **más** las 7 copias de base (una `cierre` de 23:30 por día del 30/11 al 06/12) | La de las 02:00 | La de 23:30 del 29/11 (la más nueva del día, por hora) y las 7 de base: 8 |
+| 3 | `kiosco_20261107-233000_cierre.dump.age` y `kiosco_20261106-233000_cierre.dump.age`, **más** las 7 copias de base del caso 2 | La del 06/11 (`hoy − 30`) | La del 07/11 (`hoy − 29`) y las 7 de base: 8 |
+| 4 | Además: `notas.txt`, `kiosco_20261101-080000_cierre.dump.partial`, `Copia de kiosco_20261101-080000_cierre.dump.age`, `kiosco_2026111-080000_cierre.dump.age`, `kiosco_20261101-080000_cierre.dump` (sin cifrar: formato de antes del 2026-12-10), carpeta `viejas\` | Nada de eso | Todo eso (no cumple el nombre exacto) |
+| 5 | Copias del 01/12 al 06/12 **y** `kiosco_20261215-100000_cierre.dump.age` (más de 1 día en el futuro) | **Nada** | Todo; `clockWarning: true` |
+| 6 | Solo `kiosco_20250101-080000_cierre.dump.age` (muy vieja) | Nada (es la más nueva) | Esa |
 | 7 | 10 copias del 01/01/2026 y `now` = 06/12/2026 (la PC estuvo apagada) — se corre **después** de escribir la copia nueva de hoy | Las 4 viejas más antiguas (nunca quedan menos de 7 copias en total, ADR 006 6.4) | 7: la de hoy + las 6 más nuevas de las viejas |
 | 8 | `adjuntos-borrados\2026-11-06\` y `adjuntos-borrados\2026-11-07\` | La del 06/11 | La del 07/11 |
-| 9 | Solo `kiosco_20261001-233000_cierre.dump`, `kiosco_20261002-233000_cierre.dump` y `kiosco_20261003-233000_cierre.dump` (ninguna de hoy: la función se llama sola, sin copia nueva) | **Nada** | Las 3 (el piso de 7 vale **siempre**, no depende de la fecha de la más nueva) |
+| 9 | Solo `kiosco_20261001-233000_cierre.dump.age`, `kiosco_20261002-233000_cierre.dump.age` y `kiosco_20261003-233000_cierre.dump.age` (ninguna de hoy: la función se llama sola, sin copia nueva) | **Nada** | Las 3 (el piso de 7 vale **siempre**, no depende de la fecha de la más nueva) |
 
 - El caso 7 cuida un reloj adelantado o una PC apagada más de un mes: con la regla sola se borrarían las 10.
 - **Las "7 copias de base" de los casos 2 y 3** reflejan el uso real: la retención corre solo después de escribir una copia nueva, así que en la carpeta siempre está, como mínimo, la de hoy, y en un kiosco que abre todos los días, las de la última semana. Sin ellas, el piso de 7 (ADR 006 6.4 punto 5) no deja borrar nada con 2 archivos, y eso es lo correcto.
 - El caso 9 verifica que el piso **no** depende de que la copia más nueva sea de hoy (ajuste del 2026-12-10).
 
-### 6.2 Cuándo se hace una copia y qué pasa si se corta (integración, con `BACKUP_DIR` y `BACKUP_TMP_DIR` en carpetas temporales del test y `pg_dump` real contra `kiosco_test`)
+### 6.2 Cuándo se hace una copia y qué pasa si se corta (integración, con `BACKUP_DIR` y `BACKUP_TMP_DIR` en carpetas temporales del test, `pg_dump` real contra `kiosco_test` y `age` 1.3.2 real con un par de claves de prueba generado por el test con `age-keygen -pq`)
 
 | # | Caso | Esperado |
 |---|---|---|
@@ -302,20 +326,32 @@ AuditLogDetailSchema = AuditLogListItem & {
 | 2 | Al arrancar, la más nueva es de hace **12 h 01 min** | Una copia con motivo `arranque`; `lastAttempt.reason = STARTUP`. |
 | 3 | Al arrancar, la carpeta está vacía o solo tiene archivos que no cumplen el nombre | Una copia `arranque`. |
 | 4 | Control periódico (reloj falso): pasan 12 h 01 min desde la última sin cierres | Una copia `control`; al rato, otro control no hace nada. |
-| 5 | Cerrar una caja | La respuesta trae `backup.status = STARTED`; al terminar hay un `kiosco_..._cierre.dump` en `bases\`, `lastAttempt.cashSessionId` = esa caja, y `pg_restore --list` lo lee. |
+| 5 | Cerrar una caja | La respuesta trae `backup.status = STARTED`; al terminar hay un `kiosco_..._cierre.dump.age` en `bases\`, `lastAttempt.cashSessionId` = esa caja, y, **descifrado con la clave privada de prueba**, `pg_restore --list` lo lee. |
 | 6 | Cerrar dos cajas mientras corre una copia (pg_dump falso lento) | La segunda respuesta `QUEUED`; en total se hacen **2** copias (la que corría y una pendiente), no 3. |
-| 7 | **Copia interrumpida:** matar `pg_dump` en el medio (o simular la parada del servicio) | En `bases\` no aparece ningún archivo nuevo con nombre válido; el `.partial` queda en `BACKUP_TMP_DIR` y **se borra al arrancar**; `lastAttempt.result = FAILED`. |
+| 7 | **Copia interrumpida:** matar `pg_dump` en el medio (o simular la parada del servicio); repetir matando `age` en el medio | En `bases\` no aparece ningún archivo nuevo con nombre válido; los `.partial` (en claro y cifrado) quedan en `BACKUP_TMP_DIR` y **se borran al arrancar**; `lastAttempt.result = FAILED`. |
 | 8 | `pg_dump` falso que sale con código 1 | `state: FAILED`, `errorCode: BACKUP_DUMP_FAILED`; ningún archivo nuevo; la retención **no** corre (las copias viejas siguen todas). |
 | 9 | `pg_dump` falso que escribe basura (no es un dump) | `BACKUP_VERIFY_FAILED`; no se mueve a `bases\`. |
 | 10 | `BACKUP_DIR` vacío | La API arranca; `state: NOT_CONFIGURED`, `errorCode: BACKUP_DISABLED`; cerrar la caja responde `backup.status = NOT_CONFIGURED`. |
 | 11 | `BACKUP_TMP_DIR` en otra unidad (en Linux: otro sistema de archivos montado, o se simula la comparación) | La API arranca; `NOT_CONFIGURED`, `BACKUP_CONFIG_INVALID`. |
 | 12 | `PG_BIN_DIR` sin `pg_dump` | La API arranca; `BACKUP_TOOL_NOT_FOUND`. Vender sigue funcionando (venta de prueba en el mismo test). |
-| 13 | **Espejo de adjuntos:** `UPLOADS_DIR` con `a.jpg` y `b.pdf`; primera copia | Los dos en `adjuntos\`. Segunda copia sin cambios: no se vuelve a copiar nada (misma fecha de modificación). Se borra `a.jpg` en `UPLOADS_DIR` (H-54 b): en la copia siguiente `a.jpg` pasa a `adjuntos-borrados\<hoy>\`. |
+| 13 | **Espejo de adjuntos:** `UPLOADS_DIR` con `a.jpg` y `b.pdf`; primera copia | `a.jpg.age` y `b.pdf.age` en `adjuntos\` (descifrados con la clave de prueba, iguales byte a byte a los originales); ningún `a.jpg` ni `b.pdf` en claro. Segunda copia sin cambios: no se vuelve a cifrar nada (misma fecha de modificación del `.age`). Se borra `a.jpg` en `UPLOADS_DIR` (H-54 b): en la copia siguiente `a.jpg.age` pasa a `adjuntos-borrados\<hoy>\`. |
 | 14 | Un adjunto que no se puede leer (permiso) | La base queda copiada, `errorCode: BACKUP_ATTACHMENTS_FAILED`, `state: FAILED`; la retención no corre. |
 | 15 | `BACKUP_EXTRA_DIR` apunta a una carpeta que no existe (pendrive desconectado) | La copia principal `OK`; `extraDir.lastResult = NOT_FOUND`; `state: OK`. |
 | 16 | El `PGPASSWORD` y la URL de `kiosco_backup` | No aparecen en el registro ni en ninguna respuesta (buscar la contraseña en la salida capturada del logger). |
 | 17 | `GET /api/backups/status` como empleado | Solo `state` y `lastAttempt` (`result`, `finishedAt`); ningún nombre de archivo ni tamaño. |
 | 18 | La copia no frena la venta | Con el script de medición, durante una copia, un paso de venta no se atrasa más de 300 ms. |
+| 19 | **Cifrado (2026-12-10): nada en claro en las carpetas de copias.** Después de los casos 5, 13 y 15 (con un pendrive simulado que sí existe) | Todo archivo de `BACKUP_DIR` y de `BACKUP_EXTRA_DIR`, salvo `CLAVE-PUBLICA.txt`, empieza con `age-encryption.org/v1`. Ningún archivo empieza con la firma de un `.dump` (`PGDMP`), de un JPG (`FF D8 FF`), de un PNG ni de un PDF (`%PDF`). |
+| 20 | Orden: espiar el paso en el que corre `age` | Cuando corre `age`, `pg_restore --list` ya corrió sobre el `.dump.partial` en claro; al terminar la copia, en `BACKUP_TMP_DIR` no queda ningún `.dump.partial`. |
+| 21 | `BACKUP_AGE_RECIPIENT` vacía (con `BACKUP_DIR` puesta) | La API arranca; `NOT_CONFIGURED`, `BACKUP_KEY_MISSING`; cerrar la caja responde `backup.status = NOT_CONFIGURED`; **ningún archivo nuevo** en `BACKUP_DIR` ni en `BACKUP_TMP_DIR`; vender anda. |
+| 22 | `BACKUP_AGE_RECIPIENT` con basura, con una clave X25519 vieja (`age1…` sin `pq1`) y con una clave **privada** (`AGE-SECRET-KEY-PQ-1…`) | `NOT_CONFIGURED`, `BACKUP_KEY_INVALID` en los tres; con la privada, el registro tiene el aviso de 6.7.7 del ADR y **no** contiene ningún pedazo del valor (buscarlo en la salida del logger). |
+| 23 | `AGE_BIN_DIR` sin `age` (o sin `age-inspect`) | `NOT_CONFIGURED`, `BACKUP_TOOL_NOT_FOUND`. |
+| 24 | `age` falso que sale con código 1 (o escribe un archivo que no es `age`) | `state: FAILED`, `BACKUP_ENCRYPT_FAILED`; nada nuevo en `bases\`; el `.dump.partial` en claro **se borró**; la retención no corre. |
+| 25 | **Cambio de clave:** copia con la clave A; cambiar a la clave B y hacer otra copia | La segunda `.dump.age` abre con B y no con A; **todos** los `.age` de `adjuntos\` abren con B; `CLAVE-PUBLICA.txt` = B; un registro `BACKUP_KEY_CHANGED` con los finales de A y B. Si se corta en medio del recifrado, `CLAVE-PUBLICA.txt` sigue en A y la copia siguiente termina el trabajo. |
+| 26 | Pendrive simulado que existe | Tiene los mismos `.dump.age` y `.age` (mismo SHA-256 que los de `BACKUP_DIR`) y su `CLAVE-PUBLICA.txt`. |
+| 27 | `GET /api/backups/status` como dueño | `encryption.recipientHint` = "…" + últimos 8 caracteres de la clave; `lastRestoreTest` = el `BACKUP_RESTORE_TEST` más nuevo (o `null`). Como empleado, ninguno de los dos. |
+| 28 | `backup:test-restore` con la clave correcta (contra `kiosco_test` y una `kiosco_prueba` de test) | Termina "Prueba OK"; un `BACKUP_RESTORE_TEST` con `result: OK`; `restaurar\` vacía; `kiosco_prueba` sin tablas. |
+| 29 | `backup:test-restore` con otra clave | Falla en el paso 1 sin descifrar nada; `BACKUP_RESTORE_TEST` con `result: FAILED` y el paso; `restaurar\` vacía. |
+| 30 | `backup:test-restore` con una copia dañada (un byte cambiado en el medio del `.dump.age`) | `age` rechaza el archivo; `FAILED`; `kiosco_prueba` queda vacía. |
 
 ### 6.3 Visor de auditoría
 
@@ -342,9 +378,9 @@ e2e: el dueño entra a "Auditoría", filtra por "Anulación de venta" y abre el 
 
 ## 7. Lo que solo se prueba en Windows (PC del kiosco o máquina virtual)
 
-Lo lista el ADR 006 sección 10. Para este contrato: que la copia aparezca en `C:\KioscoCopias\bases` después de cerrar una caja y que **Google Drive para escritorio la suba** (y no suba nunca un `.partial`); el aviso de caja vieja después de **desenchufar** la PC con una caja abierta y prenderla al día siguiente (o adelantando la hora); que la copia al arrancar corra con el **inicio rápido de Windows** desactivado y que el control periódico la haga si alguien lo vuelve a activar; el pendrive conectado y desconectado; los permisos de la carpeta (`kiosco-svc` escribe, el usuario de Windows lee, Drive sube).
+Lo lista el ADR 006 sección 10. Para este contrato: que la copia aparezca en `C:\KioscoCopias\bases` después de cerrar una caja y que **Google Drive para escritorio la suba** (y no suba nunca un `.partial`); el aviso de caja vieja después de **desenchufar** la PC con una caja abierta y prenderla al día siguiente (o adelantando la hora); que la copia al arrancar corra con el **inicio rápido de Windows** desactivado y que el control periódico la haga si alguien lo vuelve a activar; el pendrive conectado y desconectado; los permisos de la carpeta (`kiosco-svc` escribe, el usuario de Windows lee, Drive sube). **Cifrado (2026-12-10):** en `C:\KioscoCopias` y en el pendrive solo hay archivos cifrados; el usuario diario no puede abrir `backup-tmp`, `restaurar` ni `tools\age`, y no es administrador; una copia bajada de la web de Drive se abre con `backup:test-restore --file`; la prueba con las dos copias de la clave (ADR 006 sección 10).
 
-## 8. Frenar y preguntar (etapa 8) — resuelto por el dueño (2026-12-06)
+## 8. Frenar y preguntar (etapa 8) — H-86 resuelto (2026-12-06); H-87 y H-88 pendientes (8.1)
 
 El dueño aceptó la recomendación (`requisitos.md` 7.12, `relevamiento.md` "Etapa 8"). La tabla conserva las opciones como registro.
 
@@ -354,13 +390,23 @@ El dueño aceptó la recomendación (`requisitos.md` 7.12, `relevamiento.md` "Et
 
 **Ya definido (no se preguntó):** solo el dueño ve la auditoría (2026-12-02); estado de copias para encargado y dueño (plan etapa 8, `modelo-datos.md` 6); quien cierra ve si la copia quedó guardada (NF-04); copias al cerrar y al arrancar con 12 h (NF-04); retención H-18 b; sin API de Google (PA-35); aviso de caja vieja solo informativo (H-49 a).
 
-**Decisiones técnicas de este contrato** (no son reglas de negocio; se explican en el ADR 006): sin botón de copia ni de restauración en la web; control cada 30 minutos con la misma regla de 12 h (por el inicio rápido de Windows); la respuesta del cierre no espera la copia; el empleado ve solo el resultado de la copia, sin detalles.
+**Decisiones técnicas de este contrato** (no son reglas de negocio; se explican en el ADR 006): sin botón de copia ni de restauración en la web; control cada 30 minutos con la misma regla de 12 h (por el inicio rápido de Windows); la respuesta del cierre no espera la copia; el empleado ve solo el resultado de la copia, sin detalles. **Del cifrado (ADR 006 6.7):** herramienta `age` 1.3.2 con clave post-cuántica; un archivo cifrado por adjunto; sin clave pública no hay copias (nunca en claro); la clave pública se cambia solo por consola; prueba mensual por consola con la base `kiosco_prueba`; registros `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` en la auditoría.
+
+### 8.1 Copias cifradas (2026-12-10) — preguntas abiertas para el dueño
+
+El dueño decidió (2026-12-10) cifrar las copias, con la clave privada fuera de la PC en dos lugares y una **prueba de restauración cada mes** (`relevamiento.md` "Etapa 8: copias cifradas"). Quedan dos reglas que el dueño no definió:
+
+| H | Pregunta | Opciones | Recomendación | Qué cambia según la respuesta |
+|---|---|---|---|---|
+| H-87 | **¿La pantalla avisa cuando pasó un mes sin probar las copias?** La PC no puede saber si una copia cifrada se abre (no tiene la clave privada): la prueba mensual del dueño es la única forma de saberlo. | a) Sí: al **dueño** (solo a él), banda amarilla en todas las pantallas cuando pasaron **más de 31 días** desde la última prueba que salió bien (o la última falló), hasta que haga una que salga bien. No frena nada. b) No: solo se ve la fecha de la última prueba en la pantalla "Copias"; el dueño se acuerda solo (por ejemplo, con una alarma en el celular). c) Como a), pero también al **encargado**. | **a)**: es fácil de olvidar y, si la clave o las copias fallan, se descubre justo el día que hacen falta. Solo al dueño porque es el único que tiene la clave; al encargado le mostraría un aviso que no puede resolver. | a) y c): campo `restoreTestDue` en `BackupStatus` (2.3, solo para quien ve el aviso) y la banda de la sección 5. b): nada (ya está `lastRestoreTest`). |
+| H-88 | **¿Cada cuánto se prueba la copia 2 de la clave** (la que está en "otro lugar")? La prueba mensual usa la copia 1. Si la copia 2 se arruina (pendrive que falla con los años, papel que se moja) y nadie lo nota, el día que falle la copia 1 se pierden todas las copias. | a) Una vez por año: en la prueba de ese mes se usa la copia 2 en vez de la 1. b) Cada 6 meses. c) Solo al instalar (prueba número 0). | **a)**: con la copia 2 en papel (lo recomendado), un año es razonable y no obliga a traerla seguido. Si la copia 2 es un pendrive, conviene b). | Nada en el sistema: es un paso del manual (guía de instalación 10). Si el dueño quisiera también un aviso, se suma a H-87. |
 
 ## 9. Notas para los demás agentes
 
 - **base-datos:** sin tablas nuevas. ADR 006 sección 11: usuarios de base y `grants.sql`, triggers de caja cerrada y de coherencia caja ↔ cuenta corriente, `PRISMA_TARGET=migrate`, seed de producción sin datos de ejemplo. Lista `AUDIT_ENTITY_TYPES` sacada de los `entityType` que se usan hoy (para `shared`). Visor (H-86 b): **sin índices nuevos**; `EXPLAIN ANALYZE` de los filtros de 4.3 con el script de volumen de un año, anotado.
 - **backend:** módulo `backups` (servicio con la cola de una copia + una pendiente, el archivo de bloqueo, `pg_dump` con `PGPASSWORD`, verificación con `pg_restore --list`, espejo de adjuntos, retención como función pura, revisión de arranque, control cada 30 min, script `backup:now`); campo `backup` en el cierre; `GET /api/backups/status`; módulo `audit-logs` (rutas, la consulta de 4.3 con los filtros de H-86 b, filtro de claves sensibles de 4.4); `AUDIT_ACTION_LABELS` (con grupo), `AUDIT_ENTITY_TYPES` y `AUDIT_RECORD_SEARCH_TYPES` en `shared` (4.2.1); variables nuevas en `config.ts` y `.env.example` (ADR 006 sección 4); parada ordenada con Ctrl+C / `SIGINT`; bcrypt B1/B2; `npm audit`; scripts de `deploy/windows/`.
+- **Cifrado de copias (2026-12-10), ADR 006 6.7 y sección 11:** `backend` (orden de 6.7.4, espejo y pendrive cifrados, cambio de clave, códigos nuevos, `encryption` y `lastRestoreTest`, `backup:test-restore`, `set-backup-key.ps1`, `restore-attachments.ps1`, `age` en el script de instalación, variables `BACKUP_AGE_RECIPIENT` y `AGE_BIN_DIR`, acciones `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` y tipo `Backup` en `shared`, `age` 1.3.2 en CI); `base-datos` (base `kiosco_prueba` en `setup-database.sql`); `frontend` (textos nuevos de la sección 5; `restoreTestDue` solo si H-87 a); qa (casos 19 a 30 de 6.2).
 - **frontend:** sección 5 (cierre de caja, aviso general, pantalla de copias, pantalla de auditoría con los cinco filtros de H-86 b en la URL). La auditoría y sus menús solo para el dueño.
-- **qa:** sección 6 completa (en el visor, los casos 10 a 16 de H-86 b) y la verificación en Windows (ADR 006 sección 10).
-- **seguridad:** revisar en especial: cuenta del servicio y permisos de `.env` y carpetas, PostgreSQL solo en la PC, usuarios de base y `grants.sql`, contraseñas fuera del registro, firewall, el visor (solo dueño, sin secretos), la lectura de planillas (archivo no confiable) y **si conviene cifrar las copias** (ADR 006 6.1).
-- **documentacion:** manual de instalación (ADR 006 sección 8), actualización (sección 9), restauración (sección 7), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría" (cómo filtrar por fechas, persona, acción y puerta, y cómo buscar el historial de un registro, por ejemplo "venta 1532").
+- **qa:** sección 6 completa (en el visor, los casos 10 a 16 de H-86 b; en copias, los casos 19 a 30 del cifrado) y la verificación en Windows (ADR 006 sección 10).
+- **seguridad:** revisar en especial: cuenta del servicio y permisos de `.env` y carpetas, PostgreSQL solo en la PC, usuarios de base y `grants.sql`, contraseñas fuera del registro, firewall, el visor (solo dueño, sin secretos), la lectura de planillas (archivo no confiable) y el **cifrado de las copias** (ADR 006 6.7: orden, carpeta temporal, permisos de `tools\age`, clave privada nunca en la PC, riesgos que quedan de 6.7.1).
+- **documentacion:** manual de instalación (ADR 006 sección 8, con `age` y la clave, 6.7.5), actualización (sección 9), restauración (sección 7, con el descifrado) y prueba mensual (6.7.9), `owner:reset`, Google Drive para escritorio, recomendación de UPS, y guías de uso: "Copias de seguridad" y "Auditoría" (cómo filtrar por fechas, persona, acción y puerta, y cómo buscar el historial de un registro, por ejemplo "venta 1532").

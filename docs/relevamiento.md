@@ -258,3 +258,14 @@ En H-77 a H-81 se aceptaron todas las recomendaciones del arquitecto (`requisito
 | Celda vacía (decisión prudente) | Una **celda vacía nunca borra** un valor de un producto que ya existe: significa "no cambia". Para quitar un dato (por ejemplo, el código o las unidades por bulto) se usa la ficha del producto. |
 
 En H-82 a H-86 se aceptaron todas las recomendaciones del arquitecto, y también sus tres decisiones prudentes (`requisitos.md` 7.12, `docs/api/importacion-productos.md` 14, `docs/api/copias-y-auditoria.md` 8).
+
+## Etapa 8: copias cifradas (decisiones del dueño, 2026-12-10)
+
+Después de la revisión de `seguridad` de la etapa 8 (hallazgo **A1**: un empleado podía copiar un archivo de copia de seguridad y ver costos, ganancia y los hashes de las contraseñas).
+
+| Tema | Decisión |
+|---|---|
+| ¿Los empleados usan la misma sesión de Windows que corre Google Drive con las copias? | **Sí, la misma sesión.** Por eso el hallazgo A1 queda en **Alto**: sin cifrar, cualquiera que use la PC puede llevarse una copia. |
+| ¿Se cifran las copias? | **Sí**, con cifrado de **clave pública**: la PC solo guarda la clave **pública** (sirve para cifrar, no para abrir). La clave **privada** la guarda el dueño **fuera de la PC, en dos lugares**: una en su casa (papel o pendrive) y otra en otro lugar. **Prueba de restauración cada mes.** El dueño sabe y acepta que **si se pierden las dos copias de la clave privada, se pierden todas las copias cifradas** (no se pueden abrir). Recomendación de `seguridad`. Diseño: ADR 006 6.7 (herramienta `age`). |
+
+Quedan dos preguntas que aparecieron al diseñarlo: **H-87** (¿avisar en pantalla si pasó un mes sin probar las copias?) y **H-88** (¿cada cuánto se prueba la segunda copia de la clave?), en `requisitos.md` 7.12. Para la instalación hay que pedirle al dueño quién guarda cada copia de la clave y dónde (ADR 006 sección 13, datos 17 y 18).
