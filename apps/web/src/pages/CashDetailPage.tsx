@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal, formatMoney } from '@kiosco/shared';
+import { CloseBackupResult } from '../components/backups/CloseBackupResult';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { DifferenceValue } from '../components/cash/DifferenceValue';
@@ -23,7 +24,7 @@ import {
   hasOpeningDifference,
 } from '../lib/cash/labels';
 import type { CashSessionDetail } from '../lib/cash/types';
-import { formatDateTime } from '@kiosco/shared';
+import { formatDateTime, type CloseCashSessionBackup } from '@kiosco/shared';
 import { salesApi } from '../lib/sales/api';
 import { SHIFT_LABELS, formatBusinessDate } from '../lib/sales/labels';
 import { useIsRemote } from '../lib/useRole';
@@ -32,7 +33,12 @@ export function CashDetailPage() {
   const params = useParams();
   const id = Number(params.id);
   const location = useLocation();
-  const justClosed = (location.state as { justClosed?: boolean } | null)?.justClosed === true;
+  const closeState = location.state as {
+    justClosed?: boolean;
+    backup?: CloseCashSessionBackup | null;
+  } | null;
+  const justClosed = closeState?.justClosed === true;
+  const backup = closeState?.backup ?? null;
   const valid = Number.isInteger(id) && id > 0;
 
   const detail = useQuery({
@@ -74,12 +80,20 @@ export function CashDetailPage() {
   return (
     <div className="page">
       {back}
-      <CashDetail session={detail.data} justClosed={justClosed} />
+      <CashDetail session={detail.data} justClosed={justClosed} backup={backup} />
     </div>
   );
 }
 
-function CashDetail({ session, justClosed }: { session: CashSessionDetail; justClosed: boolean }) {
+function CashDetail({
+  session,
+  justClosed,
+  backup,
+}: {
+  session: CashSessionDetail;
+  justClosed: boolean;
+  backup: CloseCashSessionBackup | null;
+}) {
   const remote = useIsRemote();
   const [moving, setMoving] = useState(false);
   const closed = session.status === 'CLOSED';
@@ -106,6 +120,7 @@ function CashDetail({ session, justClosed }: { session: CashSessionDetail; justC
       {justClosed && closed && (
         <Notice variant="success">La caja quedó cerrada. Este es el resultado.</Notice>
       )}
+      {justClosed && closed && backup && <CloseBackupResult backup={backup} />}
 
       <section className="panel panel--wide arqueo" aria-labelledby="arqueo-title">
         <h2 id="arqueo-title">Arqueo del efectivo</h2>

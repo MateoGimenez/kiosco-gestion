@@ -21,7 +21,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/proveedores', label: 'Proveedores', roles: ['OWNER', 'MANAGER'] },
   { to: '/reportes', label: 'Reportes', roles: ['OWNER', 'MANAGER'] },
   { to: '/reponer', label: 'Para reponer', roles: ['OWNER', 'MANAGER'] },
+  { to: '/copias', label: 'Copias', roles: ['OWNER', 'MANAGER'] },
   { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
+  { to: '/auditoria', label: 'Auditoría', roles: ['OWNER'] },
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ];
 

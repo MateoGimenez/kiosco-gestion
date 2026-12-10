@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { BackupBanner } from '../components/backups/BackupBanner';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { useAuth } from '../lib/auth-context';
@@ -72,6 +73,7 @@ export function AppLayout() {
             </Notice>
           </div>
         )}
+        {!locked && <BackupBanner />}
       </header>
       <main className={`content${location.pathname.startsWith('/vender') ? ' content--wide' : ''}`}>
         <Outlet />

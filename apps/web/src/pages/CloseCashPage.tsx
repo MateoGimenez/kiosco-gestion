@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CloseBackupResult } from '../components/backups/CloseBackupResult';
 import { BillCounter } from '../components/cash/BillCounter';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -14,8 +15,10 @@ import { TextAreaField } from '../components/TextAreaField';
 import { TextField } from '../components/TextField';
 import { useAuth } from '../lib/auth-context';
 import { ApiError } from '../lib/api';
+import { backupKeys } from '../lib/backups/api';
 import { cashApi, cashKeys, isEmployeeView } from '../lib/cash/api';
 import { formatCash } from '../lib/cash/labels';
+import type { CloseCashSessionBackup } from '@kiosco/shared';
 import type { CashSessionClosedPublic, CloseResult } from '../lib/cash/types';
 import { useCurrentCash } from '../lib/cash/useCurrentCash';
 import { toApiNumber } from '../lib/catalog/decimalInput';
@@ -38,7 +41,9 @@ export function CloseCashPage() {
   const [error, setError] = useState<string | undefined>();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [done, setDone] = useState<
-    { kind: 'public'; session: CashSessionClosedPublic } | { kind: 'already' } | null
+    | { kind: 'public'; session: CashSessionClosedPublic; backup: CloseCashSessionBackup | null }
+    | { kind: 'already' }
+    | null
   >(null);
 
   const session = cash.data?.cashSession ?? null;
@@ -56,9 +61,14 @@ export function CloseCashPage() {
       void queryClient.invalidateQueries({ queryKey: salesKeys.currentCash });
       if (result.kind === 'detail') {
         queryClient.setQueryData(cashKeys.detail(result.session.id), result.session);
-        void navigate(`/caja/${result.session.id}`, { replace: true, state: { justClosed: true } });
+        void queryClient.invalidateQueries({ queryKey: backupKeys.all });
+        void navigate(`/caja/${result.session.id}`, {
+          replace: true,
+          state: { justClosed: true, backup: result.backup },
+        });
       } else {
-        setDone({ kind: 'public', session: result.session });
+        void queryClient.invalidateQueries({ queryKey: backupKeys.all });
+        setDone({ kind: 'public', session: result.session, backup: result.backup });
       }
     },
     onError: (err) => {
@@ -103,6 +113,7 @@ export function CloseCashPage() {
           ) : (
             <p>La caja ya quedó cerrada.</p>
           )}
+          {done.kind === 'public' && done.backup && <CloseBackupResult backup={done.backup} />}
           <div className="form__actions">
             <Link className="btn btn--primary btn--large" to="/">
               Volver al inicio
