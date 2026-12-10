@@ -1,6 +1,10 @@
 // Acciones de auditoría (NF-08). `AuditLog.action` es un String en la base; esta es la lista de referencia.
 export const AUDIT_ACTIONS = {
   ACCESS_DENIED: 'ACCESS_DENIED',
+  /** La escribe el servicio al notar otra clave pública de copias (ADR 006 6.7.6). */
+  BACKUP_KEY_CHANGED: 'BACKUP_KEY_CHANGED',
+  /** La escribe `npm run backup:test-restore` (ADR 006 6.7.9). */
+  BACKUP_RESTORE_TEST: 'BACKUP_RESTORE_TEST',
   BULK_PRICE_UPDATE: 'BULK_PRICE_UPDATE',
   CASH_MOVEMENT_IN: 'CASH_MOVEMENT_IN',
   CASH_MOVEMENT_OUT: 'CASH_MOVEMENT_OUT',
@@ -54,6 +58,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
  * En `ACCESS_DENIED` el tipo es `Route` y el id es la ruta (ver modelo-datos.md 2.21).
  */
 export const AUDIT_ENTITY_TYPES = [
+  'Backup',
   'BulkPriceUpdate',
   'CashMovement',
   'CashSession',
@@ -93,6 +98,11 @@ export type AuditActionGroup = (typeof AUDIT_ACTION_GROUPS)[number];
 export const AUDIT_ACTION_LABELS: Record<AuditAction, { label: string; group: AuditActionGroup }> =
   {
     ACCESS_DENIED: { label: 'Acceso rechazado', group: 'Usuarios y accesos' },
+    BACKUP_KEY_CHANGED: { label: 'Cambio de la clave de las copias', group: 'Configuración' },
+    BACKUP_RESTORE_TEST: {
+      label: 'Prueba de restauración de copias',
+      group: 'Configuración',
+    },
     BULK_PRICE_UPDATE: { label: 'Aumento masivo de precios', group: 'Precios' },
     CASH_MOVEMENT_IN: { label: 'Ingreso de efectivo a la caja', group: 'Caja' },
     CASH_MOVEMENT_OUT: { label: 'Retiro de efectivo de la caja', group: 'Caja' },

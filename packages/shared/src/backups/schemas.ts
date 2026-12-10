@@ -36,9 +36,12 @@ export const BACKUP_ERROR_CODES = [
   'BACKUP_DIR_NOT_WRITABLE',
   'BACKUP_TOOL_NOT_FOUND',
   'BACKUP_TOOL_VERSION',
+  'BACKUP_KEY_MISSING',
+  'BACKUP_KEY_INVALID',
   'BACKUP_DISK_FULL',
   'BACKUP_DUMP_FAILED',
   'BACKUP_VERIFY_FAILED',
+  'BACKUP_ENCRYPT_FAILED',
   'BACKUP_TIMEOUT',
   'BACKUP_ATTACHMENTS_FAILED',
   'BACKUP_INTERRUPTED',
@@ -85,6 +88,21 @@ export const BackupStatusSchema = z.object({
     lastCopyAt: z.string().nullable(),
   }),
   clockWarning: z.boolean(),
+  /** Cifrado (ADR 006 6.7). */
+  encryption: z.object({
+    /** "…" + últimos 8 caracteres de la clave pública en uso; `null` si falta o no sirve. */
+    recipientHint: z.string().nullable(),
+  }),
+  /** El `BACKUP_RESTORE_TEST` más nuevo de la auditoría; `null` si nunca hubo. */
+  lastRestoreTest: z
+    .object({
+      at: z.string(),
+      result: z.enum(['OK', 'FAILED']),
+      fileName: z.string().nullable(),
+    })
+    .nullable(),
+  /** H-87 a): solo para el dueño. `true` = pasaron más de 31 días sin una prueba exitosa, o la última falló. */
+  restoreTestDue: z.boolean().optional(),
   checkedAt: z.string(),
 });
 export type BackupStatus = z.infer<typeof BackupStatusSchema>;
@@ -111,3 +129,6 @@ export const BACKUP_KEEP_ALL_DAYS = 7;
 export const BACKUP_KEEP_DAILY_DAYS = 30;
 /** Nunca quedan menos de N copias en total (protege contra un reloj adelantado). */
 export const BACKUP_MIN_COPIES = 7;
+
+/** H-87 a) (decidido por el dueño): días sin una prueba de restauración exitosa a partir de los cuales se avisa. */
+export const BACKUP_RESTORE_TEST_MAX_DAYS = 31;

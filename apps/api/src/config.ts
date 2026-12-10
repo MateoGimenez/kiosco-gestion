@@ -80,6 +80,14 @@ export interface BackupConfig {
   /** Usuario de solo lectura. Nunca se registra: lleva la contraseña. */
   databaseUrl: string | null;
   pgBinDir: string | null;
+  /** Dónde está `age` (vacío = PATH). */
+  ageBinDir: string | null;
+  /**
+   * Clave PÚBLICA `age1pq1…` con la que se cifra todo. `null` si falta o no sirve (mirá `ageRecipientProblem`): una
+   * clave privada pegada por error NUNCA se guarda acá (ni se registra).
+   */
+  ageRecipient: string | null;
+  ageRecipientProblem: 'MISSING' | 'INVALID' | 'PRIVATE_KEY' | null;
   maxAgeHours: number;
   /** Problemas de la configuración (sin valores): la API arranca igual y el estado dice NOT_CONFIGURED. */
   problems: string[];
@@ -92,6 +100,8 @@ function parseBackupConfig(env: {
   BACKUP_EXTRA_DIR?: string | undefined;
   BACKUP_DATABASE_URL?: string | undefined;
   PG_BIN_DIR?: string | undefined;
+  AGE_BIN_DIR?: string | undefined;
+  BACKUP_AGE_RECIPIENT?: string | undefined;
   BACKUP_MAX_AGE_HOURS?: string | undefined;
 }): BackupConfig {
   const problems: string[] = [];
@@ -127,12 +137,23 @@ function parseBackupConfig(env: {
       }
     }
   }
+  // Clave pública de cifrado (ADR 006 6.7.7). El valor jamás va a un mensaje.
+  const rawRecipient = (env.BACKUP_AGE_RECIPIENT ?? '').trim();
+  let ageRecipient: string | null = null;
+  let ageRecipientProblem: BackupConfig['ageRecipientProblem'] = null;
+  if (!rawRecipient) ageRecipientProblem = 'MISSING';
+  else if (/^AGE-SECRET-KEY-/i.test(rawRecipient)) ageRecipientProblem = 'PRIVATE_KEY';
+  else if (!/^age1pq1[a-z0-9]+$/.test(rawRecipient)) ageRecipientProblem = 'INVALID';
+  else ageRecipient = rawRecipient;
   return {
     dir,
     tmpDir,
     extraDir,
     databaseUrl: env.BACKUP_DATABASE_URL || null,
     pgBinDir: env.PG_BIN_DIR ? resolve(REPO_ROOT, env.PG_BIN_DIR) : null,
+    ageBinDir: env.AGE_BIN_DIR ? resolve(REPO_ROOT, env.AGE_BIN_DIR) : null,
+    ageRecipient,
+    ageRecipientProblem,
     maxAgeHours,
     problems,
   };
@@ -193,6 +214,8 @@ const envSchema = z
     BACKUP_EXTRA_DIR: z.string().trim().optional(),
     BACKUP_DATABASE_URL: z.string().trim().optional(),
     PG_BIN_DIR: z.string().trim().optional(),
+    AGE_BIN_DIR: z.string().trim().optional(),
+    BACKUP_AGE_RECIPIENT: z.string().trim().optional(),
     BACKUP_MAX_AGE_HOURS: z.string().trim().optional(),
   })
   .superRefine((env, ctx) => {

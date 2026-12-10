@@ -1,4 +1,4 @@
-// Nombre de los archivos de copia (ADR 006 6.3): `kiosco_AAAAMMDD-HHMMSS_<motivo>.dump`, con la hora de Buenos Aires.
+// Nombre de los archivos de copia (ADR 006 6.3): `kiosco_AAAAMMDD-HHMMSS_<motivo>.dump.age` (un .dump cifrado con `age`), con la hora de Buenos Aires.
 // SOLO los archivos que cumplen la expresión exacta son copias válidas: la fecha de la última copia sale del nombre y
 // la limpieza nunca toca otra cosa (ni `.partial`, ni "Copia de ...", ni lo que alguien haya dejado en la carpeta).
 import {
@@ -9,7 +9,7 @@ import {
 } from '@kiosco/shared';
 
 export const BACKUP_FILE_PATTERN =
-  /^kiosco_(\d{8})-(\d{6})_(cierre|arranque|control|manual)\.dump$/;
+  /^kiosco_(\d{8})-(\d{6})_(cierre|arranque|control|manual)\.dump\.age$/;
 
 const TAG_TO_REASON = Object.fromEntries(
   BACKUP_REASONS.map((r) => [BACKUP_REASON_FILE_TAGS[r], r]),
@@ -28,10 +28,15 @@ function wallParts(instant: Date): { date: string; time: string } {
   };
 }
 
-/** `kiosco_20261206-213512_cierre.dump` para el instante dado. */
+/** `kiosco_20261206-213512_cierre.dump.age` para el instante dado. */
 export function formatBackupFileName(instant: Date, reason: BackupReason): string {
   const { date, time } = wallParts(instant);
-  return `kiosco_${date}-${time}_${BACKUP_REASON_FILE_TAGS[reason]}.dump`;
+  return `kiosco_${date}-${time}_${BACKUP_REASON_FILE_TAGS[reason]}.dump.age`;
+}
+
+/** Nombre del volcado en claro (temporal) de una copia: el mismo sin el `.age` final. */
+export function plainDumpName(backupName: string): string {
+  return backupName.replace(/\.age$/, '');
 }
 
 export interface ParsedBackupName {
