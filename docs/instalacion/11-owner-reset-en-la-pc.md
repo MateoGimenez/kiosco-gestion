@@ -44,7 +44,11 @@ Para el uso del comando (las preguntas paso a paso), la guía del manual es la [
 Queda en la auditoría del sistema como un cambio hecho **desde la consola** (puerta `Consola`). El dueño lo puede ver en la pantalla **Auditoría** ([guía 39](../manual/39-auditoria.md)).
 
 > [!NOTE]
-> Después de usar el comando, el historial de PowerShell puede tener el nombre de usuario (no la contraseña). Si la PC la usan varias personas, borralo con el comando de la [guía 04, paso 5](04-base-usuarios-y-env.md).
+> Después de usar el comando, el historial de PowerShell puede tener el nombre de usuario (no la contraseña). Si la PC la usan varias personas, conviene borrar ese historial:
+>
+> ```powershell
+> Remove-Item (Get-PSReadLineOption).HistorySavePath -ErrorAction SilentlyContinue
+> ```
 
 ## Si no funciona
 

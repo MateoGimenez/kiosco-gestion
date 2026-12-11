@@ -108,7 +108,8 @@ Resumen de lo que hace la guía:
 2. Instalar PostgreSQL 16 y crear la base y sus tres usuarios con `deploy/windows/sql/setup-database.sql` (las claves se escriben en el momento, nunca en archivos).
 3. Instalar Node 24, `npm ci` y `npm run build`, y crear el `.env` desde `.env.example`.
 4. Migrar y dar permisos con `deploy/windows/update-db.ps1` (pide la clave del usuario dueño de las tablas), cargar datos de producción con `npm run db:seed:production` y crear al dueño con `npm run owner:reset`.
-5. Instalar el servicio con `deploy/windows/install-service.ps1` (WinSW, cuenta `kiosco-svc` sin permisos de administrador) y el firewall con `deploy/windows/firewall.ps1`.
+5. Instalar el servicio con `deploy/windows/install-service.ps1` (WinSW, con la cuenta virtual `NT SERVICE\kiosco-api`, que no tiene contraseña ni permisos de administrador; también instala `age` para cifrar las copias) y el firewall con `deploy/windows/firewall.ps1`.
+6. Generar la clave de las copias con el dueño (`deploy/windows/set-backup-key.ps1`; la clave privada queda fuera de la PC) y hacer la prueba de restauración con `npm run backup:test-restore`.
 
 > [!WARNING]
 > En producción, `JWT_SECRET`, las claves de la base y las de Windows **nunca** van en un archivo del repositorio ni en el historial de la consola. Todo lo de `.env` queda solo en la PC, con permisos restringidos.
@@ -259,7 +260,7 @@ Las fotos y los PDF de las compras **no se guardan en la base de datos**: quedan
 
 - **Dónde queda en desarrollo:** `./data/uploads`, dentro de la raíz del repo. La carpeta `/data/` está en `.gitignore`: esos archivos **nunca se suben a git**.
 - **En la PC del kiosco:** poner una ruta absoluta **fuera del repo**, por ejemplo `UPLOADS_DIR=C:\Kiosco\adjuntos`. La API crea la carpeta si no existe, y si no puede escribir en ella, **no arranca**.
-- **Backups (etapa 8):** la carpeta `UPLOADS_DIR` tiene que estar incluida en las copias de seguridad, junto con la base. Una copia solo de la base no tiene las facturas.
+- **Backups (etapa 8):** las copias de seguridad incluyen la carpeta `UPLOADS_DIR` (espejo cifrado, un archivo por adjunto, en `BACKUP_DIR\adjuntos`), junto con la base. Una copia solo de la base no tiene las facturas.
 - **No es una carpeta web:** los archivos solo se ven a través de la API, y solo encargado y dueño.
 
 ## Notas técnicas

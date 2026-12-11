@@ -101,11 +101,22 @@ Fecha de la reunión: ____________________ Persona de contacto: ________________
   - Contraseña de administrador de Windows: ______________________________
   - *Para qué:* restaurar y actualizar (guías 09 y 10). **Si se pierden `postgres` y `kiosco_owner`, no se puede actualizar ni restaurar sin reinstalar PostgreSQL.**
 
+- [ ] **17. Quién guarda las dos copias de la clave privada de las copias, y dónde.** Es la clave que abre todas las copias.
+  - Copia 1 (pendrive; es la que se usa en la prueba mensual): quién la guarda ______________________ y dónde ______________________
+  - Copia 2 (papel o pendrive) en **otro lugar**: quién la guarda ______________________ y dónde ______________________
+  - Hace falta un **pendrive propio para la clave**, distinto del de la copia extra. Si la copia 2 es de papel: una impresora o escribirla a mano en mayúsculas.
+  - *Para qué:* sin la clave privada no se puede abrir ninguna copia (guía 07, paso 1). **El dueño tiene que estar presente** cuando se genera la clave. No anotar la clave acá.
+
+- [ ] **18. Quién hace la prueba mensual de la copia.**
+  - ¿El dueño solo, o con quien instaló? ______________________ ¿Puede traer la copia 1 de la clave y la contraseña de `kiosco_owner` una vez por mes? ☐ Sí ☐ No
+  - *Para qué:* prueba mensual de restauración (guía 10). Cada 6 meses se prueba la copia 2.
+  - *Cuándo:* la prueba número 0 se hace juntos, al instalar (guía 07, paso 1).
+
 ---
 
 ## Antes de irse
 
 - [ ] Las contraseñas de la base y del servicio están **solo** en el gestor o el sobre del dueño.
-- [ ] El historial de PowerShell se borró (guía 04, paso 5).
+- [ ] No quedó ninguna clave escrita en archivos, notas ni en la línea de comandos.
 - [ ] El dueño tiene la lista de quién guarda cada clave de emergencia.
 - [ ] El dueño sabe dónde están las guías de `docs/instalacion/` y el manual.

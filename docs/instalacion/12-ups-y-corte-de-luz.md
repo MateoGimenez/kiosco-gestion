@@ -13,7 +13,7 @@ El sistema **no necesita** un UPS para funcionar, pero es muy recomendable (NF-1
 Al elegir uno:
 
 - Un UPS de **línea interactiva** es suficiente para una PC de escritorio de oficina.
-- La **autonomía** (cuántos minutos aguanta) la define el técnico según el consumo de la PC y del router. La lista de datos del cliente está en la [guía 13](13-datos-del-cliente.md), punto 14. <!-- PENDIENTE: definir modelo y autonomía con el cliente -->.
+- La **autonomía** (cuántos minutos aguanta) la define el técnico según el consumo de la PC y del router. La lista de datos del cliente está en la [guía 13](13-datos-del-cliente.md), punto 14. <!-- PENDIENTE: modelo y autonomía del UPS, a definir con el cliente --> (comprobar en la PC).
 - Si el UPS trae un programa para apagar la PC cuando se acaba la batería, se configura para que apague con margen. **(a consultar con el técnico)**.
 
 > [!NOTE]
@@ -35,7 +35,7 @@ El sistema está diseñado para que, después de un corte:
 2. **Entrá** al sistema desde la PC o la tablet.
 3. **Revisá la última venta** en **Ventas** antes de cobrar de nuevo algo que estaba en proceso. Si la venta ya está, **no la vuelvas a cargar**.
 4. **Si aparece el aviso de caja de un día anterior**, seguí la [guía 23 del manual](../manual/23-caja-de-un-dia-anterior.md).
-5. **Mirá el estado de las copias** (**Copias de seguridad** <!-- PENDIENTE: nombre de la pantalla de copias -->). Si dice que la última copia falló, avisá al desarrollador. Si el aviso es amarillo (la copia es vieja), se puede hacer una a mano (ver abajo).
+5. **Mirá el estado de las copias** (menú **Sistema**, opción **Copias**, o los avisos de arriba de la pantalla). Si la banda es roja y dice que la última copia falló o que las copias están frenadas, avisá al desarrollador: mientras tanto no se está guardando ninguna copia. Si el aviso es amarillo (la copia es vieja), se puede hacer una a mano (ver abajo).
 6. **Si el sistema no responde:** en la PC, `Get-Service kiosco-api` tiene que estar en **Running**. Si no lo está, `Start-Service kiosco-api`. Si no arranca, mirá `C:\kiosco\data\logs` y avisá al desarrollador.
 
 Para hacer una copia a mano después de un corte (como administrador, en `C:\kiosco\app`):

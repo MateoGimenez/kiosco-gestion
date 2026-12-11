@@ -102,3 +102,23 @@ export const SEED_PRICING = {
   candyB: { name: 'Caramelo B Precios E2E', barcode: '7790000003069' },
   bar: { name: 'Barra Precios E2E', barcode: '7790000003076' },
 } as const;
+
+/**
+ * Catálogo y planilla de la importación desde Excel (importacion-auditoria.spec.ts, etapa 8). Los productos los crea
+ * el propio spec por la base de pruebas y nadie más los toca. La categoría "Lácteos Imp E2E" no existe: la crea la importación.
+ */
+export const SEED_IMPORT = {
+  category: 'Almacén Imp E2E',
+  subcategory: 'Panificados Imp E2E',
+  newCategory: 'Lácteos Imp E2E',
+  newSubcategory: 'Quesos Imp E2E',
+  /** Neto 1.000, final 1.210, precio 1.500, stock 10: la planilla lo sube a 1.700. */
+  priceUp: { name: 'Gaseosa Sube Imp E2E', barcode: '7790000004011' },
+  /** Neto 1.000, final 1.210, precio 1.500, stock 12: la planilla lo baja a 1.300. */
+  priceDown: { name: 'Alfajor Baja Imp E2E', barcode: '7790000004028' },
+  /** Sin código de barras, por kg, precio 3.000, stock 7: la planilla lo trae en minúsculas y sin código. */
+  byName: { name: 'Pan de campo Imp E2E', stock: '7' },
+  newInExisting: { name: 'Dulce Nuevo Imp E2E', barcode: '7790000004042' },
+  newInNewCategory: { name: 'Queso Nuevo Imp E2E', barcode: '7790000004035' },
+  wrongUnit: { name: 'Galletitas Error Imp E2E', barcode: '7790000004059' },
+} as const;

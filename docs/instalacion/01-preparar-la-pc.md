@@ -32,15 +32,20 @@ Necesitás: la cuenta de administrador de Windows y la PC conectada a internet.
 
 **Cómo verificar:** `Get-TimeZone` muestra `(UTC-03:00) Buenos Aires`. Si el reloj está mal, las copias y el "día de trabajo" salen mal. (comprobar en la PC)
 
-## Paso 3: usuario del día a día sin permisos de administrador
+## Paso 3: usuario del día a día: **estándar**, no administrador
 
 1. Creá un usuario **estándar** para el mostrador (por ejemplo, `mostrador`). Configuración > Cuentas > Otros usuarios.
-2. La contraseña de ese usuario la elige el dueño y **no** la sabe el servicio.
-3. Ese usuario es el que tiene **Google Drive para escritorio** (guía 07) y el que usa el personal.
+2. La contraseña de ese usuario la elige el dueño.
+3. Ese usuario es el que usa **el personal** y el que tiene **Google Drive para escritorio** (guía 07).
 
-**Por qué:** los permisos de las carpetas protegen el `.env` y el código frente a cualquier usuario que no sea administrador. Si el usuario diario fuera administrador, esa protección no lo frena.
+**Por qué tiene que ser estándar:** los empleados usan **la misma sesión de Windows** para vender. Si esa cuenta fuera administradora, cualquiera del personal podría leer el archivo de configuración (con las claves de la base), la base entera y las copias en claro. Con el cifrado de las copias, esa protección no alcanza si la cuenta es administradora.
 
-**Cómo verificar:** en Configuración > Cuentas > Otros usuarios, el usuario figura como **Cuenta local** y **Estándar** (o "Usuario estándar"). (comprobar en la PC)
+La cuenta de **administrador** queda solo para instalar, actualizar, restaurar y hacer la prueba mensual de las copias. Su contraseña no la sabe el personal.
+
+> [!WARNING]
+> Si hoy la PC se usa con una cuenta de administrador para el día a día, hablalo con el dueño **antes** de instalar: hay que crear el usuario estándar y pasar el trabajo a esa cuenta. Es el dato 10 de la [lista de datos del cliente](13-datos-del-cliente.md).
+
+**Cómo verificar:** en Configuración > Cuentas > Otros usuarios, el usuario del mostrador figura como **Cuenta local** y con tipo **Estándar** (o "Usuario estándar"). (comprobar en la PC)
 
 ## Paso 4: inicio rápido de Windows, apagado
 
@@ -88,7 +93,7 @@ Antes de instalar, dejá Windows **actualizado** y sin reinicios pendientes. Es 
 
 - [ ] `Get-Culture` da `es-AR`.
 - [ ] `Get-TimeZone` da `(UTC-03:00) Buenos Aires`.
-- [ ] Existe el usuario estándar del mostrador.
+- [ ] Existe el usuario del mostrador y es **estándar** (no administrador).
 - [ ] El inicio rápido está apagado (`powercfg /h off` o la casilla).
 - [ ] La PC no se suspende cuando está enchufada.
 - [ ] La red del local figura como **Privada**.

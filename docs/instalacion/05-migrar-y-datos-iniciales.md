@@ -70,7 +70,7 @@ La contraseña que elige el dueño acá **no** le pide cambio al entrar. Es la q
 El procedimiento completo está en la [guía 11](11-owner-reset-en-la-pc.md) (para cuando el dueño olvida su clave).
 
 > [!NOTE]
-> Los demás usuarios (encargados y empleados) los carga el dueño desde la pantalla **Usuarios**, después de entrar. <!-- PENDIENTE: confirmar el nombre exacto del menú si cambia en la pantalla final -->.
+> Los demás usuarios (encargados y empleados) los carga el dueño después de entrar: menú **Sistema**, opción **Usuarios** (solo el dueño lo ve).
 
 ## Listo cuando
 

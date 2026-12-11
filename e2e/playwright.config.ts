@@ -1,8 +1,9 @@
 // Configuración de Playwright (tests e2e). Se corre desde la raíz: `npm run test:e2e`.
 // Levanta la API y la web en puertos propios (no pisa un `npm run dev` abierto) y siempre
 // contra la base `kiosco_test`: si DATABASE_URL_TEST no termina en `_test`, se aborta.
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,37 @@ const executablePath = !process.env.CI && existsSync(localChromium) ? localChrom
 // carga también en el proceso de los workers: la variable hace que todos usen la misma carpeta.
 process.env.E2E_UPLOADS_DIR ??= mkdtempSync(join(tmpdir(), 'kiosco-e2e-uploads-'));
 
+// Copias de seguridad cifradas (etapa 8): solo si hay un `age` 1.3 o más nuevo en AGE_BIN_DIR (en CI lo instala
+// el workflow). Todo va a una carpeta temporal propia de la corrida, con un par de claves de PRUEBA recién
+// generado: la clave privada queda ahí (nunca en el repo) y se borra al terminar. Sin `age`, las copias quedan
+// apagadas y el spec de copias se saltea.
+function backupEnv(): Record<string, string> {
+  const ageDir = process.env.AGE_BIN_DIR;
+  if (!ageDir || !existsSync(join(ageDir, 'age-keygen'))) return {};
+  if (!process.env.E2E_BACKUP_ROOT) {
+    const root = mkdtempSync(join(tmpdir(), 'kiosco-e2e-backup-'));
+    mkdirSync(join(root, 'copias'));
+    mkdirSync(join(root, 'tmp'));
+    const keyFile = join(root, 'clave-privada-de-prueba.txt');
+    execFileSync(join(ageDir, 'age-keygen'), ['-pq', '-o', keyFile], { stdio: 'ignore' });
+    process.env.E2E_BACKUP_ROOT = root;
+    process.env.E2E_BACKUP_KEY_FILE = keyFile;
+    process.env.E2E_BACKUP_RECIPIENT = execFileSync(join(ageDir, 'age-keygen'), ['-y', keyFile], {
+      encoding: 'utf8',
+    }).trim();
+  }
+  // pg_dump solo lee: se conecta a la base de pruebas (sin el parámetro `schema` de Prisma, que pg_dump no entiende).
+  const url = new URL(testDatabaseUrl!);
+  url.search = '';
+  return {
+    BACKUP_DIR: join(process.env.E2E_BACKUP_ROOT, 'copias'),
+    BACKUP_TMP_DIR: join(process.env.E2E_BACKUP_ROOT, 'tmp'),
+    BACKUP_DATABASE_URL: url.toString(),
+    BACKUP_AGE_RECIPIENT: process.env.E2E_BACKUP_RECIPIENT!,
+    AGE_BIN_DIR: ageDir,
+  };
+}
+
 // Entorno de los dos servidores: base de pruebas, puertos de e2e y sin salir de la máquina.
 const serverEnv = {
   ...(process.env as Record<string, string>),
@@ -51,6 +83,7 @@ const serverEnv = {
   // Los e2e entran muchas veces desde la misma IP en pocos minutos: sin esto, el límite por minuto
   // de la puerta local (30 por IP) corta los tests con LOGIN_RATE_LIMITED. Los bloqueos por usuario siguen igual.
   LOGIN_MAX_PER_MINUTE_IP: '1000',
+  ...backupEnv(),
 };
 
 export default defineConfig({

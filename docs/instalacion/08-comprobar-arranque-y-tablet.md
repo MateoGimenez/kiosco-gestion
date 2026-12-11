@@ -1,8 +1,8 @@
 # 08. Comprobar el arranque y entrar desde una tablet
 
-Para: quien instala. Esta guía es la **prueba final** de la instalación: que el sistema arranca solo al reiniciar la PC y que se puede entrar desde una tablet por el WiFi del local.
+Para: quien instala. Esta guía es la **prueba final** de la instalación: que el sistema arranca solo al reiniciar la PC, que se puede entrar desde una tablet por el WiFi del local y que las copias quedan bien cifradas.
 
-Necesitás: todo instalado (guías 01 a 07), una tablet o celular conectado al **WiFi del personal** y la IP fija de la PC.
+Necesitás: todo instalado (guías 01 a 07), una tablet o celular conectado al **WiFi del personal**, la IP fija de la PC y las dos copias de la clave del dueño (para la prueba de las copias).
 
 > [!WARNING]
 > Hacé estas pruebas **antes de dejar la PC al cliente**, o en un momento en que no haya caja abierta. No desenchufes la PC ni la reinicies mientras alguien está vendiendo.
@@ -58,7 +58,21 @@ Es la medición de rendimiento del ADR 006 (sección 10). Se hace **una vez**, c
 
 <!-- PENDIENTE: el procedimiento de medición con `npm run bench:login` necesita un usuario y una clave de prueba; definir con backend cómo se corre sin escribir la clave en un archivo ni en el historial -->.
 
-## Paso 5: prueba de corte de luz (solo en la PC de prueba)
+## Paso 5: comprobar las copias cifradas
+
+Estas comprobaciones son de las copias. Si alguna falla, no sigas con la entrega.
+
+1. **Solo archivos cifrados.** En `C:\KioscoCopias` y en el pendrive de copias (si hay) tiene que haber solo `.dump.age`, `.age` y `CLAVE-PUBLICA.txt`. Ningún `.dump` ni foto sin cifrar.
+   - Abrí un `.dump.age` con el Bloc de notas: tiene que empezar con `age-encryption.org/v1` y después, basura. Si se ve texto de la base o una foto, hay un problema grave: avisá al desarrollador.
+2. **El usuario del mostrador no puede entrar a lo sensible.** Iniciá sesión con ese usuario (no con el de administrador) y tratá de abrir `C:\kiosco\data\backup-tmp`, `C:\kiosco\data\restaurar`, `C:\kiosco\app\.env` y la carpeta de datos de PostgreSQL (`C:\Program Files\PostgreSQL\16\data`). Tiene que decir **"Acceso denegado"** en todas.
+3. **El usuario del mostrador no es administrador.** Configuración > Cuentas: el usuario figura como **Estándar** (guía 01).
+4. **No se puede cambiar `age`.** Con el usuario del mostrador, intentá crear un archivo en `C:\kiosco\tools\age`: tiene que dar **Acceso denegado**.
+5. **Sin clave, no hay copias.** Como administrador, dejá `BACKUP_AGE_RECIPIENT` vacía en el `.env`, reiniciá el servicio y cerrá una caja. Tiene que aparecer el aviso rojo "Las copias de seguridad están frenadas" y **no** puede aparecer ningún archivo nuevo en `C:\KioscoCopias`. Después, volvé a poner la clave pública (guía 07, paso 1) y reiniciá el servicio.
+6. **Clave equivocada.** Con una clave generada aparte (no la del dueño), corré `npm run backup:test-restore -- --key <esa clave>`. Tiene que fallar en el primer paso con "Esta clave no es la que usa el sistema", sin abrir nada.
+7. **Prueba de restauración con las dos copias de la clave.** Es la prueba número 0 de la guía 07, paso 1. Tiene que dar "Prueba OK" con las dos.
+8. **Google Drive no sube archivos a medias.** Con Drive activo, hacé `npm run backup:now` y cortá la copia a la mitad (parando el servicio mientras corre). En la web de Google Drive no tiene que aparecer nunca un `.partial` ni un `.dump` sin cifrar. (comprobar en la PC)
+
+## Paso 6: prueba de corte de luz (solo en la PC de prueba)
 
 Esta prueba **no** se hace en la PC del cliente con datos reales. Si hace falta, hacela en una máquina virtual o en una copia de prueba (ver [guía 12](12-ups-y-corte-de-luz.md)).
 
@@ -66,8 +80,7 @@ Esta prueba **no** se hace en la PC del cliente con datos reales. Si hace falta,
 
 - [ ] Al reiniciar la PC sin iniciar sesión, `http://<IP>:3000/api/health` responde `ok` antes de 2 minutos.
 - [ ] La tablet entra a la pantalla **Entrar** y el dueño puede iniciar sesión.
-- [ ] Sin internet, el sistema responde en la PC y en la tablet.
+- [ ] Sin internet, el sistema responde en la PC y en una tablet.
 - [ ] Entrar tarda menos de 1 segundo (o se bajó `BCRYPT_COST` a 11).
 - [ ] La búsqueda por código tarda menos de 1 segundo.
-
-Con esto, la instalación está lista para entregar. Quedan las guías de mantenimiento: [09. Actualizar el sistema](09-actualizar-el-sistema.md), [10. Restaurar una copia](10-restaurar-una-copia.md), [11. `owner:reset` en la PC](11-owner-reset-en-la-pc.md) y [12. UPS y corte de luz](12-ups-y-corte-de-luz.md).
+- [ ] Las copias son solo archivos cifrados, el usuario del mostrador no puede abrir las carpetas sensibles y la prueba con las dos copias da "Prueba OK".

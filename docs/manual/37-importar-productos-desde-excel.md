@@ -5,15 +5,15 @@ Para: **encargado y dueño**. Sirve para cargar muchos productos de una vez, o p
 Necesitás: la planilla de productos (la que te da la plantilla del sistema) y estar tranquilo: conviene importar con el kiosco sin mucha gente.
 
 > [!NOTE]
-> Esta guía describe la pantalla **Importar productos**, que está en el menú **Productos**. <!-- PENDIENTE: confirmar el nombre exacto del menú y de la pantalla -->. Los nombres de los botones que aparecen entre comillas también se confirman cuando esté terminada la pantalla.
+> Esta guía describe la pantalla **Importar productos**. Se entra desde el menú **Productos**, con el botón **Importar desde Excel**. Los textos entre comillas son los que muestra el sistema.
 
 > [!IMPORTANT]
 > **Importar no hace nada hasta que confirmes.** Primero se ve una **vista previa** con todo lo que va a pasar. Si algo no te gusta, no confirmes: no se guarda nada.
 
 ## Paso 1: bajar la plantilla
 
-1. Entrá a **Productos > Importar productos**.
-2. Tocá **"Descargar plantilla"** <!-- PENDIENTE: texto del botón -->.
+1. Entrá al menú **Productos** y tocá **"Importar desde Excel"**.
+2. Tocá **"Descargar plantilla"**.
 3. Se baja un Excel llamado `plantilla-productos.xlsx` con tres hojas:
    - **Productos**: acá se escriben los productos. La fila 1 tiene los títulos y **no se cambia**.
    - **Instrucciones**: qué va en cada columna.
@@ -51,11 +51,11 @@ Las columnas de la hoja **Productos** van **en este orden** y con **este nombre*
 
 ## Paso 3: subir el archivo
 
-1. Tocá **"Elegir archivo"** <!-- PENDIENTE: texto del botón --> y elegí tu planilla (`.xlsx`, hasta 5 MB y hasta 5.000 productos).
+1. Tocá **"Elegir planilla"** y elegí tu planilla (`.xlsx`, hasta 5 MB y hasta 5.000 productos). Si te equivocaste de archivo, tocá **"Elegir otra planilla"** y elegí la correcta.
 2. El sistema lee la planilla y arma la **vista previa**. Esto puede tardar unos segundos.
 
 > [!NOTE]
-> Si los títulos de la fila 1 no son los de la plantilla (por ejemplo, cambiaste un nombre de columna), el sistema no lee nada y avisa que los títulos no coinciden. <!-- PENDIENTE: texto del aviso -->. Descargá la plantilla de nuevo y pegá tus datos en ella.
+> Si los títulos de la fila 1 no son los de la plantilla (por ejemplo, cambiaste un nombre de columna), el sistema no lee nada y avisa que los títulos no coinciden. Descargá la plantilla de nuevo y pegá tus datos en ella.
 
 ## Paso 4: revisar la vista previa
 
@@ -75,7 +75,7 @@ Cada cambio de costo o de precio queda en el **historial de precios** del produc
 
 ### Bajas de precio
 
-Si la planilla **baja** el precio de un producto, la vista previa lo muestra **arriba de todo**: "N productos bajan de precio". Hay un filtro **Bajan de precio** para verlos todos, con el precio de antes y el de ahora.
+Si la planilla **baja** el precio de un producto, la vista previa lo muestra **arriba de todo**: "N productos bajan de precio". Con el botón **"Ver cuáles"** (o el filtro **Bajan de precio**) los ves todos, con el precio de antes y el de ahora.
 
 No pide una confirmación aparte. Pero si el precio nuevo queda **por debajo del costo**, el sistema pide confirmar la **venta a pérdida**, igual que en el resto del sistema (guía 07).
 
@@ -105,11 +105,11 @@ Si la planilla trae una **categoría que no existe**, el sistema la crea. Para c
 ## Paso 5: importar
 
 1. Si hay filas con error, leé el motivo en la columna de errores.
-2. Si hay productos **a pérdida**, marcá la casilla **"Confirmo los precios por debajo del costo"** <!-- PENDIENTE: texto de la casilla -->.
+2. Si hay productos **a pérdida**, marcá la casilla **"Confirmo los precios por debajo del costo"**.
 3. Escribí los márgenes de las categorías nuevas.
-4. Tocá **"Importar N productos"** <!-- PENDIENTE: texto del botón; N = cantidad de filas a importar -->.
+4. Tocá **"Importar N productos"**, donde N es la cantidad de productos que se van a importar. Si cambiaste de idea, tocá **"Cancelar"**: vuelve atrás sin importar nada.
 
-Al terminar, el resultado dice cuántos se crearon, cuántos se cambiaron y **qué filas no se importaron**.
+Al terminar aparece el aviso **"Importación lista"**, con cuántos se crearon, cuántos se cambiaron y **qué filas no se importaron**. Desde ahí podés tocar **"Ver los productos"** o **"Importar otra planilla"**.
 
 > [!NOTE]
 > Si se corta el WiFi justo al confirmar, **no te preocupes**: no se va a importar dos veces. Volvé a tocar el botón (o a subir la planilla) y el sistema te muestra lo que ya se hizo.

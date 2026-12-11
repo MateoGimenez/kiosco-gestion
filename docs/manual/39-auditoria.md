@@ -5,7 +5,7 @@ Para: **solo el dueño**. La pantalla **Auditoría** no aparece en el menú de l
 La **auditoría** es el registro de lo que pasó en el sistema: quién hizo cada cosa, cuándo, desde dónde y qué cambió. Sirve para saber, por ejemplo, quién anuló la venta 1532 o quién cambió un precio.
 
 > [!NOTE]
-> Esta guía describe la pantalla **Auditoría**, que está en el menú **Sistema**. <!-- PENDIENTE: confirmar el nombre del menú y de la pantalla -->. Los nombres de los filtros y de los tipos de acción se confirman cuando termine la pantalla.
+> Esta guía describe la pantalla **Auditoría**, que está en el menú **Sistema**. Los nombres de los filtros son los que se ven en la pantalla.
 
 > [!IMPORTANT]
 > **Nadie puede editar ni borrar un registro**, ni siquiera el dueño. La auditoría es de solo lectura. Mirarla **no** queda registrado.
@@ -53,10 +53,10 @@ Los filtros quedan en la dirección de la pantalla: si volvés atrás o recargá
 
 Es la forma de ver **todo el historial** de una venta (quién la hizo, quién la anuló y cuándo).
 
-1. Entrá a **Auditoría**.
+1. Entrá al menú **Sistema** y elegí **Auditoría**.
 2. En **Buscar un registro**, elegí **Venta**.
-3. Escribí **1532** en el número (solo dígitos).
-4. Tocá el botón de buscar <!-- PENDIENTE: texto del botón -->.
+3. En **Número**, escribí **1532** (solo dígitos).
+4. Tocá **Buscar**.
 
 Al buscar un registro, las fechas pasan a **"Todas las fechas"**, así que aparece el historial completo, aunque sea de hace meses. Arriba de la tabla dice **"Historial de la venta 1532"**. Podés volver a poner fechas si querés.
 
@@ -71,12 +71,14 @@ Tocá una fila para ver el **detalle**:
 - Para las cosas que no son importes, se ve una lista de "campo y valor".
 - Abajo hay **"ver datos técnicos"**, plegado. Para la mayoría de los casos no hace falta.
 
+Para volver a la lista, tocá **← Volver a Auditoría**.
+
 El sistema **nunca muestra contraseñas, claves ni tokens**. Si alguien escribió una contraseña en el usuario por error, aparece como "usuario inexistente", no con el texto que escribió.
 
 ## Ejemplos
 
 **¿Quién anuló la venta 1532?**
-Buscá el registro **Venta** con número **1532** y mirá las filas de "Anulación de venta" <!-- PENDIENTE: nombre exacto de la acción -->.
+Buscá el registro **Venta** con número **1532** y mirá las filas de **"Anulación de venta"**.
 
 **¿Qué cambió alguien en los precios esta semana?**
 Fechas: la semana. Tipo de acción: **Precios** (o "Importación de productos", si fue desde Excel).

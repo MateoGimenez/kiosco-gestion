@@ -1,13 +1,13 @@
 # 11. Configuración
 
 Para: dueño.
-Necesitás: estar logueado como dueño. El menú **Configuración** no aparece para el encargado ni para el empleado.
+Necesitás: estar logueado como dueño. La opción **Configuración**, dentro del menú **Sistema**, no aparece para el encargado ni para el empleado.
 
 En **Configuración** se cambian tres cosas del negocio: el nombre, el redondeo de precios y la hora de corte del día.
 
 ## Cambiar la configuración
 
-1. Entrá al menú **Configuración**.
+1. Entrá al menú **Sistema** y elegí **Configuración**.
 2. Cambiá lo que necesites:
    - **Nombre del negocio**: aparece en los encabezados de reportes y pedidos. Hasta 80 caracteres.
    - **Redondeo de precios ($)**: ver la sección siguiente.

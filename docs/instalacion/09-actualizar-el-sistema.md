@@ -2,7 +2,7 @@
 
 Para: quien instala. Lista de control para pasar la PC del kiosco a una **versión nueva** del sistema, sin perder datos.
 
-Necesitás: el .zip de la versión nueva (con CI en verde y aprobada por el dueño del proyecto), la cuenta de administrador, la clave de `kiosco_owner` (la guarda el dueño) y **unos 30 minutos** sin caja abierta.
+Necesitás: el .zip de la versión nueva (con CI en verde y aprobada por el dueño del proyecto), la cuenta de administrador, la clave de `kiosco_owner` (la guarda el dueño), la **clave pública de las copias** ya cargada en el `.env` y **unos 30 minutos** sin caja abierta.
 
 > [!WARNING]
 > Actualizar **no** se hace con caja abierta ni en hora de venta. Elegí el momento con el kiosco cerrado.
@@ -22,7 +22,7 @@ Necesitás: el .zip de la versión nueva (con CI en verde y aprobada por el due�
   npm run backup:now
   ```
 
-  Tiene que decir `Copia guardada: kiosco_....dump`. Después, mirá que el archivo esté en `C:\KioscoCopias\bases`. Si no aparece, **no sigas**.
+  Tiene que decir `Copia guardada: kiosco_....dump.age`. Después, mirá que el archivo esté en `C:\KioscoCopias\bases`. Si no aparece, **no sigas**.
 
 ## Durante
 
@@ -44,15 +44,11 @@ Todos los comandos, en PowerShell **como administrador**.
 
 - [ ] **Descomprimir la versión nueva** en `C:\kiosco\app` (igual que en la [guía 03, paso 2](03-node-y-el-codigo.md)).
 
-- [ ] **Copiar el `.env`** de la versión anterior y **volver a aplicar los permisos**:
+- [ ] **Copiar el `.env`** de la versión anterior:
 
   ```powershell
   Copy-Item C:\kiosco\app-anterior\.env C:\kiosco\app\.env
-  icacls C:\kiosco\app /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "kiosco-svc:(OI)(CI)RX"
-  icacls C:\kiosco\app\.env /inheritance:r /grant:r "*S-1-5-32-544:F" "*S-1-5-18:F" "kiosco-svc:R"
   ```
-
-  Estos permisos son los mismos que pone `install-service.ps1`. Sin ellos, el usuario del mostrador podría leer el `.env`. (comprobar en la PC)
 
   > [!NOTE]
   > Si la versión nueva trae **cambios en `deploy/windows/kiosco-api.xml`**, hay que volver a correr `install-service.ps1` (guía 06), que reinstala el servicio con la configuración nueva.
@@ -65,13 +61,22 @@ Todos los comandos, en PowerShell **como administrador**.
   npm run build
   ```
 
-- [ ] **Migrar y dar permisos** (pide la clave de `kiosco_owner`):
+- [ ] **Migrar y dar permisos** a la base (pide la clave de `kiosco_owner`):
 
   ```powershell
   powershell -ExecutionPolicy Bypass -File deploy\windows\update-db.ps1
   ```
 
   Tiene que decir **Base al día.**
+
+- [ ] **Volver a aplicar los permisos de la carpeta de la aplicación y del `.env`.** La carpeta nueva hereda de `C:\kiosco` solo Administradores y SYSTEM: sin este paso **el servicio no puede leer el código ni el `.env`, y no arranca**. Con `-DailyUser` se mantiene el permiso de lectura de Google Drive sobre `C:\KioscoCopias`:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File deploy\windows\apply-permissions.ps1 -DailyUser <usuario del mostrador>
+  ```
+
+  > [!WARNING]
+  > Este paso va **después** de `update-db.ps1` y **antes** de iniciar el servicio. Si se omite `-DailyUser`, el permiso de lectura de Drive sobre `C:\KioscoCopias` se pierde.
 
 - [ ] **Iniciar el servicio:**
 
@@ -85,7 +90,7 @@ Todos los comandos, en PowerShell **como administrador**.
 
 - [ ] Entrar con el dueño, buscar un producto por código de barras y ver la **caja** y un **reporte**.
 - [ ] Mirar el registro del servicio en `C:\kiosco\data\logs`: no tiene que haber errores al arrancar.
-- [ ] Mirar el estado de las copias (pantalla **Copias de seguridad** <!-- PENDIENTE: nombre del menú -->): tiene que decir que la última copia está bien.
+- [ ] Mirar el estado de las copias (menú **Sistema**, opción **Copias**): tiene que decir que la última copia está bien, y "Clave en uso: termina en …" tiene que coincidir con la hoja de la clave.
 - [ ] Hacer una venta de prueba (y anularla, si el dueño lo autoriza) o, al menos, que el mostrador responda.
 
 ## Volver atrás
@@ -107,11 +112,12 @@ Todos los comandos, en PowerShell **como administrador**.
 4. Iniciar el servicio y verificar `health`.
 
 > [!WARNING]
-> Las ventas hechas **después** de la copia de "Antes" se pierden si se restaura. Por eso el momento de actualizar tiene que ser con el kiosco cerrado. Avisale al dueño antes de restaurar.
+> Las ventas hechas **después** de la copia de "Antes" se pierden si se restaura. Por eso el momento de actualizar tiene que ser con el kiosco cerrado. Avisale al dueño antes de restaurar. Para restaurar hace falta la clave privada de las copias (guía 10).
 
 ## Listo cuando
 
 - [ ] `health` responde `ok` con la versión nueva.
 - [ ] La venta de prueba funciona.
-- [ ] El `.env` y los permisos quedaron como estaban.
+- [ ] El `.env` quedó como estaba, y los permisos de `app` y del `.env` los dejó `apply-permissions.ps1`.
+- [ ] Sistema > Copias muestra la última copia bien y la clave en uso.
 - [ ] `C:\kiosco\app-anterior` queda guardada hasta comprobar que todo anda (después se puede borrar).

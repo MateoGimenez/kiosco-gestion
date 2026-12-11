@@ -12,6 +12,8 @@ Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC d
 - Una **PC con Windows 10 u 11 de 64 bits**, con 8 GB de memoria, conectada a internet para instalar (después el sistema funciona sin internet).
 - Una **cuenta de administrador** de Windows para instalar. El día a día del kiosco se hace con un usuario **sin** permisos de administrador (ver [guía 01](01-preparar-la-pc.md)).
 - Las **contraseñas de emergencia** que el dueño guarda fuera de la PC (la de `postgres`, la de `kiosco_owner` y la de administrador de Windows). **Nunca se guardan en archivos ni en el repositorio.** Se escriben en el momento que se piden.
+- Las **dos copias de la clave privada** de las copias (las guarda el dueño, fuera de la PC; se generan en la guía 07). Sin ellas no se puede abrir ninguna copia.
+- Dos **pendrives**: uno para la clave del dueño y otro para la copia extra (opcional).
 - El **.zip** de la versión aprobada del sistema (la entrega quien instala; ver [guía 03](03-node-y-el-codigo.md)).
 - Tener a mano la [lista de datos del cliente](13-datos-del-cliente.md) completa.
 
@@ -30,10 +32,10 @@ Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC d
 | 04 | [Base, usuarios y `.env`](04-base-usuarios-y-env.md) | Crear la base y sus tres usuarios, y configurar el `.env`. |
 | 05 | [Migrar y datos iniciales](05-migrar-y-datos-iniciales.md) | Crear las tablas, cargar datos de producción y el primer dueño. |
 | 06 | [Servicio, firewall e IP fija](06-servicio-firewall-e-ip.md) | Que la API arranque sola con Windows y se pueda entrar desde el WiFi. |
-| 07 | [Copias: Google Drive y pendrive](07-copias-drive-y-pendrive.md) | Carpeta de copias, Google Drive para escritorio y segunda copia. |
+| 07 | [Copias: clave, Google Drive y pendrive](07-copias-drive-y-pendrive.md) | Generar la clave de las copias con el dueño, Google Drive para escritorio y segunda copia. |
 | 08 | [Comprobar el arranque y entrar desde una tablet](08-comprobar-arranque-y-tablet.md) | Reiniciar la PC y verificar que todo funciona solo. |
 | 09 | [Actualizar el sistema](09-actualizar-el-sistema.md) | Lista de control para pasar a una versión nueva. |
-| 10 | [Restaurar una copia](10-restaurar-una-copia.md) | Volver a los datos de una copia (con advertencias). |
+| 10 | [Restaurar una copia](10-restaurar-una-copia.md) | Volver a los datos de una copia, la prueba mensual y el cambio de clave. |
 | 11 | [`owner:reset` en la PC](11-owner-reset-en-la-pc.md) | Recuperar el acceso del dueño si olvidó su contraseña. |
 | 12 | [UPS y corte de luz](12-ups-y-corte-de-luz.md) | Recomendación de UPS y qué hacer si se corta la luz. |
 | 13 | [Datos del cliente](13-datos-del-cliente.md) | Checklist imprimible de lo que hay que pedir antes de ir. |
@@ -46,11 +48,11 @@ Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC d
 4. Crear la base y los tres usuarios, y el `.env` (guía 04).
 5. Migrar, cargar datos de producción y crear el dueño (guía 05).
 6. Instalar el servicio, el firewall y la IP fija (guía 06).
-7. Configurar las copias: Google Drive y, si se quiere, el pendrive (guía 07).
-8. Reiniciar la PC y entrar desde una tablet (guía 08).
+7. Generar la clave de las copias con el dueño, configurar Google Drive y, si se quiere, el pendrive (guía 07).
+8. Reiniciar la PC, entrar desde una tablet y comprobar las copias cifradas (guía 08).
 
-Si después hay que **actualizar**, ir a la guía 09. Si hay que **volver a una copia**, la guía 10.
+Si después hay que **actualizar**, ir a la guía 09. Si hay que **volver a una copia** o hacer la **prueba mensual**, la guía 10.
 
 ## Qué no se puede hacer desde la web
 
-Por seguridad, **no hay botones en la pantalla** para restaurar copias, descargarlas ni hacer una copia a mano. Todo eso se hace en la PC, desde la consola, con las guías de esta carpeta.
+Por seguridad, **no hay botones en la pantalla** para restaurar copias, descargarlas, descifrarlas ni hacer una copia a mano. Todo eso se hace en la PC, desde la consola, con las guías de esta carpeta. Las copias se abren solo con la clave privada que guarda el dueño, que nunca está en la PC.

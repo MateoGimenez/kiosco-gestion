@@ -1,13 +1,13 @@
 # 19. Medios de pago (recargo del crédito y activar o desactivar)
 
-Para: **dueño**, en el menú **Configuración**.
+Para: **dueño**, en el menú **Sistema**, opción **Configuración**.
 Necesitás: entrar como dueño. Los demás roles ven los medios de pago al cobrar, pero no los pueden cambiar.
 
 Los medios de pago son los que aparecen en el cobro: **Efectivo**, **Débito**, **Crédito**, **QR Mercado Pago** y **Transferencia**. No se pueden agregar, borrar ni renombrar desde la pantalla.
 
 ## Dónde está
 
-1. Entrá a **Configuración** en el menú de arriba.
+1. Entrá al menú **Sistema** y elegí **Configuración**.
 2. Bajá hasta la sección **Medios de pago**.
 
 En cada medio aparece el nombre, una etiqueta **Activo** o **Desactivado**, y los botones para cambiarlo.

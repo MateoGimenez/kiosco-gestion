@@ -19,7 +19,7 @@ Necesitás: tu **usuario** y tu **contraseña**.
 ## Qué ves arriba, en la barra
 
 - **Kiosco**: el nombre del sistema. Te lleva a Inicio.
-- El menú: **Inicio** (y **Usuarios**, solo para el dueño).
+- El menú: **Inicio** y **Sistema**. Dentro de **Sistema** están **Copias**, **Auditoría**, **Usuarios** y **Configuración**. Cada uno aparece solo para los roles que lo pueden usar: el dueño los ve todos, y el encargado ve **Copias**.
 - Tu nombre y tu rol.
 - **Cambiar mi contraseña**: para cambiar tu contraseña cuando quieras ([guía 02](02-cambiar-contrasena.md)).
 - **Cambiar usuario**: para que otra persona entre en la misma PC ([guía 03](03-cambiar-usuario.md)).

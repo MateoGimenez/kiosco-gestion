@@ -16,7 +16,7 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | [01. Entrar al sistema](01-entrar-al-sistema.md) | Todos | Cómo entrar, qué significan los mensajes y el bloqueo por intentos fallidos. |
 | [02. Elegir y cambiar tu contraseña](02-cambiar-contrasena.md) | Todos | La contraseña que te dieron es temporal: cómo elegir la tuya, y cómo cambiarla cuando quieras. |
 | [03. Cambiar de usuario en el mostrador](03-cambiar-usuario.md) | Todos | Cómo pasar la PC del mostrador a otra persona. |
-| [04. Usuarios](04-usuarios-dueno.md) | Dueño | Crear, editar, desactivar, reactivar y resetear contraseñas. |
+| [04. Usuarios](04-usuarios-dueno.md) | Dueño | Crear, editar, desactivar, reactivar y resetear contraseñas (menú **Sistema > Usuarios**). |
 | [05. Si el dueño olvidó su contraseña](05-si-el-dueno-olvido-la-contrasena.md) | Dueño, con quien administre la PC | Cómo recuperar el acceso de dueño desde la PC del kiosco. |
 
 ### Etapa 2: productos y stock
@@ -28,7 +28,7 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | [08. Categorías y subcategorías](08-categorias-y-subcategorias.md) | Encargado y dueño | Quién crea y quién cambia márgenes, y por qué no se desactiva una categoría con productos activos. |
 | [09. Ajustar stock](09-ajustar-stock.md) | Encargado y dueño, desde el local | Los motivos del ajuste, cuándo suma o resta, la corrección por conteo y el historial. |
 | [10. Para reponer y stock negativo](10-para-reponer-y-stock-negativo.md) | Encargado y dueño | Qué productos aparecen para reponer y cómo corregir el stock negativo. |
-| [11. Configuración](11-configuracion.md) | Dueño | Nombre del negocio, redondeo de precios y hora de corte (la hora de corte, solo desde el local). |
+| [11. Configuración](11-configuracion.md) | Dueño | Nombre del negocio, redondeo de precios y hora de corte (la hora de corte, solo desde el local). Está en el menú **Sistema**. |
 | [12. Cómo escribir números](12-escribir-numeros.md) | Todos | Coma para los decimales, punto para los miles, y qué números no se aceptan. |
 
 ### Etapa 3: ventas y caja
@@ -85,8 +85,8 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | Guía | Para quién | Qué resuelve |
 |---|---|---|
 | [37. Importar productos desde Excel](37-importar-productos-desde-excel.md) | Encargado y dueño | La plantilla, las columnas, qué cambia en un producto que ya existe (todo menos el stock), las bajas de precio, productos sin código, el margen de las categorías nuevas y las filas con error. |
-| [38. Copias de seguridad](38-copias-de-seguridad.md) | Encargado y dueño (el empleado ve solo el resultado del cierre) | Cuándo se hacen, dónde quedan, cuánto se guardan y qué significa cada aviso. |
-| [39. Auditoría](39-auditoria.md) | Solo dueño | Filtros por fechas, persona, tipo de acción y puerta, y cómo buscar un registro como "venta 1532". |
+| [38. Copias de seguridad](38-copias-de-seguridad.md) | Encargado y dueño (el empleado ve solo el resultado del cierre) | Cuándo se hacen, dónde quedan (cifradas), cuánto se guardan, la clave en uso, la prueba mensual y qué significa cada aviso. Está en el menú **Sistema > Copias**. |
+| [39. Auditoría](39-auditoria.md) | Solo dueño | Filtros por fechas, persona, tipo de acción y puerta, y cómo buscar un registro como "venta 1532". Está en el menú **Sistema > Auditoría**. |
 
 ### Para quien instala
 
@@ -96,9 +96,9 @@ No es para el personal. Está en [`docs/instalacion/`](../instalacion/README.md)
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Dueño** | Todo lo que hace el sistema, incluida la gestión de usuarios (menú **Usuarios**), los márgenes, la **Configuración**, los reportes de **Ganancia** y **Stock valorizado**, y la **Auditoría** (guía 39). |
-| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, hacer aumentos masivos y elegir los precios después de una compra, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Ver los reportes de ventas, más vendidos, sin movimiento, diferencias de caja, deuda con proveedores y ventas de "Varios", y bajarlos a Excel. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve el menú **Usuarios** ni **Configuración**. No carga el saldo inicial de un proveedor ni corrige cuentas. Importar productos desde Excel (guía 37) y ver el estado de las copias de seguridad (guía 38). |
-| **Empleado** | Entrar, cambiar su contraseña y cambiar de usuario. Buscar y ver productos, sin costos. Abrir la caja y vender (con cobro y sin descuentos). Cerrar la caja que abrió él. No ve el menú **Usuarios**, ni **Ventas**, ni **Caja**, ni **Proveedores** y **Compras**, ni **Reportes**. Solo entra desde el local. |
+| **Dueño** | Todo lo que hace el sistema, incluida la gestión de usuarios, los márgenes, los reportes de **Ganancia** y **Stock valorizado**, y el menú **Sistema**: **Copias**, **Auditoría** (guía 39), **Usuarios** (guía 04) y **Configuración** (guía 11). |
+| **Encargado** | Entrar, cambiar su contraseña y cambiar de usuario. Cargar y editar productos, cambiar costos y precios, hacer aumentos masivos y elegir los precios después de una compra, crear categorías (con margen inicial), ajustar stock y ver **Para reponer**. Ver los reportes de ventas, más vendidos, sin movimiento, diferencias de caja, deuda con proveedores y ventas de "Varios", y bajarlos a Excel. Vender, aplicar descuentos, ver la lista de **Ventas** y anular (desde el local). Ver el menú **Caja** (arqueo, lista de cajas), registrar gastos, retiros y aportes (desde el local), cerrar cajas y agregar notas. Dar de alta y editar **Proveedores**, cargar y anular **Compras**, adjuntar fotos de facturas, registrar pagos y devoluciones de proveedores y armar el pedido sugerido. No cambia márgenes ni ve **Usuarios** ni **Configuración** (menú **Sistema**). No carga el saldo inicial de un proveedor ni corrige cuentas. Importar productos desde Excel (guía 37) y ver el estado de las copias de seguridad (guía 38, menú **Sistema > Copias**). |
+| **Empleado** | Entrar, cambiar su contraseña y cambiar de usuario. Buscar y ver productos, sin costos. Abrir la caja y vender (con cobro y sin descuentos). Cerrar la caja que abrió él. No ve el menú **Sistema**, ni **Ventas**, ni **Caja**, ni **Proveedores** y **Compras**, ni **Reportes**. Solo entra desde el local. |
 
 Los permisos de reportes están explicados en las guías 32 a 36. Los de importación, copias y auditoría, en las guías 37 a 39. El servidor es el que controla los permisos de verdad: esconder un botón no alcanza.
 

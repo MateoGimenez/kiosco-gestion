@@ -1,40 +1,105 @@
-# 07. Copias: Google Drive y pendrive
+# 07. Copias: clave, Google Drive y pendrive
 
-Para: quien instala. Acá se conecta la carpeta de copias con **Google Drive para escritorio**, que sube las copias a la nube cuando hay internet. Opcionalmente, se agrega una **segunda copia en un pendrive**.
+Para: quien instala, **con el dueño presente**. Acá se genera la clave que abre las copias, se conecta la carpeta de copias con **Google Drive para escritorio** y, si el cliente quiere, se agrega una **segunda copia en un pendrive**.
 
-Necesitás: el servicio instalado (guía 06), la cuenta de Google que indique el cliente con **verificación en dos pasos activada**, y el usuario estándar del mostrador con sesión iniciada en Windows.
+Necesitás: el servicio instalado (guía 06), la cuenta de Google que indique el cliente con **verificación en dos pasos activada**, el usuario del mostrador con sesión iniciada en Windows, y **dos pendrives**: uno para la clave del dueño y otro para la copia extra (opcional). El pendrive de la clave **no** puede ser el de la copia extra.
 
 > [!NOTE]
-> El sistema **no tiene** conexión con Google: no usa claves ni API de Google (PA-35). Solo escribe en una carpeta de la PC, y Google Drive para escritorio se encarga de subirla. Por eso la pantalla **no puede decir** si la copia ya llegó a Google.
+> Las copias están **cifradas**. La PC puede guardarlas y Google Drive puede subirlas, pero **nadie puede abrirlas sin la clave privada**, y la clave privada no queda en la PC: la guarda el dueño en dos lugares. Si se pierden las dos copias de esa clave, **ninguna copia se puede abrir**.
 
-## Paso 1: la carpeta de copias
+> [!NOTE]
+> El sistema **no tiene** conexión con Google: no usa claves ni API de Google. Solo escribe en una carpeta de la PC, y Google Drive para escritorio se encarga de subirla. Por eso la pantalla **no puede decir** si la copia ya llegó a Google.
 
-El script de la guía 06 ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
+## Paso 1: generar la clave de las copias (con el dueño)
 
-- `bases\`: un archivo `.dump` por copia de la base.
-- `adjuntos\`: una copia de las fotos de las facturas (cada foto se copia una sola vez).
-- `adjuntos-borrados\`: fotos que se borraron en el sistema, guardadas 30 días.
+La clave tiene dos partes:
+
+- La **clave pública** queda en la PC (en el `.env`). Sirve para **cerrar** las copias, pero no para abrirlas.
+- La **clave privada** es la llave. La guarda el dueño **fuera de la PC**, en dos copias. Nunca se copia al disco `C:`.
+
+Se hace **una sola vez**, en el momento de instalar, con el dueño presente (es quien se lleva las copias de la clave).
+
+1. Conectá el **pendrive de la clave** del dueño. Mirá qué letra le asignó Windows (por ejemplo `E:`).
+
+2. En PowerShell **como administrador**, generá el par de claves **directo en el pendrive**:
+
+   ```powershell
+   C:\kiosco\tools\age\age-keygen.exe -pq -o E:\clave-copias-kiosco.txt
+   ```
+
+   - `age-keygen` no pisa un archivo que ya existe.
+   - La clave privada es una sola línea de **77 caracteres** que empieza con `AGE-SECRET-KEY-PQ-1`. El archivo tiene también la clave pública y comentarios.
+
+3. Pasá la clave pública al `.env` (parado en `C:\kiosco\app`):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File deploy\windows\set-backup-key.ps1 -KeyFile E:\clave-copias-kiosco.txt
+   ```
+
+   El script lee la clave **desde el pendrive**, escribe `BACKUP_AGE_RECIPIENT` en el `.env` (sin tocar el resto) y vuelve a aplicar los permisos del `.env`. Al final muestra los **últimos 8 caracteres** de la clave pública: **anotalos** en la hoja de la clave.
+
+   El script **se niega** si el archivo está en el disco `C:`, o si la clave no es post-cuántica.
+
+4. Reiniciá el servicio para que tome la clave:
+
+   ```powershell
+   Restart-Service kiosco-api
+   ```
+
+5. **Copia 2 de la clave.** Según lo que elija el dueño, copiá la clave privada a un **segundo pendrive** o a **papel**. Recomendación: copia 1 en pendrive (es la que se usa en la prueba mensual) y copia 2 en papel (dura más).
+
+   > [!WARNING]
+   > **No abras el archivo de la clave con el Bloc de notas de Windows 11**: guarda en el disco una copia de las pestañas abiertas. Para pasarla a papel, la línea `AGE-SECRET-KEY-PQ-1…` se copia tal cual. (Cómo imprimirla sin abrir el archivo en la PC: comprobar en la PC.)
+
+6. La **hoja** (o la etiqueta del pendrive) tiene que decir, con palabras propias, algo como esto:
+
+   > Clave para abrir las copias de seguridad del kiosco. Creada el (fecha). En la pantalla Copias dice "Clave en uso: termina en …" (últimos 8 caracteres). No la guardes en la PC del kiosco, ni en Google Drive, ni en el mail. Si perdés esta y la otra copia, no se puede abrir ninguna copia.
+
+7. **Prueba número 0**, con **cada una** de las dos copias. Antes, una copia de la base:
+
+   ```powershell
+   cd C:\kiosco\app
+   npm run backup:now
+   npm run backup:test-restore -- --key E:\clave-copias-kiosco.txt
+   npm run backup:test-restore -- --key-prompt
+   ```
+
+   - La primera prueba usa el pendrive (copia 1).
+   - La segunda usa la **copia de papel**: el comando te pide que la tipees. Se escribe en mayúsculas o minúsculas, y no queda guardada en ningún archivo.
+   - Las dos tienen que terminar con **"Prueba OK"**. Si alguna falla, no te vayas: la clave que quedó no sirve y hay que resolverlo ahora (la guía 10 explica la prueba mensual).
+
+8. Retirá el pendrive de la clave. El dueño guarda la **copia 1** en su casa y la **copia 2** en **otro lugar** (decisión del dueño). **No** se guardan en la PC del kiosco, ni en Google Drive, ni en el mail.
+
+## Paso 2: la carpeta de copias
+
+El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
+
+- `bases\`: un archivo **`.dump.age`** por copia de la base.
+- `adjuntos\`: una copia **cifrada** de las fotos de las facturas (cada foto se copia una sola vez, como `<nombre>.age`).
+- `adjuntos-borrados\`: fotos que se borraron en el sistema, guardadas 30 días (también cifradas).
+- `CLAVE-PUBLICA.txt`: la clave pública con la que están cifradas las copias. No es secreta; sirve para comparar.
 
 **No hay que crear nada a mano.** Tampoco hay que mover ni renombrar archivos dentro de esta carpeta.
 
-## Paso 2: instalar Google Drive para escritorio
+## Paso 3: instalar Google Drive para escritorio
 
 1. Descargá **Google Drive para escritorio** desde la página oficial de Google.
-2. Instalalo con el **usuario estándar del mostrador**, que es el que va a correrlo.
+2. Instalalo con el **usuario del mostrador**, que es el que va a correrlo.
 3. Iniciá sesión con la **cuenta de Google del cliente** (idealmente la del dueño, no la de un empleado). Activá la **verificación en dos pasos** de esa cuenta antes.
-4. Agregá la carpeta de la PC para respaldar:
+4. Agregá **solo** la carpeta de copias:
    - En Drive para escritorio, buscá la sección de **Computadora** o **Mi computadora** (no "Mi unidad").
    - Agregá la carpeta `C:\KioscoCopias`.
+   - **Nunca** agregues `C:\kiosco\data` ni `C:\kiosco\app`.
    - Dejá que sincronice.
 
 <!-- PENDIENTE: nombres exactos de las opciones de Google Drive para escritorio; cambian según la versión --> (comprobar en la PC)
 
-**Cómo verificar:** en Drive para escritorio, la carpeta `KioscoCopias` aparece como carpeta respaldada. Después de la primera copia (guía 08), el archivo `.dump` aparece en la web de Google Drive, dentro de la sección de computadoras, cuando termina la subida. **Eso lo confirma Google, no el sistema.**
+**Cómo verificar:** en Drive para escritorio, la carpeta `KioscoCopias` aparece como carpeta respaldada. Después de la primera copia, el archivo `.dump.age` aparece en la web de Google Drive, dentro de la sección de computadoras, cuando termina la subida. **Eso lo confirma Google, no el sistema.**
 
 > [!WARNING]
-> **No compartas** la carpeta de copias con nadie. Las copias tienen **todos** los datos del kiosco (costos, ventas, usuarios). La protección es la verificación en dos pasos de la cuenta y que la carpeta no esté compartida.
+> Aunque las copias estén cifradas, **no compartas** la carpeta de copias con nadie, y no dejes que nadie borre archivos desde la web de Drive. Si alguien borra una copia desde la web, la copia de la PC tampoco aparece en Drive.
 
-## Paso 3: permisos de la carpeta (ya quedaron)
+## Paso 4: permisos de la carpeta (ya quedaron)
 
 Con la guía 06, la carpeta `C:\KioscoCopias`:
 
@@ -42,18 +107,18 @@ Con la guía 06, la carpeta `C:\KioscoCopias`:
 - El **usuario del mostrador** puede **leer** (es lo que necesita Drive).
 - El resto no tiene acceso especial.
 
-Si Drive no puede leer la carpeta, revisá que se haya pasado `-DailyUser` en la guía 06 con el usuario correcto.
+Si Drive no puede leer la carpeta, revisá que se haya pasado `-DailyUser` en la guía 06 con el usuario correcto. Si hay que corregirlo, correr de nuevo `apply-permissions.ps1 -DailyUser <usuario>` como administrador (guía 09).
 
-## Paso 4: segunda copia en pendrive (opcional)
+## Paso 5: segunda copia en pendrive (opcional)
 
-Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver la [lista de datos del cliente](13-datos-del-cliente.md), punto 12).
+Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver la [lista de datos del cliente](13-datos-del-cliente.md), punto 12). **Tiene que ser un pendrive distinto del de la clave.**
 
-1. Conectá el pendrive y mirá qué letra le asignó Windows (por ejemplo `E:`).
-2. Creá la carpeta en el pendrive: `E:\KioscoCopias`.
+1. Conectá el pendrive de copias y mirá qué letra le asignó Windows (por ejemplo `F:`).
+2. Creá la carpeta en el pendrive: `F:\KioscoCopias`.
 3. En `C:\kiosco\app\.env`, poné:
 
    ```text
-   BACKUP_EXTRA_DIR=E:\KioscoCopias
+   BACKUP_EXTRA_DIR=F:\KioscoCopias
    ```
 
 4. Reiniciá el servicio:
@@ -64,16 +129,16 @@ Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver 
 
 **Cómo funciona:**
 
-- Si el pendrive **está conectado**, cada copia se guarda también ahí.
+- Si el pendrive **está conectado**, cada copia se guarda también ahí, **ya cifrada** (son los mismos archivos).
 - Si **no está**, la copia principal se hace igual, y la pantalla dice que el pendrive no está conectado.
 - Si Windows le cambia la letra al pendrive, hay que **cambiarla en el `.env`** y reiniciar el servicio.
 
 > [!NOTE]
-> El pendrive también tiene las copias **sin cifrar**. Guardalo en un lugar seguro, no lo dejes conectado si no hace falta y no lo prestes. <!-- PENDIENTE: confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano --> (comprobar en la PC).
+> Aunque el pendrive tiene solo archivos cifrados, guardalo en un lugar seguro y no lo dejes conectado si no hace falta. <!-- PENDIENTE: confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano --> (comprobar en la PC).
 
-## Paso 5: probar que se copia
+## Paso 6: probar que se copia
 
-Cuando haya una caja cerrada (o en la prueba de la guía 08), mirá la carpeta:
+Cuando haya una caja cerrada (o en la prueba número 0 del paso 1), mirá la carpeta:
 
 ```powershell
 Get-ChildItem C:\KioscoCopias\bases
@@ -82,10 +147,10 @@ Get-ChildItem C:\KioscoCopias\bases
 Tiene que aparecer un archivo con este formato:
 
 ```text
-kiosco_20261210-213512_cierre.dump
+kiosco_20261210-213512_cierre.dump.age
 ```
 
-Donde `AAAAMMDD-HHMMSS` es fecha y hora de Buenos Aires, y el último texto es el motivo: `cierre`, `arranque`, `control` o `manual`.
+Donde `AAAAMMDD-HHMMSS` es fecha y hora de Buenos Aires, lo que sigue es el motivo (`cierre`, `arranque`, `control` o `manual`), y la terminación `.dump.age` dice que es un `.dump` de PostgreSQL **cifrado**.
 
 Para hacer una copia **a mano** (por ejemplo, antes de actualizar):
 
@@ -94,16 +159,19 @@ cd C:\kiosco\app
 npm run backup:now
 ```
 
-Si sale bien, dice `Copia guardada: kiosco_....dump`. Si no, dice el código del error (`BACKUP_...`) y el detalle queda en el registro del servidor. (comprobar en la PC)
+Si sale bien, dice `Copia guardada: kiosco_....dump.age`. Si no, dice el código del error (`BACKUP_...`) y el detalle queda en el registro del servidor. (comprobar en la PC)
 
 > [!NOTE]
 > Los mensajes que ve el personal y el dueño sobre el estado de las copias están en el [manual, guía 38](../manual/38-copias-de-seguridad.md).
 
 ## Listo cuando
 
+- [ ] El dueño tiene las dos copias de la clave privada, **fuera de la PC**, y anotó los últimos 8 caracteres de la clave pública.
+- [ ] `BACKUP_AGE_RECIPIENT` en el `.env` tiene la clave pública (empieza con `age1pq1`) y el servicio se reinició.
+- [ ] La prueba número 0 dio **"Prueba OK"** con las dos copias.
 - [ ] `C:\KioscoCopias` existe y tiene las carpetas que crea el sistema.
-- [ ] Google Drive para escritorio tiene `C:\KioscoCopias` como carpeta respaldada, con la cuenta del cliente y la verificación en dos pasos.
-- [ ] Una copia de prueba (`npm run backup:now`) queda en `bases\`.
-- [ ] Si hay pendrive: `BACKUP_EXTRA_DIR` está en el `.env` y se reinició el servicio.
+- [ ] Google Drive para escritorio tiene **solo** `C:\KioscoCopias` como carpeta respaldada, con la cuenta del cliente y la verificación en dos pasos.
+- [ ] Una copia (`npm run backup:now`) queda en `bases\` con el nombre `.dump.age`.
+- [ ] Si hay pendrive de copias: `BACKUP_EXTRA_DIR` está en el `.env` y es distinto del pendrive de la clave.
 
 Siguiente: [08. Comprobar el arranque y entrar desde una tablet](08-comprobar-arranque-y-tablet.md).
