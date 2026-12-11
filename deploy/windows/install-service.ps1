@@ -7,7 +7,8 @@
        age-keygen en C:\kiosco\tools\age (con Unblock-File).
     3. Instala el servicio con WinSW y lo pasa a la CUENTA DE SERVICIO VIRTUAL "NT SERVICE\kiosco-api": sin contraseña,
        sin usuario local que crear ni administrar y sin permiso de administrador. Se cambia ANTES de iniciarlo.
-    4. Aplica los permisos con icacls (sin herencia; cada paso verifica que icacls anduvo bien).
+    4. Aplica los permisos con apply-permissions.ps1 (sin herencia; cada paso verifica que icacls anduvo bien). Ese mismo
+       script se vuelve a correr al actualizar la versión.
     5. Inicia el servicio.
   Se corre UNA vez, en una consola de PowerShell abierta COMO ADMINISTRADOR, con la versión ya instalada en C:\kiosco\app
   (npm ci y npm run build hechos, y el archivo .env creado). Para reinstalar el servicio, se puede volver a correr.
@@ -51,42 +52,16 @@ $AgeFiles = @('age.exe', 'age-inspect.exe', 'age-keygen.exe')
 $ServiceName = 'kiosco-api'
 $ServiceAccount = "NT SERVICE\$ServiceName"
 
+# Los permisos viven en UN solo lugar (apply-permissions.ps1), el mismo que se usa al actualizar la versión.
+$ApplyPermissions = Join-Path $PSScriptRoot 'apply-permissions.ps1'
+$permArgs = @{ KioskRoot = $KioskRoot; AppDir = $AppDir; DataDir = $DataDir; ToolsDir = $ToolsDir; AgeDir = $AgeDir; BackupDir = $BackupDir; DailyUser = $DailyUser }
+
 function Assert-Admin {
   $id = [Security.Principal.WindowsIdentity]::GetCurrent()
   $principal = New-Object Security.Principal.WindowsPrincipal($id)
   if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Hay que correr este script como Administrador.'
   }
-}
-
-# icacls con control de errores (un permiso que no se aplicó NO puede pasar como si nada).
-function Invoke-Icacls {
-  param([string[]]$Arguments)
-  & icacls.exe @Arguments | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "icacls falló con: $($Arguments -join ' ')" }
-}
-
-# Permisos: se quita la herencia y se deja SOLO lo indicado. Cada regla: "cuenta:(OI)(CI)permiso".
-function Set-FolderAcl {
-  param([string]$Path, [string[]]$Rules)
-  Invoke-Icacls @($Path, '/inheritance:r')
-  foreach ($rule in $Rules) { Invoke-Icacls @($Path, '/grant:r', $rule) }
-}
-
-# Una carpeta que es un enlace (junction o enlace simbólico) haría que icacls cambie los permisos de OTRO lugar:
-# se rechaza antes de tocar nada.
-function Assert-NotLink {
-  param([string]$Path)
-  $item = Get-Item -LiteralPath $Path -Force
-  if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-    throw "La carpeta $Path es un enlace (junction o enlace simbólico). Se rechaza: borralo y creá una carpeta común."
-  }
-}
-
-function New-SafeFolder {
-  param([string]$Path)
-  New-Item -ItemType Directory -Force -Path $Path | Out-Null
-  Assert-NotLink $Path
 }
 
 Assert-Admin
@@ -107,26 +82,8 @@ if ($actual -ne $WinSwSha256.ToUpper().Replace(' ', '')) {
   throw 'El SHA-256 de WinSW no coincide con el esperado. No se instala.'
 }
 
-# --- Carpetas: primero C:\kiosco sin herencia, después el resto (sin enlaces) ---------------------------------------
-$admin = '*S-1-5-32-544:(OI)(CI)F'   # Administradores
-$system = '*S-1-5-18:(OI)(CI)F'      # SYSTEM
-$svcRead = "${ServiceAccount}:(OI)(CI)RX"
-$svcModify = "${ServiceAccount}:(OI)(CI)M"
-
-New-SafeFolder $KioskRoot
-# La raíz queda solo para administradores y SYSTEM, así nada se hereda de C:\ (por ejemplo "Usuarios: lectura").
-Set-FolderAcl -Path $KioskRoot -Rules @($admin, $system)
-
-$tmpDir = Join-Path $DataDir 'backup-tmp'
-$restoreDir = Join-Path $DataDir 'restaurar'
-$uploadsDir = Join-Path $DataDir 'uploads'
-$logsDir = Join-Path $DataDir 'logs'
-foreach ($dir in @($DataDir, $uploadsDir, $tmpDir, $logsDir, $restoreDir, (Split-Path $ToolsDir -Parent), $ToolsDir, $AgeDir, $BackupDir)) {
-  New-SafeFolder $dir
-}
-Assert-NotLink $AppDir
-# Mientras se instalan las herramientas, solo los administradores tocan sus carpetas.
-foreach ($dir in @($ToolsDir, $AgeDir)) { Set-FolderAcl -Path $dir -Rules @($admin, $system) }
+# --- Carpetas: se crean sin herencia y sin enlaces; las herramientas quedan solo para administradores --------------------
+& $ApplyPermissions @permArgs -LockdownOnly
 
 # --- age 1.3.2: SHA-256 fijo, Unblock-File y solo los tres programas que se usan ------------------------------------------
 $work = Join-Path ([IO.Path]::GetTempPath()) ("kiosco-age-" + [Guid]::NewGuid().ToString('N'))
@@ -177,27 +134,7 @@ if ($LASTEXITCODE -ne 0) { throw "No se pudo pasar el servicio a la cuenta $Serv
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo activar el SID del servicio.' }
 
 # --- Permisos (ADR 006, 3.3): recién ahora existe la cuenta del servicio ---------------------------------------------
-# Código: el servicio solo lee y ejecuta; el usuario de Windows del kiosco, sin acceso.
-Set-FolderAcl -Path $AppDir -Rules @($admin, $system, $svcRead)
-# .env: solo lectura para el servicio, sin acceso para los demás (lleva las claves de la base y JWT_SECRET).
-$envFile = Join-Path $AppDir '.env'
-Invoke-Icacls @($envFile, '/inheritance:r')
-Invoke-Icacls @($envFile, '/grant:r', '*S-1-5-32-544:F', '*S-1-5-18:F', "${ServiceAccount}:R")
-# Datos de la aplicación: el servicio modifica; nadie más.
-foreach ($dir in @($uploadsDir, $tmpDir, $logsDir)) {
-  Set-FolderAcl -Path $dir -Rules @($admin, $system, $svcModify)
-}
-# restaurar (restaurar copias y prueba mensual): SOLO administradores y SYSTEM; el servicio no entra.
-Set-FolderAcl -Path $restoreDir -Rules @($admin, $system)
-# La carpeta temporal tiene la copia EN CLARO unos segundos: que la búsqueda de Windows no la indexe.
-& attrib.exe +I $tmpDir
-# Herramientas (M2 de la revisión): el servicio LEE y EJECUTA (WinSW, su XML y age) pero nunca escribe; si pudiera
-# reemplazar age.exe, ese programa recibiría la copia en claro. Los demás, nada.
-foreach ($dir in @($ToolsDir, $AgeDir)) { Set-FolderAcl -Path $dir -Rules @($admin, $system, $svcRead) }
-# Copias: el servicio escribe y el usuario de Windows (Google Drive para escritorio) solo lee (hay solo archivos cifrados).
-$backupRules = @($admin, $system, $svcModify)
-if ($DailyUser -ne '') { $backupRules += "${DailyUser}:(OI)(CI)RX" }
-Set-FolderAcl -Path $BackupDir -Rules $backupRules
+& $ApplyPermissions @permArgs
 
 & $exe start
 if ($LASTEXITCODE -ne 0) { throw 'El servicio se instaló pero no arrancó. Mirá C:\kiosco\data\logs.' }

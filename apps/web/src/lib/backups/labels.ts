@@ -91,7 +91,7 @@ export function backupAlert(status: BackupStatus): BackupAlert | null {
 
 /** Aviso H-87 a, solo para el dueño: hace más de un mes que no se prueba restaurar una copia. */
 export const RESTORE_TEST_DUE_TEXT =
-  'Hace más de un mes que no se prueba restaurar una copia. Hacé la prueba con tu clave: está explicado en el manual.';
+  'Pasó más de un mes sin probar las copias. Hacé la prueba de restauración (manual de instalación, guía 10).';
 
 export const ENCRYPTION_TEXT =
   'Las copias se guardan cifradas. Solo se pueden abrir con la clave privada que guarda el dueño fuera de la PC. Si se pierden las dos copias de esa clave, ninguna copia se puede abrir.';

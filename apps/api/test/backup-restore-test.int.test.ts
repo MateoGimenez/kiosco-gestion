@@ -1,7 +1,7 @@
 // Prueba de restauración mensual (ADR 006 6.7.9; docs/api/copias-y-auditoria.md 6.2 casos 28 a 30): con `age` real, un
 // `pg_dump` real de `kiosco_test` y una base de prueba aparte (`kiosco_prueba_test`) creada por el test.
 import { readFileSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -134,6 +134,38 @@ describe('backup:test-restore (casos 28 a 30)', () => {
     const typed = raw.toLowerCase().replace(/(.{10})/g, '$1 ');
     const out = await run(config, { keyFile: undefined, keyText: typed });
     expect(out.result).toBe('OK');
+    expect(await readdir(work)).toEqual([]);
+  });
+
+  it('con --key-prompt la clave privada NUNCA se escribe a disco (ni en restaurar ni en la temporal) y la prueba anda', async () => {
+    const config = await makeCopy();
+    const raw = readFileSync(env.keyFile, 'utf8').match(/AGE-SECRET-KEY-\S+/)![0];
+    // `age` y `age-keygen` envueltos: antes de cada llamada buscan la clave en TODA la carpeta de trabajo y en la
+    // temporal, y anotan si apareció en los argumentos. Después ejecutan el programa de verdad.
+    const shim = join(env.root, 'shim');
+    const log = join(env.root, 'shim.log');
+    await mkdir(shim, { recursive: true });
+    for (const tool of ['age', 'age-keygen']) {
+      const path = join(shim, tool);
+      await writeFile(
+        path,
+        `#!/bin/sh
+echo "CALL ${tool}" >> "${log}"
+case "$*" in *AGE-SECRET-KEY*) echo "LEAK-ARGV" >> "${log}";; esac
+for d in "${env.root}" "\${TMPDIR:-/tmp}"; do
+  grep -rIl --exclude-dir=shim --exclude="*.log" "${raw}" "$d" 2>/dev/null | grep -v "^${env.keyFile}$" | sed 's/^/LEAK-FILE /' >> "${log}"
+done
+exec "${join(env.ageBin, tool)}" "$@"
+`,
+      );
+      await chmod(path, 0o755);
+    }
+    const out = await run({ ...config, ageBinDir: shim }, { keyFile: undefined, keyText: raw });
+    expect(out).toMatchObject({ result: 'OK' });
+    const lines = (await readFile(log, 'utf8')).trim().split('\n');
+    // Se llamó a age-keygen (1), a age para la copia y para el adjunto: la clave nunca estuvo en un archivo.
+    expect(lines.filter((l) => l.startsWith('CALL')).length).toBeGreaterThanOrEqual(3);
+    expect(lines.filter((l) => l.startsWith('LEAK'))).toEqual([]);
     expect(await readdir(work)).toEqual([]);
   });
 

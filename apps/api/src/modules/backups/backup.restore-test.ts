@@ -5,13 +5,14 @@
 //  - `kiosco_prueba` queda vacía,
 //  - se registra BACKUP_RESTORE_TEST en la auditoría (sin importes ni claves: solo el final de la clave pública).
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { Client } from 'pg';
 import type { BackupConfig } from '../../config';
 import { writeAudit, type Db } from '../../audit';
 import { STORED_NAME_PATTERN } from '../purchases/attachments.storage';
 import {
+  type AgeIdentity,
   BackupToolError,
   parseDbUrl,
   runAgeDecrypt,
@@ -58,7 +59,7 @@ export interface RestoreTestOptions {
   workDir: string;
   /** Archivo con la clave privada (pendrive). */
   keyFile?: string;
-  /** Clave privada tipeada del papel (`--key-prompt`): se guarda unos segundos en `workDir` y se borra. */
+  /** Clave privada tipeada del papel (`--key-prompt`): viaja por entrada estándar a `age`; NUNCA se escribe a disco. */
   keyText?: string;
   /** Una copia puntual (por ejemplo, bajada de Google Drive). Por defecto, la más nueva de `bases\`. */
   file?: string;
@@ -113,7 +114,7 @@ const timeFmt = new Intl.DateTimeFormat('es-AR', {
 });
 const intFmt = new Intl.NumberFormat('es-AR');
 
-/** `age` escribe la clave en minúsculas o mayúsculas; el archivo lleva la forma que `age` espera. */
+/** `age` escribe la clave en minúsculas o mayúsculas; se normaliza a la forma que `age` espera. */
 export function normalizeTypedPrivateKey(text: string): string | null {
   const key = text.replace(/\s+/g, '').toUpperCase();
   return PRIVATE_KEY_PATTERN.test(key) ? key : null;
@@ -153,7 +154,7 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
 
     // 1) La clave: se saca la pública de la privada y se compara con la del sistema, ANTES de descifrar nada.
     step = 'KEY_READ';
-    let keyFile = o.keyFile;
+    let identity: AgeIdentity | null = o.keyFile ? { file: o.keyFile } : null;
     if (o.keyText !== undefined) {
       const normalized = normalizeTypedPrivateKey(o.keyText);
       if (!normalized) {
@@ -162,13 +163,12 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
           'Lo que tipeaste no parece una clave: tiene que empezar con AGE-SECRET-KEY-PQ-1 y tener solo letras y números.',
         );
       }
-      keyFile = join(sessionDir, 'clave-temporal.txt');
-      await writeFile(keyFile, `${normalized}\n`, { mode: 0o600, flag: 'wx' });
+      identity = { text: normalized };
     }
-    if (!keyFile) throw new StepError('KEY_READ');
+    if (!identity) throw new StepError('KEY_READ');
     let derivedPublic: string;
     try {
-      derivedPublic = await runAgeKeygenPublic(keygen, keyFile, { timeoutMs: 30_000 });
+      derivedPublic = await runAgeKeygenPublic(keygen, identity, { timeoutMs: 30_000 });
     } catch {
       throw new StepError('KEY_READ');
     }
@@ -197,7 +197,7 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
     step = 'DECRYPT';
     const plainPath = join(sessionDir, 'copia.dump');
     try {
-      await runAgeDecrypt(age, keyFile, copyPath, plainPath, { timeoutMs: TIMEOUT_MS });
+      await runAgeDecrypt(age, identity, copyPath, plainPath, { timeoutMs: TIMEOUT_MS });
     } catch {
       throw new StepError('DECRYPT');
     }
@@ -235,7 +235,7 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
       uploadsDir: o.uploadsDir,
       sessionDir,
       age,
-      keyFile,
+      identity,
       samples: o.attachmentSamples ?? 3,
     });
     details.attachmentsChecked = checked;
@@ -367,7 +367,7 @@ async function checkAttachments(a: {
   uploadsDir: string;
   sessionDir: string;
   age: { command: string };
-  keyFile: string;
+  identity: AgeIdentity;
   samples: number;
 }): Promise<number> {
   const names = (await readdir(a.mirrorDir).catch(() => [] as string[])).filter(
@@ -389,7 +389,7 @@ async function checkAttachments(a: {
   for (const n of picked) {
     const out = join(a.sessionDir, `adjunto-${checked}`);
     try {
-      await runAgeDecrypt(a.age, a.keyFile, join(a.mirrorDir, n), out, { timeoutMs: TIMEOUT_MS });
+      await runAgeDecrypt(a.age, a.identity, join(a.mirrorDir, n), out, { timeoutMs: TIMEOUT_MS });
     } catch {
       throw new StepError('ATTACHMENTS', 'No se pudo abrir un adjunto con tu clave.');
     }

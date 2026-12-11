@@ -1,7 +1,7 @@
 // `npm run backup:test-restore -- --key E:\clave-copias-kiosco.txt` (ADR 006 6.7.9): prueba mensual de restauración.
 // Abre la copia más nueva con la clave privada del dueño y la restaura en la base `kiosco_prueba`.
 //   --key <archivo>   clave privada (el pendrive); NUNCA se copia al disco
-//   --key-prompt      tipear la clave del papel (se guarda unos segundos en la carpeta `restaurar` y se borra)
+//   --key-prompt      tipear la clave del papel (no se escribe en ningún archivo: va directo a age por entrada estándar)
 //   --file <ruta>     probar un .dump.age puntual (por ejemplo, bajado de Google Drive)
 // Pide la contraseña de `kiosco_owner` por consola (oculta). Sale con 0 si salió bien y 1 si falló.
 import { dirname, join } from 'node:path';

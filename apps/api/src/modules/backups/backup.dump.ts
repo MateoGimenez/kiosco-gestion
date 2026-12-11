@@ -75,6 +75,8 @@ export interface RunOptions {
   redact?: string[];
   /** Devuelve también lo que el programa escribió en stdout (tope de 1 MB). */
   captureStdout?: boolean;
+  /** Texto que se le pasa al programa por entrada estándar (nunca por argumentos ni por archivo). */
+  stdin?: string;
 }
 
 /** Corre un programa SIN shell. Devuelve lo que escribió en stderr (recortado y sin secretos). */
@@ -91,9 +93,18 @@ export function runTool(
     const child = spawn(command, args, {
       shell: false,
       windowsHide: true,
-      stdio: ['ignore', opts.captureStdout ? 'pipe' : 'ignore', 'pipe'],
+      stdio: [
+        opts.stdin !== undefined ? 'pipe' : 'ignore',
+        opts.captureStdout ? 'pipe' : 'ignore',
+        'pipe',
+      ],
       env: childEnv(opts.env ?? {}),
     });
+    if (opts.stdin !== undefined) {
+      // Si el programa se cierra antes de leer todo, el error de la tubería no debe tirar el proceso.
+      child.stdin?.on('error', () => undefined);
+      child.stdin?.end(opts.stdin);
+    }
     let stderr = '';
     let stdout = '';
     child.stdout?.on('data', (chunk: Buffer) => {
@@ -255,29 +266,44 @@ export function runAgeEncrypt(
 }
 
 /** `age --decrypt --identity <clave privada> --output <salida> <entrada>`. Siempre con `--output` (nunca `>`). */
+/**
+ * Clave privada para `age`: un archivo (pendrive) o el texto tipeado, que viaja por entrada estándar y NUNCA toca el
+ * disco (en un SSD lo borrado puede quedar: ADR 006 6.7.5).
+ */
+export type AgeIdentity = { file: string } | { text: string };
+
+/** Argumento `--identity` y entrada estándar según el origen de la clave (`-` = leer de la entrada estándar). */
+function identityArgs(identity: AgeIdentity): { arg: string; stdin?: string } {
+  return 'file' in identity
+    ? { arg: identity.file }
+    : { arg: '-', stdin: `${identity.text.trim()}\n` };
+}
+
 export function runAgeDecrypt(
   location: ToolLocation,
-  identityFile: string,
+  identity: AgeIdentity,
   input: string,
   output: string,
   opts: RunOptions,
 ) {
-  return runTool(
-    location.command,
-    ['--decrypt', '--identity', identityFile, '--output', output, input],
-    opts,
-  );
+  const id = identityArgs(identity);
+  return runTool(location.command, ['--decrypt', '--identity', id.arg, '--output', output, input], {
+    ...opts,
+    ...(id.stdin !== undefined ? { stdin: id.stdin } : {}),
+  });
 }
 
-/** Clave pública que corresponde a un archivo de clave privada (`age-keygen -y`). */
+/** Clave pública que corresponde a una clave privada (`age-keygen -y`). */
 export async function runAgeKeygenPublic(
   location: ToolLocation,
-  identityFile: string,
+  identity: AgeIdentity,
   opts: RunOptions,
 ): Promise<string> {
-  const { stdout } = await runTool(location.command, ['-y', identityFile], {
+  const id = identityArgs(identity);
+  const { stdout } = await runTool(location.command, ['-y', id.arg], {
     ...opts,
     captureStdout: true,
+    ...(id.stdin !== undefined ? { stdin: id.stdin } : {}),
   });
   return stdout.trim();
 }

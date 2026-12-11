@@ -112,7 +112,7 @@ describe('copias cifradas: avisos', () => {
     });
     renderApp('/');
     const band = await screen.findByRole('status', { name: 'Prueba de restauración pendiente' });
-    expect(band).toHaveTextContent('Hace más de un mes que no se prueba restaurar una copia.');
+    expect(band).toHaveTextContent('Pasó más de un mes sin probar las copias.');
     expect(within(band).getByRole('link', { name: 'Ir a Copias' })).toHaveAttribute(
       'href',
       '/copias',
@@ -132,7 +132,7 @@ describe('copias cifradas: avisos', () => {
         true,
       ),
     );
-    expect(screen.queryByText(/no se prueba restaurar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pasó más de un mes sin probar las copias/)).not.toBeInTheDocument();
   });
 
   it('dueño con la prueba al día: sin banda amarilla', async () => {
@@ -143,7 +143,7 @@ describe('copias cifradas: avisos', () => {
     });
     renderApp('/');
     await screen.findByRole('navigation', { name: 'Principal' });
-    expect(screen.queryByText(/no se prueba restaurar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pasó más de un mes sin probar las copias/)).not.toBeInTheDocument();
   });
 });
 
