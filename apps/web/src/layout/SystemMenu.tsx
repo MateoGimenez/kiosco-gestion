@@ -14,7 +14,8 @@ interface SystemMenuProps {
  * principal, que se desliza de costado en pantallas chicas.
  */
 export function SystemMenu({ items }: SystemMenuProps) {
-  const [open, setOpen] = useState(false);
+  // Se guarda en qué pantalla se abrió: al navegar a otra, el menú queda cerrado solo.
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const [position, setPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -22,6 +23,8 @@ export function SystemMenu({ items }: SystemMenuProps) {
   const focusFirst = useRef(false);
   const menuId = useId();
   const { pathname } = useLocation();
+  const open = openPath === pathname;
+  const setOpen = (value: boolean) => setOpenPath(value ? pathname : null);
   const active = items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 
   function openMenu(withKeyboard: boolean) {
@@ -30,9 +33,6 @@ export function SystemMenu({ items }: SystemMenuProps) {
     focusFirst.current = withKeyboard;
     setOpen(true);
   }
-
-  // Al navegar a otra pantalla el menú se cierra solo.
-  useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,8 +47,9 @@ export function SystemMenu({ items }: SystemMenuProps) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) close();
     }
     function onScroll(event: Event) {
-      // Si se mueve la página o el menú principal, el panel quedaría flotando mal ubicado.
-      if (!panelRef.current?.contains(event.target as Node)) close();
+      // Si se mueve la página, el panel quedaría flotando mal ubicado. El deslizamiento del menú
+      // principal (celular) no lo mueve: el panel ocupa el ancho y queda debajo de la barra.
+      if (event.target === document) close();
     }
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('scroll', onScroll, true);
