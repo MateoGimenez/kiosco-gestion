@@ -1,9 +1,9 @@
 // Ayudas de los tests de copias: carpetas temporales, `pg_dump` FALSOS (que fallan, escriben basura o tardan) y el
 // registro capturado (para comprobar que la contraseña no aparece nunca).
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import pino from 'pino';
 import { BackupManager, type BackupManagerOptions } from '../src/modules/backups/backup.service';
 import type { PrismaClient } from '../src/generated/client';
@@ -22,6 +22,32 @@ export interface BackupEnv {
   bin: string;
   /** Archivo donde los `pg_dump` falsos anotan cada llamada. */
   calls: string;
+  /** Par de claves de PRUEBA (generadas con `age-keygen -pq` en la carpeta temporal del test, nunca en el repo). */
+  keyFile: string;
+  recipient: string;
+  /** Carpeta con `age` (AGE_BIN_DIR). */
+  ageBin: string;
+}
+
+/** Carpeta de `age`: `AGE_BIN_DIR` si está definida, o la del `age` del PATH. */
+export function realAgeBinDir(): string {
+  if (process.env.AGE_BIN_DIR) return process.env.AGE_BIN_DIR;
+  return dirname(execSync('command -v age', { encoding: 'utf8' }).trim());
+}
+
+/** Genera un par de claves post-cuánticas de prueba. La privada queda solo en `keyFile`. */
+export function generateTestKey(ageBin: string, keyFile: string): string {
+  execFileSync(join(ageBin, 'age-keygen'), ['-pq', '-o', keyFile], { stdio: 'ignore' });
+  return execFileSync(join(ageBin, 'age-keygen'), ['-y', keyFile], { encoding: 'utf8' }).trim();
+}
+
+/** Descifra una copia de prueba con la clave privada de prueba. */
+export function decryptTo(env: BackupEnv, input: string, output: string, keyFile = env.keyFile) {
+  execFileSync(
+    join(env.ageBin, 'age'),
+    ['--decrypt', '--identity', keyFile, '--output', output, input],
+    { stdio: 'ignore' },
+  );
 }
 
 export async function makeBackupEnv(): Promise<BackupEnv> {
@@ -33,10 +59,14 @@ export async function makeBackupEnv(): Promise<BackupEnv> {
     uploads: join(root, 'data', 'uploads'),
     bin: join(root, 'bin'),
     calls: join(root, 'calls.log'),
+    keyFile: join(root, 'clave-prueba.txt'),
+    recipient: '',
+    ageBin: realAgeBinDir(),
   };
   await mkdir(env.uploads, { recursive: true });
   await mkdir(env.bin, { recursive: true });
   await writeFile(env.calls, '');
+  env.recipient = generateTestKey(env.ageBin, env.keyFile);
   return env;
 }
 
@@ -75,8 +105,47 @@ ${behaviors[kind]}
   const path = join(env.bin, 'pg_dump');
   await writeFile(path, script);
   await chmod(path, 0o755);
-  await symlink(REAL_PG_RESTORE, join(env.bin, 'pg_restore')).catch(() => undefined);
+  // `pg_restore` de verdad, anotando cada llamada (para comprobar el orden: se verifica ANTES de cifrar).
+  const restore = join(env.bin, 'pg_restore');
+  await writeFile(restore, `#!/bin/sh\necho "RESTORE-LIST" >> "${env.calls}"\nexec ${REAL_PG_RESTORE} "$@"\n`);
+  await chmod(restore, 0o755);
   return env.bin;
+}
+
+export type FakeAgeKind = 'fail' | 'not-age' | 'spy' | 'old-version';
+
+/**
+ * Crea una carpeta con un `age` falso (y `age-inspect` / `age-keygen` de verdad). Con la prueba de arranque
+ * (`prueba-*`) se porta como el real: así la API arranca y la falla ocurre recién durante una copia.
+ * `spy` anota qué había en la carpeta temporal cuando corrió `age`.
+ */
+export async function fakeAge(env: BackupEnv, kind: FakeAgeKind): Promise<string> {
+  const dir = join(env.root, 'age-falso');
+  await mkdir(dir, { recursive: true });
+  const real = join(env.ageBin, 'age');
+  const version = kind === 'old-version' ? 'v1.2.1' : 'v1.3.2';
+  const behavior: Record<FakeAgeKind, string> = {
+    fail: 'echo "age: error: disco lleno" >&2; exit 1',
+    'not-age': 'echo "esto no es age" > "$OUT"; exit 0',
+    spy: `echo "AGE-RUN: $(ls "${env.tmp}" | tr '\\n' ' ')" >> "${env.calls}"; exec ${real} "$@"`,
+    'old-version': `exec ${real} "$@"`,
+  };
+  const script = `#!/bin/sh
+if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi
+OUT=""; PREV=""
+for a in "$@"; do
+  if [ "$PREV" = "--output" ]; then OUT="$a"; fi
+  PREV="$a"
+done
+case "$OUT" in */prueba-*) exec ${real} "$@";; esac
+${behavior[kind]}
+`;
+  await writeFile(join(dir, 'age'), script);
+  await chmod(join(dir, 'age'), 0o755);
+  for (const tool of ['age-inspect', 'age-keygen']) {
+    await symlink(join(env.ageBin, tool), join(dir, tool)).catch(() => undefined);
+  }
+  return dir;
 }
 
 /** Cuántas veces se llamó a `pg_dump` (sin contar `--version`). */
@@ -118,6 +187,8 @@ export function makeManager(options: ManagerOptions) {
     BACKUP_TMP_DIR: env.tmp,
     BACKUP_DATABASE_URL: getTestDatabaseUrl(),
     ...(tools ? { PG_BIN_DIR: tools } : {}),
+    BACKUP_AGE_RECIPIENT: env.recipient,
+    AGE_BIN_DIR: env.ageBin,
     ...config,
   });
   const manager = new BackupManager({

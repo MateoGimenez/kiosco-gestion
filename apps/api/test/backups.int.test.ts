@@ -1,15 +1,17 @@
 // Copias de seguridad, con `pg_dump` real contra `kiosco_test` (docs/api/copias-y-auditoria.md 6.2) y el estado por la API.
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoginLimiter } from '../src/modules/auth/login-limiter';
-import { formatBackupFileName } from '../src/modules/backups/backup.naming';
+import { buenosAiresDate, formatBackupFileName } from '../src/modules/backups/backup.naming';
 import { LOCK_FILE_NAME } from '../src/modules/backups/backup.lock';
 import { createTestPrisma, resetDatabase } from './db/test-db';
 import {
   bases,
+  decryptTo,
   dumpCalls,
+  fakeAge,
   fakeTools,
   makeBackupEnv,
   makeManager,
@@ -39,8 +41,12 @@ async function oldCopy(ms: number, reason: 'CASH_CLOSE' | 'MANUAL' = 'CASH_CLOSE
   return name;
 }
 
-const restoreList = (file: string) =>
-  execFileSync('pg_restore', ['--list', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+/** Descifra la copia con la clave de prueba y la lista con `pg_restore --list` (lo que haría una restauración). */
+const restoreList = (file: string) => {
+  const plain = join(env.root, 'descifrada.dump');
+  decryptTo(env, file, plain);
+  return execFileSync('pg_restore', ['--list', plain], { stdio: ['ignore', 'pipe', 'pipe'] });
+};
 
 describe('cuándo se hace una copia (casos 1 a 4)', () => {
   it('caso 1: al arrancar, con la última de hace 11 h 59 min, no se hace copia', async () => {
@@ -64,7 +70,7 @@ describe('cuándo se hace una copia (casos 1 a 4)', () => {
     expect(await manager.checkAge('STARTUP')).toBe(true);
     await manager.whenIdle();
     const files = await bases(env);
-    expect(files.filter((f) => f.endsWith('_arranque.dump'))).toHaveLength(1);
+    expect(files.filter((f) => f.endsWith('_arranque.dump.age'))).toHaveLength(1);
     const status = await manager.getStatus('FULL');
     expect(status.lastAttempt).toMatchObject({
       reason: 'STARTUP',
@@ -80,10 +86,10 @@ describe('cuándo se hace una copia (casos 1 a 4)', () => {
     await manager.init();
     await mkdir(join(env.dir, 'bases'), { recursive: true });
     await writeFile(join(env.dir, 'bases', 'notas.txt'), 'x');
-    await writeFile(join(env.dir, 'bases', 'Copia de kiosco_20261206-080000_cierre.dump'), '');
+    await writeFile(join(env.dir, 'bases', 'Copia de kiosco_20261206-080000_cierre.dump.age'), '');
     expect(await manager.checkAge('STARTUP')).toBe(true);
     await manager.whenIdle();
-    expect((await bases(env)).filter((f) => f.endsWith('_arranque.dump'))).toHaveLength(1);
+    expect((await bases(env)).filter((f) => f.endsWith('_arranque.dump.age'))).toHaveLength(1);
     // Lo que no es una copia no se tocó.
     expect(await bases(env)).toContain('notas.txt');
   });
@@ -99,7 +105,7 @@ describe('cuándo se hace una copia (casos 1 a 4)', () => {
     now = new Date(NOW.getTime() + 12 * HOUR + 60_000);
     expect(await manager.checkAge('AGE_CHECK')).toBe(true);
     await manager.whenIdle();
-    expect((await bases(env)).filter((f) => f.endsWith('_control.dump'))).toHaveLength(1);
+    expect((await bases(env)).filter((f) => f.endsWith('_control.dump.age'))).toHaveLength(1);
     expect(await manager.checkAge('AGE_CHECK')).toBe(false); // otro control enseguida no hace nada
     expect(await dumpCalls(env)).toBe(2);
   });
@@ -111,7 +117,7 @@ describe('cuándo se hace una copia (casos 1 a 4)', () => {
     manager.startSchedule(40);
     await new Promise((r) => setTimeout(r, 400));
     await manager.stop();
-    expect((await bases(env)).filter((f) => f.endsWith('_control.dump')).length).toBe(1);
+    expect((await bases(env)).filter((f) => f.endsWith('_control.dump.age')).length).toBe(1);
   });
 });
 
@@ -124,7 +130,7 @@ describe('qué pasa si se corta o falla (casos 5 a 9)', () => {
     expect((await manager.getStatus('FULL')).state).toBe('RUNNING');
     await manager.whenIdle();
     const [file] = await bases(env);
-    expect(file).toMatch(/^kiosco_\d{8}-\d{6}_cierre\.dump$/);
+    expect(file).toMatch(/^kiosco_\d{8}-\d{6}_cierre\.dump\.age$/);
     expect(restoreList(join(env.dir, 'bases', file!)).length).toBeGreaterThan(100);
     const status = await manager.getStatus('FULL');
     expect(status.lastAttempt).toMatchObject({
@@ -147,7 +153,7 @@ describe('qué pasa si se corta o falla (casos 5 a 9)', () => {
     expect((await manager.getStatus('FULL')).hasPendingRun).toBe(true);
     await manager.whenIdle();
     expect(await dumpCalls(env)).toBe(2);
-    expect((await bases(env)).filter((f) => f.endsWith('.dump'))).toHaveLength(2);
+    expect((await bases(env)).filter((f) => f.endsWith('.dump.age'))).toHaveLength(2);
     // La copia pendiente se hizo por el ÚLTIMO cierre pedido.
     expect((await manager.getStatus('FULL')).lastAttempt?.cashSessionId).toBe(3);
   });
@@ -163,7 +169,7 @@ describe('qué pasa si se corta o falla (casos 5 a 9)', () => {
     }
     expect((await tmpFiles(env)).some((f) => f.endsWith('.partial'))).toBe(true);
     await manager.stop();
-    expect((await bases(env)).filter((f) => f.endsWith('.dump'))).toEqual([]);
+    expect((await bases(env)).filter((f) => f.endsWith('.dump.age'))).toEqual([]);
     expect((await tmpFiles(env)).filter((f) => f.endsWith('.partial'))).toEqual([]);
     const status = await manager.getStatus('FULL');
     expect(status.lastAttempt).toMatchObject({ result: 'FAILED', errorCode: 'BACKUP_INTERRUPTED' });
@@ -250,7 +256,7 @@ describe('qué pasa si se corta o falla (casos 5 a 9)', () => {
     await manager.init();
     await manager.runNow('MANUAL');
     await manager.runNow('MANUAL');
-    expect((await bases(env)).filter((f) => f.endsWith('.dump'))).toHaveLength(2);
+    expect((await bases(env)).filter((f) => f.endsWith('.dump.age'))).toHaveLength(2);
   });
 });
 
@@ -392,17 +398,23 @@ describe('espejo de adjuntos y segunda copia (casos 13 a 15)', () => {
     const { manager } = makeManager({ env, prisma, sameSecondWaitMs: 20 });
     await manager.init();
     await manager.runNow('MANUAL');
-    expect((await readdir(join(env.dir, 'adjuntos'))).sort()).toEqual([A, B]);
-    const before = (await stat(join(env.dir, 'adjuntos', B))).mtimeMs;
+    expect((await readdir(join(env.dir, 'adjuntos'))).sort()).toEqual([`${A}.age`, `${B}.age`]);
+    // Cifrados de verdad: descifrados con la clave de prueba son iguales byte a byte a los originales.
+    decryptTo(env, join(env.dir, 'adjuntos', `${A}.age`), join(env.root, 'a.out'));
+    expect(await readFile(join(env.root, 'a.out'), 'utf8')).toBe('foto');
+    const before = (await stat(join(env.dir, 'adjuntos', `${B}.age`))).mtimeMs;
     await utimes(join(env.uploads, B), new Date('2026-01-01'), new Date('2026-01-01'));
     await manager.runNow('MANUAL');
-    expect((await stat(join(env.dir, 'adjuntos', B))).mtimeMs).toBe(before); // no se volvió a copiar
+    expect((await stat(join(env.dir, 'adjuntos', `${B}.age`))).mtimeMs).toBe(before); // no se volvió a copiar
     await rm(join(env.uploads, A));
     await manager.runNow('MANUAL');
-    expect(await readdir(join(env.dir, 'adjuntos'))).toEqual([B]);
+    expect(await readdir(join(env.dir, 'adjuntos'))).toEqual([`${B}.age`]);
+    expect(await readdir(join(env.dir, 'adjuntos-borrados', buenosAiresDate(new Date())))).toEqual([
+      `${A}.age`,
+    ]);
     const status = await manager.getStatus('FULL');
     expect(status.attachments).toMatchObject({ fileCount: 1, deletedKeptCount: 1 });
-    expect(status.attachments.totalBytes).toBe(3);
+    expect(status.attachments.totalBytes).toBeGreaterThan(3);
   });
 
   it('caso 14: un adjunto que no se puede leer deja la base copiada pero FAILED y sin retención', async () => {
@@ -412,7 +424,7 @@ describe('espejo de adjuntos y segunda copia (casos 13 a 15)', () => {
     const { manager } = makeManager({
       env,
       prisma,
-      mirrorFs: { copyFile: () => Promise.reject(new Error('EACCES')) },
+      mirrorFs: { encryptFile: () => Promise.reject(new Error('EACCES')) },
     });
     await manager.init();
     await manager.runNow('MANUAL');
@@ -422,7 +434,7 @@ describe('espejo de adjuntos y segunda copia (casos 13 a 15)', () => {
     });
     const files = await bases(env);
     expect(files).toContain(veryOld); // la retención no corrió
-    expect(files.filter((f) => f.endsWith('_manual.dump')).length).toBe(2); // la vieja y la nueva (la base sí quedó)
+    expect(files.filter((f) => f.endsWith('_manual.dump.age')).length).toBe(2); // la vieja y la nueva (la base sí quedó)
   });
 
   it('caso 15: BACKUP_EXTRA_DIR que no existe (pendrive desconectado): la principal OK y NOT_FOUND', async () => {
@@ -452,10 +464,10 @@ describe('espejo de adjuntos y segunda copia (casos 13 a 15)', () => {
     const status = await manager.getStatus('FULL');
     expect(status.extraDir).toMatchObject({ lastResult: 'OK' });
     expect(status.extraDir.lastCopyAt).not.toBeNull();
-    expect((await readdir(join(extra, 'bases'))).some((f) => f.endsWith('_manual.dump'))).toBe(
+    expect((await readdir(join(extra, 'bases'))).some((f) => f.endsWith('_manual.dump.age'))).toBe(
       true,
     );
-    expect(await readdir(join(extra, 'adjuntos'))).toEqual([A]);
+    expect(await readdir(join(extra, 'adjuntos'))).toEqual([`${A}.age`]);
   });
 });
 
@@ -519,7 +531,7 @@ describe('por la API: cierre de caja y GET /api/backups/status (casos 5, 6, 10, 
     expect(res.body.backup).toMatchObject({ status: 'STARTED' });
     expect(Date.parse(res.body.backup.requestedAt)).not.toBeNaN();
     await manager.whenIdle();
-    const file = (await bases(env)).find((f) => f.endsWith('_cierre.dump'));
+    const file = (await bases(env)).find((f) => f.endsWith('_cierre.dump.age'));
     expect(file).toBeDefined();
     expect(restoreList(join(env.dir, 'bases', file!)).length).toBeGreaterThan(100);
     const status = await client.get('/api/backups/status', w.manager);

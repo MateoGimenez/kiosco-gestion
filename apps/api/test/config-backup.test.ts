@@ -89,4 +89,26 @@ describe('configuración de copias', () => {
       expect(c.problems, host).toEqual([]);
     }
   });
+
+  it('la clave pública de cifrado: falta, válida, mal formada o PRIVADA (nunca se guarda ni se repite)', () => {
+    const pub = `age1pq1${'q'.repeat(40)}`;
+    const priv = 'AGE-SECRET-KEY-PQ-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ';
+    const read = (v?: string) =>
+      loadConfig({ ...base, ...(v === undefined ? {} : { BACKUP_AGE_RECIPIENT: v }) }).backup;
+    expect(read()).toMatchObject({ ageRecipient: null, ageRecipientProblem: 'MISSING' });
+    expect(read(pub)).toMatchObject({ ageRecipient: pub, ageRecipientProblem: null });
+    expect(read('basura')).toMatchObject({ ageRecipient: null, ageRecipientProblem: 'INVALID' });
+    // Clave X25519 vieja (sin pq1): no se acepta.
+    expect(read(`age1${'q'.repeat(58)}`)).toMatchObject({ ageRecipientProblem: 'INVALID' });
+    const p = read(priv);
+    expect(p).toMatchObject({ ageRecipient: null, ageRecipientProblem: 'PRIVATE_KEY' });
+    expect(JSON.stringify(p)).not.toContain('SECRET');
+  });
+
+  it('AGE_BIN_DIR se lee como ruta absoluta (vacía = PATH)', () => {
+    expect(loadConfig(base).backup.ageBinDir).toBeNull();
+    expect(loadConfig({ ...base, AGE_BIN_DIR: abs('kiosco/tools/age') }).backup.ageBinDir).toBe(
+      abs('kiosco/tools/age'),
+    );
+  });
 });

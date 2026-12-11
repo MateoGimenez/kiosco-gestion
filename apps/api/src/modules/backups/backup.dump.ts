@@ -23,7 +23,9 @@ export interface ToolLocation {
 
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
-export function toolLocation(binDir: string | null, tool: 'pg_dump' | 'pg_restore'): ToolLocation {
+export type ToolName = 'pg_dump' | 'pg_restore' | 'age' | 'age-inspect' | 'age-keygen';
+
+export function toolLocation(binDir: string | null, tool: ToolName): ToolLocation {
   return { command: binDir ? join(binDir, `${tool}${EXE}`) : tool };
 }
 
@@ -71,6 +73,8 @@ export interface RunOptions {
   env?: Record<string, string>;
   /** Textos que nunca deben aparecer en lo que se devuelve (la contraseña). */
   redact?: string[];
+  /** Devuelve también lo que el programa escribió en stdout (tope de 1 MB). */
+  captureStdout?: boolean;
 }
 
 /** Corre un programa SIN shell. Devuelve lo que escribió en stderr (recortado y sin secretos). */
@@ -78,7 +82,7 @@ export function runTool(
   command: string,
   args: string[],
   opts: RunOptions,
-): Promise<{ stderr: string }> {
+): Promise<{ stderr: string; stdout: string }> {
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) {
       reject(new BackupToolError('ABORTED', 'Se cortó antes de empezar.'));
@@ -87,11 +91,15 @@ export function runTool(
     const child = spawn(command, args, {
       shell: false,
       windowsHide: true,
-      stdio: ['ignore', 'ignore', 'pipe'],
+      stdio: ['ignore', opts.captureStdout ? 'pipe' : 'ignore', 'pipe'],
       env: childEnv(opts.env ?? {}),
     });
     let stderr = '';
-    child.stderr.on('data', (chunk: Buffer) => {
+    let stdout = '';
+    child.stdout?.on('data', (chunk: Buffer) => {
+      if (stdout.length < 1_000_000) stdout += chunk.toString('utf8');
+    });
+    child.stderr?.on('data', (chunk: Buffer) => {
       if (stderr.length < 8_000) stderr += chunk.toString('utf8');
     });
     let settled = false;
@@ -130,7 +138,7 @@ export function runTool(
     child.once('close', (code, sig) =>
       finish(() =>
         code === 0
-          ? resolve({ stderr: clean() })
+          ? resolve({ stderr: clean(), stdout })
           : reject(
               new BackupToolError(
                 'FAILED',
@@ -148,7 +156,7 @@ export function runPgDump(
   conn: DbConnection,
   outFile: string,
   opts: RunOptions,
-): Promise<{ stderr: string }> {
+): Promise<{ stderr: string; stdout: string }> {
   const args = [
     '-Fc',
     '--no-owner',
@@ -176,7 +184,7 @@ export function runPgRestoreList(
   location: ToolLocation,
   file: string,
   opts: RunOptions,
-): Promise<{ stderr: string }> {
+): Promise<{ stderr: string; stdout: string }> {
   return runTool(location.command, ['--list', file], opts);
 }
 
@@ -220,11 +228,138 @@ export async function pgDumpMajorVersion(
 
 /** El ejecutable existe (solo cuando hay `PG_BIN_DIR`). */
 export async function toolExists(location: ToolLocation): Promise<boolean> {
-  if (location.command === 'pg_dump' || location.command === 'pg_restore') return true; // se busca en el PATH al ejecutar
+  if (!/[\\/]/.test(location.command)) return true; // solo el nombre: se busca en el PATH al ejecutar
   try {
     await access(location.command, constants.X_OK);
     return true;
   } catch {
     return false;
   }
+}
+
+// --- age (ADR 006 6.7): cifrado con clave pública post-cuántica ----------------------------------------------
+
+/** `age --encrypt --recipient <clave pública> --output <salida> <entrada>`. Sin shell; la clave pública no es secreta. */
+export function runAgeEncrypt(
+  location: ToolLocation,
+  recipient: string,
+  input: string,
+  output: string,
+  opts: RunOptions,
+) {
+  return runTool(
+    location.command,
+    ['--encrypt', '--recipient', recipient, '--output', output, input],
+    opts,
+  );
+}
+
+/** `age --decrypt --identity <clave privada> --output <salida> <entrada>`. Siempre con `--output` (nunca `>`). */
+export function runAgeDecrypt(
+  location: ToolLocation,
+  identityFile: string,
+  input: string,
+  output: string,
+  opts: RunOptions,
+) {
+  return runTool(
+    location.command,
+    ['--decrypt', '--identity', identityFile, '--output', output, input],
+    opts,
+  );
+}
+
+/** Clave pública que corresponde a un archivo de clave privada (`age-keygen -y`). */
+export async function runAgeKeygenPublic(
+  location: ToolLocation,
+  identityFile: string,
+  opts: RunOptions,
+): Promise<string> {
+  const { stdout } = await runTool(location.command, ['-y', identityFile], {
+    ...opts,
+    captureStdout: true,
+  });
+  return stdout.trim();
+}
+
+/** Versión de `age` (`v1.3.2` → 1.3.2). */
+export async function ageVersion(
+  location: ToolLocation,
+  timeoutMs = 15_000,
+): Promise<{ major: number; minor: number; patch: number }> {
+  const { stdout, stderr } = await runTool(location.command, ['--version'], {
+    timeoutMs,
+    captureStdout: true,
+  });
+  const m = /v?(\d+)\.(\d+)\.(\d+)/.exec(`${stdout}\n${stderr}`);
+  if (!m) throw new BackupToolError('FAILED', 'No se entendió la versión de age.');
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]) };
+}
+
+export interface AgeInspectInfo {
+  version: string;
+  postquantum: string;
+  armor: boolean;
+  stanzaTypes: string[];
+  minPayload: number;
+  maxPayload: number;
+}
+
+/** `age-inspect --json` (sin la clave): campos confirmados con age 1.3.2. */
+export async function runAgeInspect(
+  location: ToolLocation,
+  file: string,
+  opts: RunOptions,
+): Promise<AgeInspectInfo> {
+  const { stdout } = await runTool(location.command, ['--json', file], {
+    ...opts,
+    captureStdout: true,
+  });
+  let raw: unknown;
+  try {
+    raw = JSON.parse(stdout);
+  } catch {
+    throw new BackupToolError('FAILED', 'age-inspect no devolvió un JSON válido.');
+  }
+  const o = raw as {
+    version?: unknown;
+    postquantum?: unknown;
+    armor?: unknown;
+    stanza_types?: unknown;
+    sizes?: { min_payload?: unknown; max_payload?: unknown };
+  };
+  if (
+    typeof o.version !== 'string' ||
+    typeof o.postquantum !== 'string' ||
+    typeof o.armor !== 'boolean' ||
+    !Array.isArray(o.stanza_types) ||
+    typeof o.sizes?.min_payload !== 'number' ||
+    typeof o.sizes?.max_payload !== 'number'
+  ) {
+    throw new BackupToolError('FAILED', 'age-inspect devolvió campos inesperados.');
+  }
+  return {
+    version: o.version,
+    postquantum: o.postquantum,
+    armor: o.armor,
+    stanzaTypes: o.stanza_types.map(String),
+    minPayload: o.sizes.min_payload,
+    maxPayload: o.sizes.max_payload,
+  };
+}
+
+/**
+ * El archivo cifrado es de verdad un `age` con destinatario post-cuántico y su contenido pesa lo que el original
+ * (ADR 006 6.7.4 paso 5). Devuelve `true` si todo coincide.
+ */
+export function isExpectedAgeFile(info: AgeInspectInfo, plainSizeBytes: number): boolean {
+  return (
+    info.version === 'age-encryption.org/v1' &&
+    info.postquantum === 'yes' &&
+    !info.armor &&
+    info.stanzaTypes.length > 0 &&
+    info.stanzaTypes.every((t) => t === 'mlkem768x25519') &&
+    info.minPayload === plainSizeBytes &&
+    info.maxPayload === plainSizeBytes
+  );
 }

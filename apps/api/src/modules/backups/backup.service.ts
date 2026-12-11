@@ -3,6 +3,8 @@
 //  - NUNCA frena la venta: la copia corre como proceso aparte y cualquier error queda en el estado, no en la venta.
 //  - De a una por vez; un cierre durante una copia deja UNA copia pendiente (varios cierres = una sola copia extra).
 //  - Nada con nombre de copia válida aparece en `bases\` hasta que el archivo está completo y verificado.
+//  - CIFRADO (ADR 006 6.7): el volcado en claro vive solo en BACKUP_TMP_DIR y se borra SIEMPRE (`finally`); a BACKUP_DIR
+//    y al pendrive solo llegan archivos cifrados con `age`. Sin clave pública válida no hay copias (nunca en claro).
 //  - La contraseña de `kiosco_backup` viaja en PGPASSWORD y no se registra jamás.
 import {
   access,
@@ -27,21 +29,39 @@ import {
   type BackupStatus,
   type BackupStatusPublic,
   type CloseCashSessionBackup,
+  BACKUP_RESTORE_TEST_MAX_DAYS,
 } from '@kiosco/shared';
+import { writeAudit } from '../../audit';
 import type { BackupConfig } from '../../config';
 import type { PrismaClient } from '../../generated/client';
-import { buenosAiresDate, formatBackupFileName, parseBackupFileName } from './backup.naming';
 import {
+  buenosAiresDate,
+  formatBackupFileName,
+  parseBackupFileName,
+  plainDumpName,
+} from './backup.naming';
+import {
+  ageVersion,
   BackupToolError,
+  isExpectedAgeFile,
   parseDbUrl,
   pgDumpMajorVersion,
+  runAgeEncrypt,
+  runAgeInspect,
   runPgDump,
   runPgRestoreList,
   toolExists,
   toolLocation,
 } from './backup.dump';
 import { LOCK_FILE_NAME, readActiveLock, tryAcquireLock } from './backup.lock';
-import { mirrorAttachments, mirrorStats, type MirrorFs } from './backup.mirror';
+import {
+  mirrorAttachments,
+  mirrorStats,
+  readPublicKeyFile,
+  syncEncryptedMirror,
+  writePublicKeyFile,
+  type MirrorFs,
+} from './backup.mirror';
 import { isBackupStale, selectBackupsToDelete } from './backup.retention';
 
 export const BACKUP_BASES_DIR = 'bases';
@@ -49,6 +69,9 @@ const PARTIAL_SUFFIX = '.partial';
 /** `pg_dump` tiene 10 minutos como máximo (ADR 006 6.2). */
 export const BACKUP_DUMP_TIMEOUT_MS = 10 * 60_000;
 const VERIFY_TIMEOUT_MS = 2 * 60_000;
+const AGE_TIMEOUT_MS = 5 * 60_000;
+/** Versión mínima de `age` (claves post-cuánticas, ADR 006 6.7.2). */
+const AGE_MIN_VERSION = { major: 1, minor: 3 };
 /** Control periódico: cada 30 minutos con la misma regla de 12 h (ADR 006 6.2 punto 3). */
 export const BACKUP_CHECK_INTERVAL_MS = 30 * 60_000;
 /** Espacio libre mínimo: 2 veces la última copia + 500 MB. */
@@ -72,7 +95,7 @@ export interface BackupManagerOptions {
   uploadsDir: string;
   logger: Logger;
   /** Para leer la versión del servidor (`SHOW server_version_num`) al revisar la configuración. */
-  prisma?: Pick<PrismaClient, '$queryRaw'> | undefined;
+  prisma?: PrismaClient | undefined;
   /** Reloj (los tests lo adelantan). */
   now?: () => Date;
   // --- Ganchos SOLO PARA TESTS ---
@@ -80,7 +103,8 @@ export interface BackupManagerOptions {
   volumeOf?: (path: string) => string;
   getFreeBytes?: (dir: string) => Promise<number>;
   lockWaitMs?: number;
-  mirrorFs?: MirrorFs;
+  /** Reemplazo de las operaciones de disco del espejo (cifrar / copiar). */
+  mirrorFs?: Partial<MirrorFs>;
   dumpTimeoutMs?: number;
   /** Espera entre dos copias que caen en el mismo segundo. */
   sameSecondWaitMs?: number;
@@ -198,6 +222,7 @@ export class BackupManager {
           `pg_dump ${dumpMajor} es más viejo que el servidor ${serverMajor}.`,
         );
       }
+      await this.checkEncryption();
       await this.cleanPartials();
       this.ready = true;
     } catch (err) {
@@ -209,6 +234,61 @@ export class BackupManager {
         },
         'Las copias de seguridad no están funcionando: revisar la configuración',
       );
+    }
+  }
+
+  /** Revisión del cifrado al arrancar (ADR 006 6.6 y 6.7.7). Nunca escribe el valor de la clave en el registro. */
+  private async checkEncryption(): Promise<void> {
+    const problem = this.config.ageRecipientProblem;
+    if (problem === 'MISSING') {
+      throw new BackupError('BACKUP_KEY_MISSING', 'Falta BACKUP_AGE_RECIPIENT.');
+    }
+    if (problem === 'PRIVATE_KEY') {
+      this.logger.error(
+        'En BACKUP_AGE_RECIPIENT hay una clave PRIVADA: borrala del .env y generá un par nuevo (la que estaba ahí ya no es secreta).',
+      );
+      throw new BackupError('BACKUP_KEY_INVALID', 'BACKUP_AGE_RECIPIENT es una clave privada.');
+    }
+    if (problem === 'INVALID' || !this.config.ageRecipient) {
+      throw new BackupError(
+        'BACKUP_KEY_INVALID',
+        'BACKUP_AGE_RECIPIENT no es una clave pública age1pq1…',
+      );
+    }
+    const age = toolLocation(this.config.ageBinDir, 'age');
+    const inspect = toolLocation(this.config.ageBinDir, 'age-inspect');
+    if (!(await toolExists(age)) || !(await toolExists(inspect))) {
+      throw new BackupError('BACKUP_TOOL_NOT_FOUND', 'Faltan age o age-inspect.');
+    }
+    let version: Awaited<ReturnType<typeof ageVersion>>;
+    try {
+      version = await ageVersion(age);
+      await ageVersion(inspect); // age-inspect también tiene que responder
+    } catch {
+      throw new BackupError('BACKUP_TOOL_NOT_FOUND', 'age o age-inspect no responden.');
+    }
+    if (
+      version.major < AGE_MIN_VERSION.major ||
+      (version.major === AGE_MIN_VERSION.major && version.minor < AGE_MIN_VERSION.minor)
+    ) {
+      throw new BackupError('BACKUP_TOOL_VERSION', 'age es más viejo que la 1.3.');
+    }
+    // Prueba real: cifrar un texto con esa clave.
+    const tmpDir = this.config.tmpDir!;
+    const plain = join(tmpDir, `prueba-${process.pid}.txt${PARTIAL_SUFFIX}`);
+    const enc = join(tmpDir, `prueba-${process.pid}.txt.age${PARTIAL_SUFFIX}`);
+    try {
+      await writeFile(plain, 'prueba de cifrado');
+      await runAgeEncrypt(age, this.config.ageRecipient, plain, enc, {
+        timeoutMs: 30_000,
+      });
+      const info = await runAgeInspect(inspect, enc, { timeoutMs: 30_000 });
+      if (!isExpectedAgeFile(info, Buffer.byteLength('prueba de cifrado'))) throw new Error('forma');
+    } catch {
+      throw new BackupError('BACKUP_KEY_INVALID', 'age no aceptó la clave pública.');
+    } finally {
+      await unlink(plain).catch(() => undefined);
+      await unlink(enc).catch(() => undefined);
     }
   }
 
@@ -380,18 +460,23 @@ export class BackupManager {
     reason: BackupReason,
     signal: AbortSignal,
   ): Promise<BackupRunOutcome> {
-    const { dir, tmpDir, databaseUrl } = this.config as {
+    const { dir, tmpDir, databaseUrl, ageRecipient } = this.config as {
       dir: string;
       tmpDir: string;
       databaseUrl: string;
+      ageRecipient: string;
     };
     const started = Date.now();
     const basesDir = join(dir, BACKUP_BASES_DIR);
+    const age = toolLocation(this.config.ageBinDir, 'age');
+    const inspect = toolLocation(this.config.ageBinDir, 'age-inspect');
 
     // 1) Una sola copia en toda la PC (servicio y backup:now).
     const release = await this.acquireLock(tmpDir, signal);
 
-    let partial: string | null = null;
+    // Temporales: el volcado EN CLARO y el cifrado a medio escribir. El de en claro se borra siempre (finally).
+    let plainPartial: string | null = null;
+    let encPartial: string | null = null;
     try {
       // 2) Espacio libre.
       const free = await (this.options.getFreeBytes ?? defaultFreeBytes)(tmpDir);
@@ -406,12 +491,13 @@ export class BackupManager {
         await sleep(this.options.sameSecondWaitMs ?? 1000);
         name = formatBackupFileName(this.now(), reason);
       }
-      partial = join(tmpDir, `${name}${PARTIAL_SUFFIX}`);
+      plainPartial = join(tmpDir, `${plainDumpName(name)}${PARTIAL_SUFFIX}`);
+      encPartial = join(tmpDir, `${name}${PARTIAL_SUFFIX}`);
 
-      // 4) pg_dump a la carpeta temporal (fuera de la que sube Drive).
+      // 4) pg_dump (en claro) a la carpeta temporal, que el usuario de Windows no puede leer ni sube Drive.
       const conn = parseDbUrl(databaseUrl);
       try {
-        await runPgDump(toolLocation(this.config.pgBinDir, 'pg_dump'), conn, partial, {
+        await runPgDump(toolLocation(this.config.pgBinDir, 'pg_dump'), conn, plainPartial, {
           timeoutMs: this.options.dumpTimeoutMs ?? BACKUP_DUMP_TIMEOUT_MS,
           signal,
         });
@@ -419,9 +505,9 @@ export class BackupManager {
         throw mapToolError(err, 'BACKUP_DUMP_FAILED');
       }
 
-      // 5) Verificación: si pg_restore no lo puede leer, la copia no sirve.
+      // 5) Verificación ANTES de cifrar (después la PC ya no puede abrir la copia).
       try {
-        await runPgRestoreList(toolLocation(this.config.pgBinDir, 'pg_restore'), partial, {
+        await runPgRestoreList(toolLocation(this.config.pgBinDir, 'pg_restore'), plainPartial, {
           timeoutMs: VERIFY_TIMEOUT_MS,
           signal,
         });
@@ -429,31 +515,59 @@ export class BackupManager {
         throw mapToolError(err, 'BACKUP_VERIFY_FAILED');
       }
 
-      // 6) A disco de verdad y renombre final (misma unidad: instantáneo; Drive nunca ve un archivo a medias).
-      const handle = await open(partial, 'r+');
+      // 6) Cifrado y control sin la clave: `age-inspect` tiene que reconocer un archivo age post-cuántico del mismo tamaño.
+      const plainSize = (await stat(plainPartial)).size;
+      try {
+        await runAgeEncrypt(age, ageRecipient, plainPartial, encPartial, {
+          timeoutMs: AGE_TIMEOUT_MS,
+          signal,
+        });
+        const info = await runAgeInspect(inspect, encPartial, {
+          timeoutMs: VERIFY_TIMEOUT_MS,
+          signal,
+        });
+        if (!isExpectedAgeFile(info, plainSize)) {
+          throw new BackupError('BACKUP_ENCRYPT_FAILED', 'El archivo cifrado no es el esperado.');
+        }
+      } catch (err) {
+        if (err instanceof BackupError) throw err;
+        throw mapToolError(err, 'BACKUP_ENCRYPT_FAILED');
+      }
+
+      // 7) Se borra el volcado en claro ya mismo (y, pase lo que pase, en el finally).
+      await unlink(plainPartial);
+      plainPartial = null;
+
+      // 8) A disco de verdad y renombre final: a Drive solo llega un archivo cifrado y completo.
+      const handle = await open(encPartial, 'r+');
       try {
         await handle.sync();
       } finally {
         await handle.close();
       }
       const finalPath = join(basesDir, name);
-      await rename(partial, finalPath);
-      partial = null;
+      await rename(encPartial, finalPath);
+      encPartial = null;
       const size = (await stat(finalPath)).size;
 
       if (signal.aborted) throw new BackupError('BACKUP_INTERRUPTED', 'Se cortó la copia.');
 
-      // 7) Espejo de adjuntos (después de la base: todo adjunto de la base ya estaba en disco, ADR 005 punto 5).
+      // 9) Espejo de adjuntos cifrado (después de la base: todo adjunto de la base ya estaba en disco, ADR 005 punto 5).
+      //    Si la clave cambió, primero se vuelve a cifrar todo el espejo (6.7.6).
       const now = this.now();
       const today = buenosAiresDate(now);
-      const mirror = await mirrorAttachments(
-        this.options.uploadsDir,
-        dir,
+      const previousKey = await readPublicKeyFile(dir);
+      const keyChanged = previousKey !== ageRecipient;
+      const mirrorFs = this.mirrorFs(age, ageRecipient, signal);
+      const mirror = await mirrorAttachments({
+        uploadsDir: this.options.uploadsDir,
+        root: dir,
         today,
         now,
-        this.logger,
-        this.options.mirrorFs,
-      );
+        logger: this.logger,
+        fs: mirrorFs,
+        reencrypt: keyChanged,
+      });
       if (mirror.failed > 0) {
         this.logger.error(
           { failed: mirror.failed },
@@ -461,11 +575,13 @@ export class BackupManager {
         );
         throw new BackupError('BACKUP_ATTACHMENTS_FAILED', `${mirror.failed} adjuntos sin copiar.`);
       }
+      // Recién con todo el espejo cifrado con la clave nueva se anota (y se audita el cambio).
+      if (keyChanged) await this.recordKeyChange(dir, previousKey, ageRecipient);
 
-      // 8) Segunda copia (pendrive): si falla o no está, la principal igual quedó hecha.
-      await this.copyToExtra(finalPath, name, now, today);
+      // 10) Segunda copia (pendrive): copia lo ya cifrado. Si falla o no está, la principal igual quedó hecha.
+      await this.copyToExtra(finalPath, name, now, today, ageRecipient, mirrorFs);
 
-      // 9) Retención H-18 b: solo después de una copia completa.
+      // 11) Retención H-18 b: solo después de una copia completa.
       const deleted = await this.applyRetention(basesDir, now);
       this.logger.info(
         {
@@ -481,9 +597,52 @@ export class BackupManager {
       );
       return { result: 'OK', errorCode: null, fileName: name };
     } finally {
-      if (partial) await unlink(partial).catch(() => undefined);
+      // El volcado en claro NUNCA se queda: se borra aunque algo haya fallado (ADR 006 6.7.4 paso 6).
+      if (plainPartial) await unlink(plainPartial).catch(() => undefined);
+      if (encPartial) await unlink(encPartial).catch(() => undefined);
       await release();
     }
+  }
+
+  /** Operaciones de disco del espejo: cifrar con `age` y copiar (los tests pueden reemplazarlas). */
+  private mirrorFs(age: { command: string }, recipient: string, signal: AbortSignal): MirrorFs {
+    return {
+      encryptFile:
+        this.options.mirrorFs?.encryptFile ??
+        (async (from, to) => {
+          await runAgeEncrypt(age, recipient, from, to, { timeoutMs: AGE_TIMEOUT_MS, signal });
+        }),
+      copyFile: this.options.mirrorFs?.copyFile ?? copyFile,
+    };
+  }
+
+  /** Cambio de clave (ADR 006 6.7.6): se audita y recién después se escribe `CLAVE-PUBLICA.txt`. */
+  private async recordKeyChange(
+    dir: string,
+    previousKey: string | null,
+    newKey: string,
+  ): Promise<void> {
+    if (previousKey !== null) {
+      this.logger.warn(
+        { oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) },
+        'Cambió la clave pública de las copias: el espejo se volvió a cifrar',
+      );
+      if (this.options.prisma) {
+        try {
+          await writeAudit(this.options.prisma, {
+            action: 'BACKUP_KEY_CHANGED',
+            entityType: 'Backup',
+            details: { oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) },
+            channel: 'SCRIPT',
+          });
+        } catch (err) {
+          // Sin auditoría no se anota la clave nueva: la próxima copia repite el aviso (no se pierde el evento).
+          this.logger.error({ err }, 'No se pudo registrar el cambio de clave en la auditoría');
+          return;
+        }
+      }
+    }
+    await writePublicKeyFile(dir, newKey);
   }
 
   /** Toma el archivo de bloqueo; si otro proceso tiene una copia en curso, espera (hasta `lockWaitMs`). */
@@ -517,6 +676,8 @@ export class BackupManager {
     name: string,
     now: Date,
     today: string,
+    recipient: string,
+    mirrorFs: MirrorFs,
   ): Promise<void> {
     const extra = this.config.extraDir;
     if (!extra) return;
@@ -529,18 +690,22 @@ export class BackupManager {
       }
       const extraBases = join(extra, BACKUP_BASES_DIR);
       await mkdir(extraBases, { recursive: true });
+      // Se copia lo que ya está cifrado, byte a byte (nunca se cifra de nuevo ni se copia nada de UPLOADS_DIR).
       const tmp = join(extraBases, `${name}${PARTIAL_SUFFIX}`);
-      await copyFile(finalPath, tmp);
+      await mirrorFs.copyFile(finalPath, tmp);
       await rename(tmp, join(extraBases, name));
-      const mirror = await mirrorAttachments(
-        this.options.uploadsDir,
-        extra,
+      const extraKey = await readPublicKeyFile(extra);
+      const mirror = await syncEncryptedMirror({
+        mainRoot: this.config.dir!,
+        extraRoot: extra,
         today,
         now,
-        this.logger,
-        this.options.mirrorFs,
-      );
+        logger: this.logger,
+        fs: mirrorFs,
+        rewriteAll: extraKey !== recipient,
+      });
       if (mirror.failed > 0) throw new Error('adjuntos sin copiar en la segunda copia');
+      await writePublicKeyFile(extra, recipient);
       await this.applyRetention(extraBases, now);
       this.extraResult = 'OK';
     } catch (err) {
@@ -581,9 +746,12 @@ export class BackupManager {
   } | null = null;
 
   /** Estado para encargado y dueño (`BackupStatus`) o para el empleado (`BackupStatusPublic`). */
-  async getStatus(role: 'FULL'): Promise<BackupStatus>;
+  async getStatus(role: 'FULL', opts?: { isOwner?: boolean }): Promise<BackupStatus>;
   async getStatus(role: 'PUBLIC'): Promise<BackupStatusPublic>;
-  async getStatus(role: 'FULL' | 'PUBLIC'): Promise<BackupStatus | BackupStatusPublic> {
+  async getStatus(
+    role: 'FULL' | 'PUBLIC',
+    opts: { isOwner?: boolean } = {},
+  ): Promise<BackupStatus | BackupStatusPublic> {
     const now = this.now();
     const copies = await this.listCopies();
     const newest = copies[0] ?? null;
@@ -633,6 +801,7 @@ export class BackupManager {
           .catch(() => undefined)
       : undefined;
     const names = copies.map((c) => c.fileName);
+    const tests = await this.readRestoreTests();
     return {
       state,
       errorCode,
@@ -653,14 +822,74 @@ export class BackupManager {
         lastCopyAt: extraNewest ? extraNewest.createdAt.toISOString() : null,
       },
       clockWarning: selectBackupsToDelete(names, now).clockWarning,
+      encryption: {
+        recipientHint: this.config.ageRecipient ? `…${keyEnd(this.config.ageRecipient)}` : null,
+      },
+      lastRestoreTest: tests.last,
+      // H-87 a): solo el dueño recibe el campo.
+      ...(opts.isOwner
+        ? { restoreTestDue: isRestoreTestDue(tests.last, tests.lastOkAt, now) }
+        : {}),
       checkedAt: now.toISOString(),
     };
+  }
+
+  /** La última prueba de restauración y la última que salió bien (de la auditoría; sin tablas nuevas). */
+  private async readRestoreTests(): Promise<{
+    last: BackupStatus['lastRestoreTest'];
+    lastOkAt: Date | null;
+  }> {
+    const prisma = this.options.prisma;
+    if (!prisma) return { last: null, lastOkAt: null };
+    try {
+      const row = await prisma.auditLog.findFirst({
+        where: { action: 'BACKUP_RESTORE_TEST' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { createdAt: true, details: true },
+      });
+      if (!row) return { last: null, lastOkAt: null };
+      const d = (row.details ?? {}) as { result?: unknown; fileName?: unknown };
+      const result = d.result === 'OK' ? 'OK' : 'FAILED';
+      const last = {
+        at: row.createdAt.toISOString(),
+        result,
+        fileName: typeof d.fileName === 'string' ? d.fileName : null,
+      } as const;
+      if (result === 'OK') return { last, lastOkAt: row.createdAt };
+      const ok = await prisma.auditLog.findFirst({
+        where: { action: 'BACKUP_RESTORE_TEST', details: { path: ['result'], equals: 'OK' } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { createdAt: true },
+      });
+      return { last, lastOkAt: ok?.createdAt ?? null };
+    } catch (err) {
+      this.logger.warn({ err }, 'No se pudo leer la última prueba de restauración');
+      return { last: null, lastOkAt: null };
+    }
   }
 
   /** Nombre del archivo de bloqueo (para los tests). */
   static readonly lockFileName = LOCK_FILE_NAME;
   /** Motivos con su texto de archivo (para los tests). */
   static readonly reasonTags = BACKUP_REASON_FILE_TAGS;
+}
+
+/** Últimos 8 caracteres de una clave pública (lo único que se muestra o se registra). */
+export function keyEnd(key: string): string {
+  return key.slice(-8);
+}
+
+/**
+ * H-87 a) (decidido por el dueño): hay que avisar si nunca hubo una prueba, si la última falló o si pasaron más de
+ * `BACKUP_RESTORE_TEST_MAX_DAYS` (31) días desde la última que salió bien.
+ */
+export function isRestoreTestDue(
+  last: { result: 'OK' | 'FAILED' } | null,
+  lastOkAt: Date | null,
+  now: Date,
+): boolean {
+  if (!last || last.result === 'FAILED' || !lastOkAt) return true;
+  return now.getTime() - lastOkAt.getTime() > BACKUP_RESTORE_TEST_MAX_DAYS * 86_400_000;
 }
 
 async function exists(path: string): Promise<boolean> {
