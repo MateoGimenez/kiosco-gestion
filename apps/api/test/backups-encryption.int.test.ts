@@ -1,7 +1,8 @@
 // Cifrado de las copias (ADR 006 6.7; docs/api/copias-y-auditoria.md 6.2 casos 19 a 27 y 31 a 32), con `age` 1.3.2 real y
 // un par de claves de prueba generado por el test en una carpeta temporal.
 import { createHash } from 'node:crypto';
-import { chmod, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoginLimiter } from '../src/modules/auth/login-limiter';
@@ -56,7 +57,10 @@ async function expectOnlyEncrypted(dir: string) {
   }
 }
 
-const sha = async (f: string) => createHash('sha256').update(await readFile(f)).digest('hex');
+const sha = async (f: string) =>
+  createHash('sha256')
+    .update(await readFile(f))
+    .digest('hex');
 
 describe('nada en claro (casos 19, 20 y 26)', () => {
   it('caso 19 y 26: BACKUP_DIR y el pendrive solo tienen archivos age; el pendrive es idéntico y trae CLAVE-PUBLICA.txt', async () => {
@@ -151,7 +155,7 @@ describe('sin clave o con herramientas que fallan (casos 21 a 24)', () => {
 
   function generateTestKeySecret(): string {
     // Se saca de la clave privada de prueba del entorno del test (nunca se escribe en el repo).
-    const raw = require('node:fs').readFileSync(env.keyFile, 'utf8') as string;
+    const raw = readFileSync(env.keyFile, 'utf8');
     return raw
       .split('\n')
       .find((l) => l.startsWith('AGE-SECRET-KEY-'))!
@@ -372,7 +376,3 @@ describe('estado: cifrado y prueba de restauración (casos 27, 31 y 32)', () => 
     expect(isRestoreTestDue(null, null, NOW)).toBe(true);
   });
 });
-
-// Evita avisos por imports que solo usa algún test según la plataforma.
-void chmod;
-void stat;

@@ -1,11 +1,12 @@
 // Lectura segura de planillas no confiables (docs/api/importacion-productos.md 13.3 casos 11 a 16; ADR 006 punto 12).
 import { execFileSync } from 'node:child_process';
-import { zipSync } from 'fflate';
+import { deflateSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   IMPORT_WORKER_MEMORY_MB,
   assertSafeXlsx,
   readImportRows,
+  sanitizeXlsx,
 } from '../src/modules/imports/import.reader';
 import { HEADER_ROW, SHEET_13_2, makeXlsx } from './import-fixtures';
 
@@ -67,6 +68,173 @@ describe('assertSafeXlsx: tipo real y bomba zip', () => {
   it('una planilla normal pasa', async () => {
     const bytes = new Uint8Array(await makeXlsx());
     expect(() => assertSafeXlsx(bytes)).not.toThrow();
+  });
+});
+
+/** Arma un zip A MANO, para poder mentir en las cabeceras (local y central por separado). */
+interface HandEntry {
+  name: string;
+  packed: Uint8Array; // lo que va en el zip (deflate crudo)
+  method?: number;
+  local: { csize: number; usize: number; flags?: number };
+  central: { csize: number; usize: number };
+  localName?: string;
+}
+function handZip(entries: HandEntry[]): Uint8Array {
+  const parts: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  const enc = new TextEncoder();
+  const u16 = (v: number) => [v & 0xff, (v >>> 8) & 0xff];
+  const u32 = (v: number) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+  for (const e of entries) {
+    const name = enc.encode(e.name);
+    const lname = enc.encode(e.localName ?? e.name);
+    const method = e.method ?? 8;
+    const local = Uint8Array.from([
+      ...u32(0x04034b50),
+      ...u16(20),
+      ...u16(e.local.flags ?? 0),
+      ...u16(method),
+      ...u16(0),
+      ...u16(0),
+      ...u32(0),
+      ...u32(e.local.csize),
+      ...u32(e.local.usize),
+      ...u16(lname.length),
+      ...u16(0),
+      ...lname,
+    ]);
+    central.push(
+      Uint8Array.from([
+        ...u32(0x02014b50),
+        ...u16(20),
+        ...u16(20),
+        ...u16(e.local.flags ?? 0),
+        ...u16(method),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(e.central.csize),
+        ...u32(e.central.usize),
+        ...u16(name.length),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(offset),
+        ...name,
+      ]),
+    );
+    parts.push(local, e.packed);
+    offset += local.length + e.packed.length;
+  }
+  const cd = central.reduce((a, b) => Uint8Array.from([...a, ...b]), new Uint8Array());
+  const eocd = Uint8Array.from([
+    ...u32(0x06054b50),
+    ...u16(0),
+    ...u16(0),
+    ...u16(entries.length),
+    ...u16(entries.length),
+    ...u32(cd.length),
+    ...u32(offset),
+    ...u16(0),
+  ]);
+  return Uint8Array.from([...parts.flatMap((p) => [...p]), ...cd, ...eocd]);
+}
+
+describe('zip armado a mano con tamaños falsos (revisión de seguridad M1)', () => {
+  const xml = (text: string) => {
+    const raw = new TextEncoder().encode(text);
+    return { raw, packed: deflateSync(raw) };
+  };
+  const wb = xml('<workbook/>');
+  const wbEntry: HandEntry = {
+    name: 'xl/workbook.xml',
+    packed: wb.packed,
+    local: { csize: wb.packed.length, usize: wb.raw.length },
+    central: { csize: wb.packed.length, usize: wb.raw.length },
+  };
+  const unreadable = expect.objectContaining({ status: 422, code: 'IMPORT_FILE_UNREADABLE' });
+
+  it('el zip armado a mano, sin mentiras, se acepta (control del helper)', () => {
+    expect(() => assertSafeXlsx(handZip([wbEntry]))).not.toThrow();
+  });
+
+  it('la cabecera local declara 4 GB y el índice central dice la verdad: se rechaza sin caerse', () => {
+    const lying = { ...wbEntry, local: { csize: wb.packed.length, usize: 0xf0000000 } };
+    expect(() => assertSafeXlsx(handZip([lying]))).toThrowError(unreadable);
+    const lyingC = { ...wbEntry, local: { csize: 0xf0000000, usize: wb.raw.length } };
+    expect(() => assertSafeXlsx(handZip([lyingC]))).toThrowError(unreadable);
+  });
+
+  it('tamaños falsos en AMBOS lados (dicen 10 bytes, hay 60 MB): se corta al contar los bytes reales', () => {
+    const big = deflateSync(new Uint8Array(60 * 1024 * 1024));
+    const bomb: HandEntry = {
+      name: 'xl/worksheets/sheet1.xml',
+      packed: big,
+      local: { csize: big.length, usize: 10 },
+      central: { csize: big.length, usize: 10 },
+    };
+    const started = Date.now();
+    expect(() => assertSafeXlsx(handZip([wbEntry, bomb]))).toThrowError(unreadable);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it('con descriptor de datos (tamaños locales en 0) y un índice que miente: también se corta', () => {
+    const big = deflateSync(new Uint8Array(60 * 1024 * 1024));
+    const bomb: HandEntry = {
+      name: 'xl/worksheets/sheet1.xml',
+      packed: big,
+      local: { csize: 0, usize: 0, flags: 8 },
+      central: { csize: big.length, usize: 1000 },
+    };
+    expect(() => assertSafeXlsx(handZip([wbEntry, bomb]))).toThrowError(unreadable);
+  });
+
+  it('una parte de más de 50 MB reales que declara la verdad también se rechaza', () => {
+    const big = deflateSync(new Uint8Array(60 * 1024 * 1024));
+    const honest: HandEntry = {
+      name: 'xl/worksheets/sheet1.xml',
+      packed: big,
+      local: { csize: big.length, usize: 60 * 1024 * 1024 },
+      central: { csize: big.length, usize: 60 * 1024 * 1024 },
+    };
+    expect(() => assertSafeXlsx(handZip([wbEntry, honest]))).toThrowError(unreadable);
+  });
+
+  it('el nombre de la cabecera local no coincide con el del índice central', () => {
+    const swapped = { ...wbEntry, localName: 'xl/otra.xml' };
+    expect(() => assertSafeXlsx(handZip([swapped]))).toThrowError(unreadable);
+  });
+
+  it('nombres repetidos o rutas con ".." se rechazan o se ignoran', () => {
+    expect(() => assertSafeXlsx(handZip([wbEntry, wbEntry]))).toThrowError(unreadable);
+    const evil = { ...wbEntry, name: '../xl/workbook.xml', localName: '../xl/workbook.xml' };
+    // La parte con ".." se ignora: sin xl/workbook.xml no es una planilla.
+    expect(() => assertSafeXlsx(handZip([evil]))).toThrowError(
+      expect.objectContaining({ code: 'IMPORT_FILE_TYPE_NOT_ALLOWED' }),
+    );
+  });
+
+  it('las partes que no son .xml/.rels (imágenes, binarios) nunca se descomprimen, aunque pesen mucho', () => {
+    const bigBin = deflateSync(new Uint8Array(80 * 1024 * 1024));
+    const media: HandEntry = {
+      name: 'xl/media/foto.bin',
+      packed: bigBin,
+      local: { csize: bigBin.length, usize: 80 * 1024 * 1024 },
+      central: { csize: bigBin.length, usize: 80 * 1024 * 1024 },
+    };
+    const clean = sanitizeXlsx(handZip([wbEntry, media]));
+    expect(clean.length).toBeLessThan(1000);
+  });
+
+  it('el zip limpio tiene tamaños verdaderos y sin descriptores', () => {
+    const clean = sanitizeXlsx(handZip([wbEntry]));
+    const view = new DataView(clean.buffer, clean.byteOffset);
+    expect(view.getUint16(6, true) & 8).toBe(0); // sin descriptor de datos
+    expect(view.getUint32(22, true)).toBe(wb.raw.length); // tamaño real en la cabecera local
   });
 });
 

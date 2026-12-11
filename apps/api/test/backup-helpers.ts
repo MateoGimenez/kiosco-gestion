@@ -40,7 +40,7 @@ export function realAgeBinDir(): string {
       'Falta AGE_BIN_DIR: los tests de copias necesitan age 1.3.2 (o más nuevo). Descargalo de https://github.com/FiloSottile/age/releases y definí AGE_BIN_DIR con su carpeta.',
     );
   }
-  let version = '';
+  let version: string;
   try {
     version = execFileSync(join(dir, 'age-keygen'), ['--version'], { encoding: 'utf8' }).trim();
   } catch {
@@ -125,7 +125,10 @@ ${behaviors[kind]}
   await chmod(path, 0o755);
   // `pg_restore` de verdad, anotando cada llamada (para comprobar el orden: se verifica ANTES de cifrar).
   const restore = join(env.bin, 'pg_restore');
-  await writeFile(restore, `#!/bin/sh\necho "RESTORE-LIST" >> "${env.calls}"\nexec ${REAL_PG_RESTORE} "$@"\n`);
+  await writeFile(
+    restore,
+    `#!/bin/sh\necho "RESTORE-LIST" >> "${env.calls}"\nexec ${REAL_PG_RESTORE} "$@"\n`,
+  );
   await chmod(restore, 0o755);
   return env.bin;
 }

@@ -1,7 +1,7 @@
 <!--
   Configuración del servicio de Windows "kiosco-api" con WinSW 2.12 (ADR 006, sección 3.2).
-  Este archivo se guarda en el repo y NO lleva contraseñas: la contraseña de la cuenta kiosco-svc la pone
-  install-service.ps1 en una copia (C:\kiosco\tools\winsw\kiosco-api.xml) solo al instalar, y la borra de ahí enseguida.
+  Este archivo se guarda en el repo y NO lleva contraseñas ni cuenta: install-service.ps1 instala el servicio y lo pasa a
+  la cuenta de servicio virtual "NT SERVICE\kiosco-api" (sin contraseña) con `sc.exe config` ANTES de iniciarlo.
   Si cambian las carpetas de instalación, cambiar también las rutas de este archivo (y los parámetros de los scripts).
 -->
 <service>
@@ -37,11 +37,6 @@
     <keepFiles>8</keepFiles>
   </log>
 
-  <!-- Cuenta local sin permisos de administrador (ADR 006, 3.3). La contraseña queda vacía en el repo. -->
-  <serviceaccount>
-    <domain>.</domain>
-    <user>kiosco-svc</user>
-    <password></password>
-    <allowservicelogon>true</allowservicelogon>
-  </serviceaccount>
+  <!-- Sin <serviceaccount> a propósito (ADR 006, 3.3): la cuenta es la virtual "NT SERVICE\kiosco-api", que no tiene
+       contraseña, no es administrador y la crea Windows sola. La asigna install-service.ps1 con sc.exe. -->
 </service>

@@ -35,7 +35,8 @@
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "build": "npm run build -w @kiosco/web && npm run build -w @kiosco/api",
     "owner:reset": "npm run owner:reset -w @kiosco/api",
-    "backup:now": "npm run backup:now -w @kiosco/api"
+    "backup:now": "npm run backup:now -w @kiosco/api",
+    "backup:test-restore": "npm run backup:test-restore -w @kiosco/api --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

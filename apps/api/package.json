@@ -30,7 +30,8 @@
     "db:grants": "tsx scripts/db-grants.ts",
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "db:test:prepare": "cross-env PRISMA_TARGET=test prisma migrate deploy",
-    "backup:now": "tsx scripts/backup-now.ts"
+    "backup:now": "tsx scripts/backup-now.ts",
+    "backup:test-restore": "tsx scripts/backup-test-restore.ts"
   },
   "dependencies": {
     "@kiosco/shared": "*",

@@ -14,9 +14,9 @@ import {
 
 const NOW = new Date('2026-12-07T00:40:00.000Z');
 
-/** `kiosco_AAAAMMDD-HHMMSS_cierre.dump` de un día `YYYY-MM-DD` y una hora `HHMMSS`. */
+/** `kiosco_AAAAMMDD-HHMMSS_cierre.dump.age` de un día `YYYY-MM-DD` y una hora `HHMMSS`. */
 const name = (day: string, time: string, tag = 'cierre') =>
-  `kiosco_${day.replaceAll('-', '')}-${time}_${tag}.dump`;
+  `kiosco_${day.replaceAll('-', '')}-${time}_${tag}.dump.age`;
 
 /** Todos los días entre dos fechas (ambas incluidas). */
 function days(from: string, to: string): string[] {
@@ -35,10 +35,10 @@ describe('nombres de copias (ADR 006 6.3)', () => {
   it('arma el nombre con la hora de Buenos Aires', () => {
     // 07/12 00:35:12 UTC = 06/12 21:35:12 en Buenos Aires.
     expect(formatBackupFileName(new Date('2026-12-07T00:35:12.000Z'), 'CASH_CLOSE')).toBe(
-      'kiosco_20261206-213512_cierre.dump',
+      'kiosco_20261206-213512_cierre.dump.age',
     );
     expect(formatBackupFileName(new Date('2026-12-07T00:35:12.000Z'), 'STARTUP')).toBe(
-      'kiosco_20261206-213512_arranque.dump',
+      'kiosco_20261206-213512_arranque.dump.age',
     );
     expect(formatBackupFileName(new Date('2026-12-07T00:35:12.000Z'), 'AGE_CHECK')).toContain(
       '_control',
@@ -49,7 +49,7 @@ describe('nombres de copias (ADR 006 6.3)', () => {
   });
 
   it('interpreta el nombre y devuelve el instante real', () => {
-    const p = parseBackupFileName('kiosco_20261206-213512_cierre.dump');
+    const p = parseBackupFileName('kiosco_20261206-213512_cierre.dump.age');
     expect(p).toMatchObject({ date: '2026-12-06', time: '213512', reason: 'CASH_CLOSE' });
     expect(p?.createdAt.toISOString()).toBe('2026-12-07T00:35:12.000Z');
   });
@@ -58,6 +58,8 @@ describe('nombres de copias (ADR 006 6.3)', () => {
     for (const bad of [
       'notas.txt',
       'kiosco_20261101-080000_cierre.dump.partial',
+      'kiosco_20261101-080000_cierre.dump.age.partial',
+      'kiosco_20261101-080000_cierre.dump', // sin cifrar (formato de antes del 2026-12-10): no es una copia válida
       'Copia de kiosco_20261101-080000_cierre.dump',
       'kiosco_2026111-080000_cierre.dump',
       'kiosco_20261101-080000_otro.dump',
@@ -103,8 +105,8 @@ describe('selectBackupsToDelete (H-18 b)', () => {
   });
 
   it('caso 2: del mismo día se guarda la más nueva por hora', () => {
-    const a = 'kiosco_20261129-020000_arranque.dump';
-    const b = 'kiosco_20261129-233000_cierre.dump';
+    const a = 'kiosco_20261129-020000_arranque.dump.age';
+    const b = 'kiosco_20261129-233000_cierre.dump.age';
     expect(selectBackupsToDelete([a, b, ...baseCopies()], NOW).toDelete).toEqual([a]);
   });
 
@@ -115,7 +117,9 @@ describe('selectBackupsToDelete (H-18 b)', () => {
   });
 
   it('caso 9: tres copias de octubre, ninguna de hoy: no se borra nada (el piso vale siempre)', () => {
-    const files = ['20261001', '20261002', '20261003'].map((d) => `kiosco_${d}-233000_cierre.dump`);
+    const files = ['20261001', '20261002', '20261003'].map(
+      (d) => `kiosco_${d}-233000_cierre.dump.age`,
+    );
     expect(selectBackupsToDelete(files, NOW)).toEqual({ toDelete: [], clockWarning: false });
   });
 
@@ -123,6 +127,8 @@ describe('selectBackupsToDelete (H-18 b)', () => {
     const odd = [
       'notas.txt',
       'kiosco_20261101-080000_cierre.dump.partial',
+      'kiosco_20261101-080000_cierre.dump.age.partial',
+      'kiosco_20261101-080000_cierre.dump', // sin cifrar (formato de antes del 2026-12-10): no es una copia válida
       'Copia de kiosco_20261101-080000_cierre.dump',
       'kiosco_2026111-080000_cierre.dump',
       'viejas',

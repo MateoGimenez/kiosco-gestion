@@ -283,7 +283,8 @@ export class BackupManager {
         timeoutMs: 30_000,
       });
       const info = await runAgeInspect(inspect, enc, { timeoutMs: 30_000 });
-      if (!isExpectedAgeFile(info, Buffer.byteLength('prueba de cifrado'))) throw new Error('forma');
+      if (!isExpectedAgeFile(info, Buffer.byteLength('prueba de cifrado')))
+        throw new Error('forma');
     } catch {
       throw new BackupError('BACKUP_KEY_INVALID', 'age no aceptó la clave pública.');
     } finally {

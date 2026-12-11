@@ -11,7 +11,6 @@ import {
   bases,
   decryptTo,
   dumpCalls,
-  fakeAge,
   fakeTools,
   makeBackupEnv,
   makeManager,

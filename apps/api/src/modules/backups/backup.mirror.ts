@@ -196,9 +196,7 @@ export async function mirrorAttachments(args: {
   /** Volver a cifrar todo (cambió la clave pública). */
   reencrypt?: boolean;
 }): Promise<MirrorResult> {
-  const sourceNames = (await listNames(args.uploadsDir)).filter((n) =>
-    STORED_NAME_PATTERN.test(n),
-  );
+  const sourceNames = (await listNames(args.uploadsDir)).filter((n) => STORED_NAME_PATTERN.test(n));
   return syncMirror({
     sourceNames,
     targetName: (n) => `${n}${AGE_SUFFIX}`,

@@ -110,6 +110,8 @@ describe('parada ordenada', () => {
       BACKUP_TMP_DIR: env.tmp,
       BACKUP_DATABASE_URL: getTestDatabaseUrl(),
       PG_BIN_DIR: env.bin,
+      AGE_BIN_DIR: env.ageBin,
+      BACKUP_AGE_RECIPIENT: env.recipient,
     });
     // Al arrancar no hay copias: se dispara la de "arranque" (lenta). Se espera a que escriba su temporal.
     for (let i = 0; i < 100 && !(await tmpFiles(env)).some((f) => f.endsWith('.partial')); i += 1) {
@@ -120,7 +122,7 @@ describe('parada ordenada', () => {
     const exit = await server.exited;
     expect(exit.code).toBe(0);
     expect(exit.ms).toBeLessThan(8000);
-    expect((await bases(env)).filter((f) => f.endsWith('.dump'))).toEqual([]);
+    expect((await bases(env)).filter((f) => f.endsWith('.dump.age'))).toEqual([]);
     expect((await tmpFiles(env)).filter((f) => f.endsWith('.partial'))).toEqual([]);
     expect(await readdir(env.tmp)).not.toContain('backup.lock'); // soltó el bloqueo
     expect(server.output.join('')).toContain('BACKUP_INTERRUPTED');

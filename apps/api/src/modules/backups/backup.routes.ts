@@ -21,7 +21,12 @@ export function createBackupsRouter(ctx: AppContext): Router {
         res.json(parseResponse(BackupStatusPublicSchema, await ctx.backups.getStatus('PUBLIC')));
         return;
       }
-      res.json(parseResponse(BackupStatusSchema, await ctx.backups.getStatus('FULL', { isOwner: req.user!.role === 'OWNER' })));
+      res.json(
+        parseResponse(
+          BackupStatusSchema,
+          await ctx.backups.getStatus('FULL', { isOwner: req.user!.role === 'OWNER' }),
+        ),
+      );
     },
   );
 
