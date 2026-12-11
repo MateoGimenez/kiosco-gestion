@@ -331,10 +331,10 @@ describe('estado: cifrado y prueba de restauración (casos 27, 31 y 32)', () => 
     expect(await due()).toBe(true); // nunca hubo una prueba
     await addTest(30, 'OK');
     expect(await due()).toBe(false);
-    await prisma.auditLog.deleteMany();
+    await resetDatabase(prisma);
     await addTest(32, 'OK');
     expect(await due()).toBe(true);
-    await prisma.auditLog.deleteMany();
+    await resetDatabase(prisma);
     await addTest(10, 'OK');
     await addTest(1, 'FAILED'); // la última falló, aunque hubo una buena hace poco
     expect(await due()).toBe(true);
