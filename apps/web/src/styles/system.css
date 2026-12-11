@@ -210,3 +210,16 @@
     justify-self: stretch;
   }
 }
+
+/* Cifrado y prueba de restauración (pantalla de copias) */
+.backup-crypto {
+  max-width: 48rem;
+}
+.backup-crypto__key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.05em;
+  letter-spacing: 0.02em;
+}
+.backup-crypto__missing {
+  color: var(--color-danger);
+}

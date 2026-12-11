@@ -6,7 +6,17 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
 import { isFullStatus } from '../lib/backups/api';
-import { BACKUP_ERROR_HINTS, sizeText, whenText } from '../lib/backups/labels';
+import {
+  BACKUP_ERROR_HINTS,
+  ENCRYPTION_TEXT,
+  KEY_CHECK_TEXT,
+  KEY_MISSING_TEXT,
+  KEY_SECOND_COPY_TEXT,
+  RESTORE_HOWTO_TEXT,
+  restoreTestText,
+  sizeText,
+  whenText,
+} from '../lib/backups/labels';
 import { useBackupStatus } from '../lib/backups/useBackupStatus';
 
 interface Headline {
@@ -171,6 +181,39 @@ function BackupsContent({ status }: { status: BackupStatus }) {
           </dl>
         </section>
       </div>
+
+      <section className="panel panel--wide backup-crypto" aria-labelledby="backup-crypto">
+        <h2 id="backup-crypto">Cifrado y prueba de restauración</h2>
+        <p>{ENCRYPTION_TEXT}</p>
+        <dl className="backup-facts">
+          <div>
+            <dt>Clave en uso</dt>
+            <dd>
+              {status.encryption.recipientHint ? (
+                <>
+                  <span>termina en </span>
+                  <code className="backup-crypto__key">{status.encryption.recipientHint}</code>
+                </>
+              ) : (
+                <span className="backup-crypto__missing">{KEY_MISSING_TEXT}</span>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Última prueba de restauración</dt>
+            <dd
+              className={
+                status.lastRestoreTest?.result === 'FAILED' ? 'backup-crypto__missing' : undefined
+              }
+            >
+              {restoreTestText(status.lastRestoreTest)}
+            </dd>
+          </div>
+        </dl>
+        {status.encryption.recipientHint && <p className="page__note">{KEY_CHECK_TEXT}</p>}
+        <p className="page__note">{RESTORE_HOWTO_TEXT}</p>
+        <p className="page__note">{KEY_SECOND_COPY_TEXT}</p>
+      </section>
 
       <section className="stack" aria-labelledby="backup-list">
         <h2 id="backup-list">Copias guardadas</h2>

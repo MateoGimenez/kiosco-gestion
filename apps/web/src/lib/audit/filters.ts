@@ -149,6 +149,7 @@ export function recordHistoryTitle(entityType: string, entityId: string): string
 
 /** Nombre en español de cada tipo de registro. */
 export const ENTITY_LABELS: Record<AuditEntityType, string> = {
+  Backup: 'Copia de seguridad',
   BulkPriceUpdate: 'Aumento de precios',
   CashMovement: 'Movimiento de caja',
   CashSession: 'Caja',

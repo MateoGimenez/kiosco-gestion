@@ -32,6 +32,12 @@ export const STATUS_OK = {
   attachments: { fileCount: 412, totalBytes: 1288490188, deletedKeptCount: 2 },
   extraDir: { isConfigured: false, lastResult: null, lastCopyAt: null },
   clockWarning: false,
+  encryption: { recipientHint: '…k2q9xw7d' },
+  lastRestoreTest: {
+    at: '2026-12-05T13:10:00.000Z',
+    result: 'OK',
+    fileName: 'kiosco_20261204-213000_cierre.dump.age',
+  },
   checkedAt: '2026-12-07T00:36:00.000Z',
 };
 
@@ -46,6 +52,9 @@ export const STATUS_FAILED = {
   },
 };
 
+/** Solo el dueño recibe restoreTestDue (H-87 a). */
+export const STATUS_RESTORE_DUE = { ...STATUS_OK, restoreTestDue: true, lastRestoreTest: null };
+
 export const STATUS_STALE = { ...STATUS_OK, state: 'STALE' };
 
 export const STATUS_NOT_CONFIGURED = {
@@ -55,6 +64,12 @@ export const STATUS_NOT_CONFIGURED = {
   lastAttempt: null,
   lastSuccess: null,
   copies: [],
+};
+
+export const STATUS_KEY_MISSING = {
+  ...STATUS_NOT_CONFIGURED,
+  errorCode: 'BACKUP_KEY_MISSING',
+  encryption: { recipientHint: null },
 };
 
 /** Lo que recibe el empleado. */

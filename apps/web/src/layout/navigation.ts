@@ -21,9 +21,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/proveedores', label: 'Proveedores', roles: ['OWNER', 'MANAGER'] },
   { to: '/reportes', label: 'Reportes', roles: ['OWNER', 'MANAGER'] },
   { to: '/reponer', label: 'Para reponer', roles: ['OWNER', 'MANAGER'] },
+];
+
+/** Menú desplegable "Sistema" (decisión del dueño): reúne lo que se usa poco y es de administración. */
+export const SYSTEM_MENU_LABEL = 'Sistema';
+export const SYSTEM_ITEMS: readonly NavItem[] = [
   { to: '/copias', label: 'Copias', roles: ['OWNER', 'MANAGER'] },
-  { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
   { to: '/auditoria', label: 'Auditoría', roles: ['OWNER'] },
+  { to: '/usuarios', label: 'Usuarios', roles: ['OWNER'] },
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ];
 

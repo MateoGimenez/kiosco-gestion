@@ -36,6 +36,9 @@ export const BACKUP_ERROR_HINTS: Record<BackupErrorCode, string> = {
   BACKUP_DIR_NOT_WRITABLE: 'No se puede escribir en la carpeta de copias.',
   BACKUP_TOOL_NOT_FOUND: 'Falta una herramienta de PostgreSQL en la PC.',
   BACKUP_TOOL_VERSION: 'La herramienta de copias es más vieja que la base de datos.',
+  BACKUP_KEY_MISSING: 'Las copias no se están haciendo: falta configurar la clave para cifrarlas.',
+  BACKUP_KEY_INVALID: 'Las copias no se están haciendo: la clave para cifrarlas no es válida.',
+  BACKUP_ENCRYPT_FAILED: 'La copia se hizo, pero no se pudo cifrar, así que no se guardó.',
   BACKUP_DISK_FULL: 'Queda poco espacio en el disco.',
   BACKUP_DUMP_FAILED: 'La base de datos no pudo copiarse.',
   BACKUP_VERIFY_FAILED: 'La copia se hizo, pero no se pudo comprobar que esté bien.',
@@ -62,6 +65,12 @@ export interface BackupAlert {
 export function backupAlert(status: BackupStatus): BackupAlert | null {
   switch (status.state) {
     case 'NOT_CONFIGURED':
+      if (status.errorCode === 'BACKUP_KEY_MISSING' || status.errorCode === 'BACKUP_KEY_INVALID') {
+        return {
+          tone: 'bad',
+          text: 'Las copias de seguridad están frenadas: falta la clave para cifrarlas (o no es válida). No se está guardando ninguna copia. Avisale a quien instaló el sistema.',
+        };
+      }
       return {
         tone: 'bad',
         text: 'Las copias de seguridad no están funcionando. Avisale a quien instaló el sistema.',
@@ -78,4 +87,29 @@ export function backupAlert(status: BackupStatus): BackupAlert | null {
     default:
       return null;
   }
+}
+
+/** Aviso H-87 a, solo para el dueño: hace más de un mes que no se prueba restaurar una copia. */
+export const RESTORE_TEST_DUE_TEXT =
+  'Hace más de un mes que no se prueba restaurar una copia. Hacé la prueba con tu clave: está explicado en el manual.';
+
+export const ENCRYPTION_TEXT =
+  'Las copias se guardan cifradas. Solo se pueden abrir con la clave privada que guarda el dueño fuera de la PC. Si se pierden las dos copias de esa clave, ninguna copia se puede abrir.';
+
+export const KEY_MISSING_TEXT = 'Falta la clave para cifrar: no se están haciendo copias.';
+
+export const KEY_CHECK_TEXT = 'Tiene que coincidir con la anotada en la hoja de la clave.';
+
+export const KEY_SECOND_COPY_TEXT =
+  'Cada 6 meses, hacé la prueba con la segunda copia de la clave (la que está en el otro lugar).';
+
+export const RESTORE_HOWTO_TEXT = 'Cómo hacer la prueba: manual de instalación, guía 10.';
+
+/** "05/12/2026 · salió bien", "… · falló: avisale a quien instaló el sistema" o "Nunca se probó". */
+export function restoreTestText(test: BackupStatus['lastRestoreTest']): string {
+  if (!test) return 'Nunca se probó';
+  const date = formatDateTime(test.at).split(',')[0];
+  return test.result === 'OK'
+    ? `${date} · salió bien`
+    : `${date} · falló: avisale a quien instaló el sistema`;
 }

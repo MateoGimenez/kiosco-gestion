@@ -1,11 +1,13 @@
 // Etapa 8: copias de seguridad (aviso general, pantalla y resultado en el cierre de caja).
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockCashApi, CLOSED_DETAIL, CLOSED_PUBLIC } from '../test/cashFixtures';
 import { mockApi, renderApp, sessionReply } from '../test/helpers';
 import {
   STATUS_FAILED,
+  STATUS_KEY_MISSING,
+  STATUS_RESTORE_DUE,
   STATUS_NOT_CONFIGURED,
   STATUS_OK,
   STATUS_STALE,
@@ -74,7 +76,126 @@ describe('aviso general de copias', () => {
   });
 });
 
+describe('copias cifradas: avisos', () => {
+  it('sin clave: banda roja con el texto propio, sin el código técnico', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('OWNER'),
+      'GET /api/backups/status': () => ({ body: STATUS_KEY_MISSING }),
+      ...HOME_API,
+    });
+    renderApp('/');
+    expect(
+      await screen.findByText(/Las copias de seguridad están frenadas: falta la clave/),
+    ).toHaveTextContent('No se está guardando ninguna copia.');
+    expect(screen.queryByText(/BACKUP_/)).not.toBeInTheDocument();
+  });
+
+  it('clave inválida: mismo aviso rojo', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('MANAGER'),
+      'GET /api/backups/status': () => ({
+        body: { ...STATUS_KEY_MISSING, errorCode: 'BACKUP_KEY_INVALID' },
+      }),
+      ...HOME_API,
+    });
+    renderApp('/');
+    expect(
+      await screen.findByText(/falta la clave para cifrarlas \(o no es válida\)/),
+    ).toBeInTheDocument();
+  });
+
+  it('el dueño ve la banda amarilla de la prueba de restauración, con enlace a Copias', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('OWNER'),
+      'GET /api/backups/status': () => ({ body: STATUS_RESTORE_DUE }),
+      ...HOME_API,
+    });
+    renderApp('/');
+    const band = await screen.findByRole('status', { name: 'Prueba de restauración pendiente' });
+    expect(band).toHaveTextContent('Hace más de un mes que no se prueba restaurar una copia.');
+    expect(within(band).getByRole('link', { name: 'Ir a Copias' })).toHaveAttribute(
+      'href',
+      '/copias',
+    );
+  });
+
+  it('el encargado nunca ve esa banda, aunque el dato llegue', async () => {
+    const fetchMock = mockApi({
+      'GET /api/auth/me': () => sessionReply('MANAGER'),
+      'GET /api/backups/status': () => ({ body: STATUS_RESTORE_DUE }),
+      ...HOME_API,
+    });
+    renderApp('/');
+    await screen.findByRole('navigation', { name: 'Principal' });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/backups/status')).toBe(
+        true,
+      ),
+    );
+    expect(screen.queryByText(/no se prueba restaurar/)).not.toBeInTheDocument();
+  });
+
+  it('dueño con la prueba al día: sin banda amarilla', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('OWNER'),
+      'GET /api/backups/status': () => ({ body: { ...STATUS_OK, restoreTestDue: false } }),
+      ...HOME_API,
+    });
+    renderApp('/');
+    await screen.findByRole('navigation', { name: 'Principal' });
+    expect(screen.queryByText(/no se prueba restaurar/)).not.toBeInTheDocument();
+  });
+});
+
 describe('pantalla Copias de seguridad', () => {
+  it('muestra el cifrado, la clave en uso, la última prueba y el recordatorio de los 6 meses', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('MANAGER'),
+      'GET /api/backups/status': () => ({ body: STATUS_OK }),
+      ...HOME_API,
+    });
+    renderApp('/copias');
+    const crypto = await screen.findByRole('region', { name: 'Cifrado y prueba de restauración' });
+    expect(within(crypto).getByText(/Las copias se guardan cifradas/)).toBeInTheDocument();
+    expect(within(crypto).getByText('…k2q9xw7d')).toBeInTheDocument();
+    expect(within(crypto).getByText('05/12/2026 · salió bien')).toBeInTheDocument();
+    expect(
+      within(crypto).getByText(/Cada 6 meses, hacé la prueba con la segunda copia/),
+    ).toBeInTheDocument();
+  });
+
+  it('sin clave y sin pruebas: lo dice con palabras simples', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('OWNER'),
+      'GET /api/backups/status': () => ({ body: { ...STATUS_KEY_MISSING, lastRestoreTest: null } }),
+      ...HOME_API,
+    });
+    renderApp('/copias');
+    const crypto = await screen.findByRole('region', { name: 'Cifrado y prueba de restauración' });
+    expect(
+      within(crypto).getByText('Falta la clave para cifrar: no se están haciendo copias.'),
+    ).toBeInTheDocument();
+    expect(within(crypto).getByText('Nunca se probó')).toBeInTheDocument();
+    expect(screen.getByText(/falta configurar la clave para cifrarlas/)).toBeInTheDocument();
+  });
+
+  it('última prueba fallida: avisa que se avise a quien instaló', async () => {
+    mockApi({
+      'GET /api/auth/me': () => sessionReply('OWNER'),
+      'GET /api/backups/status': () => ({
+        body: {
+          ...STATUS_OK,
+          lastRestoreTest: { at: '2026-12-05T13:10:00.000Z', result: 'FAILED', fileName: null },
+        },
+      }),
+      ...HOME_API,
+    });
+    renderApp('/copias');
+    expect(
+      await screen.findByText('05/12/2026 · falló: avisale a quien instaló el sistema'),
+    ).toBeInTheDocument();
+  });
+
   it('muestra el estado, la última copia, la lista, los adjuntos y el texto de restauración', async () => {
     mockApi({
       'GET /api/auth/me': () => sessionReply('MANAGER'),

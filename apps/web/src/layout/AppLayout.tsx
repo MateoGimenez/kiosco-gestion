@@ -7,7 +7,8 @@ import { useAuth } from '../lib/auth-context';
 import { ROLE_LABELS } from '../lib/roles';
 import { PASSWORD_ROUTE } from '../lib/routes';
 import { UserMenu } from './UserMenu';
-import { NAV_ITEMS, visibleNavItems } from './navigation';
+import { SystemMenu } from './SystemMenu';
+import { NAV_ITEMS, SYSTEM_ITEMS, visibleNavItems } from './navigation';
 
 export function AppLayout() {
   const { state, logout } = useAuth();
@@ -17,7 +18,9 @@ export function AppLayout() {
   // Con la contraseña por cambiar (H-21) no hay menú: solo se puede cambiarla o cambiar de usuario.
   const locked = session?.user.mustChangePassword === true;
 
-  const items = locked ? [] : visibleNavItems(NAV_ITEMS, session?.user.role ?? null);
+  const role = session?.user.role ?? null;
+  const items = locked ? [] : visibleNavItems(NAV_ITEMS, role);
+  const systemItems = locked ? [] : visibleNavItems(SYSTEM_ITEMS, role);
 
   // "Cambiar usuario": cierra la sesión, vacía la caché y vuelve al login (lo hace el AuthProvider).
   async function switchUser() {
@@ -43,6 +46,7 @@ export function AppLayout() {
                   {item.label}
                 </NavLink>
               ))}
+              {systemItems.length > 0 && <SystemMenu items={systemItems} />}
             </nav>
           )}
           <div className="userbox">

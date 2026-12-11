@@ -76,8 +76,14 @@ describe('Auditoría: quién la ve', () => {
   it('el dueño ve el menú y la lista', async () => {
     setup();
     renderApp('/auditoria');
+    await userEvent
+      .setup({ delay: null })
+      .click(await screen.findByRole('button', { name: /Sistema/ }));
     expect(await screen.findByRole('link', { name: 'Auditoría' })).toBeInTheDocument();
-    expect(await screen.findByText('Anulación de venta')).toBeInTheDocument();
+    // La acción sale en el filtro y en la fila de la lista.
+    await waitFor(() =>
+      expect(screen.getAllByText('Anulación de venta').length).toBeGreaterThanOrEqual(2),
+    );
   });
 });
 
