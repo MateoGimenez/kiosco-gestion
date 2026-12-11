@@ -193,6 +193,7 @@ function BackupsContent({ status }: { status: BackupStatus }) {
                 <>
                   <span>termina en </span>
                   <code className="backup-crypto__key">{status.encryption.recipientHint}</code>
+                  <span className="backup-crypto__check">{KEY_CHECK_TEXT}</span>
                 </>
               ) : (
                 <span className="backup-crypto__missing">{KEY_MISSING_TEXT}</span>
@@ -210,7 +211,6 @@ function BackupsContent({ status }: { status: BackupStatus }) {
             </dd>
           </div>
         </dl>
-        {status.encryption.recipientHint && <p className="page__note">{KEY_CHECK_TEXT}</p>}
         <p className="page__note">{RESTORE_HOWTO_TEXT}</p>
         <p className="page__note">{KEY_SECOND_COPY_TEXT}</p>
       </section>
