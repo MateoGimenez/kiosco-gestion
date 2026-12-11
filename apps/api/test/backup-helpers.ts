@@ -3,7 +3,7 @@
 import { execFileSync, execSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import pino from 'pino';
 import { BackupManager, type BackupManagerOptions } from '../src/modules/backups/backup.service';
 import type { PrismaClient } from '../src/generated/client';
@@ -29,10 +29,28 @@ export interface BackupEnv {
   ageBin: string;
 }
 
-/** Carpeta de `age`: `AGE_BIN_DIR` si está definida, o la del `age` del PATH. */
+/**
+ * Carpeta del `age` 1.3 o más nuevo, SIEMPRE por `AGE_BIN_DIR` (nunca el del PATH: el `age` del sistema puede ser viejo y
+ * no tener claves post-cuánticas). En CI lo instala el workflow; en desarrollo se descarga la 1.3.2 y se apunta acá.
+ */
 export function realAgeBinDir(): string {
-  if (process.env.AGE_BIN_DIR) return process.env.AGE_BIN_DIR;
-  return dirname(execSync('command -v age', { encoding: 'utf8' }).trim());
+  const dir = process.env.AGE_BIN_DIR;
+  if (!dir) {
+    throw new Error(
+      'Falta AGE_BIN_DIR: los tests de copias necesitan age 1.3.2 (o más nuevo). Descargalo de https://github.com/FiloSottile/age/releases y definí AGE_BIN_DIR con su carpeta.',
+    );
+  }
+  let version = '';
+  try {
+    version = execFileSync(join(dir, 'age-keygen'), ['--version'], { encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error(`AGE_BIN_DIR (${dir}) no tiene un age-keygen que ande.`);
+  }
+  const m = /v?(\d+)\.(\d+)/.exec(version);
+  if (!m || Number(m[1]) < 1 || (Number(m[1]) === 1 && Number(m[2]) < 3)) {
+    throw new Error(`Los tests necesitan age 1.3 o más nuevo; AGE_BIN_DIR tiene "${version}".`);
+  }
+  return dir;
 }
 
 /** Genera un par de claves post-cuánticas de prueba. La privada queda solo en `keyFile`. */
