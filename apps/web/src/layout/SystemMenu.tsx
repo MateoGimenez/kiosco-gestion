@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { SYSTEM_MENU_LABEL, type NavItem } from './navigation';
 
@@ -24,7 +24,7 @@ export function SystemMenu({ items }: SystemMenuProps) {
   const menuId = useId();
   const { pathname } = useLocation();
   const open = openPath === pathname;
-  const setOpen = (value: boolean) => setOpenPath(value ? pathname : null);
+  const setOpen = useCallback((value: boolean) => setOpenPath(value ? pathname : null), [pathname]);
   const active = items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 
   function openMenu(withKeyboard: boolean) {
@@ -59,7 +59,7 @@ export function SystemMenu({ items }: SystemMenuProps) {
       document.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   function onRootKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape' && open) {

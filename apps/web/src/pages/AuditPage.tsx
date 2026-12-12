@@ -1,5 +1,5 @@
 // Auditoría (solo el dueño): quién hizo qué, cuándo y por qué puerta. Filtros combinables guardados en la URL.
-import { useMemo, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -72,8 +72,22 @@ export function AuditPage() {
     setDraftError(undefined);
   }
 
+  // El router no encola las funciones de setParams: cada una recibe los parámetros del último
+  // render, no los del cambio anterior. Se guarda acá el último valor pedido para que dos cambios
+  // seguidos (por ejemplo "Limpiar filtros" y enseguida otro filtro) partan uno del otro.
+  const latestParams = useRef(params);
+  useLayoutEffect(() => {
+    latestParams.current = params;
+  }, [params]);
+
+  function updateParams(update: (prev: URLSearchParams) => URLSearchParams) {
+    const next = update(latestParams.current);
+    latestParams.current = next;
+    setParams(next, { replace: true });
+  }
+
   function change(patch: AuditFilterChange) {
-    setParams((prev) => applyChange(prev, patch), { replace: true });
+    updateParams((prev) => applyChange(prev, patch));
   }
 
   function commitDates(from: string, to: string) {
@@ -254,7 +268,7 @@ export function AuditPage() {
           <Button
             variant="secondary"
             disabled={isDefaultView}
-            onClick={() => setParams(new URLSearchParams(), { replace: true })}
+            onClick={() => updateParams(() => new URLSearchParams())}
           >
             Limpiar filtros
           </Button>

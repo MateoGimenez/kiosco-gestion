@@ -1,6 +1,6 @@
 // Etapa 8: visor de auditoría (solo el dueño), filtros en la URL y detalle.
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockApi, renderApp, sessionReply } from '../test/helpers';
 
@@ -193,6 +193,23 @@ describe('Auditoría: lista y filtros', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''));
     await waitFor(() => expect(lastAuditUrl(fetchMock).searchParams.has('from')).toBe(true));
     expect(lastAuditUrl(fetchMock).searchParams.has('action')).toBe(false);
+  });
+
+  it('"Limpiar filtros" y enseguida otro filtro: solo queda el nuevo', async () => {
+    const fetchMock = setup();
+    const { router } = renderApp('/auditoria?dates=all&action=LOGIN&channel=REMOTE');
+    await screen.findByText('Anulación de venta');
+    // Los dos cambios en el mismo instante, sin dejar que se dibuje la pantalla entre uno y otro.
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+      fireEvent.change(screen.getByLabelText('Puerta'), { target: { value: 'LOCAL' } });
+    });
+    await waitFor(() => expect(router.state.location.search).toBe('?channel=LOCAL'));
+    await waitFor(() => {
+      const url = lastAuditUrl(fetchMock);
+      expect(url.searchParams.get('channel')).toBe('LOCAL');
+      expect(url.searchParams.has('action')).toBe(false);
+    });
   });
 
   it('un rango invertido se marca sin llamar al servidor', async () => {
