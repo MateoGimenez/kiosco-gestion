@@ -71,6 +71,8 @@ export interface RestoreTestOptions {
   say: (message: string) => void;
   /** Cuántos adjuntos comprobar (3 en producción). */
   attachmentSamples?: number;
+  /** Solo para diagnóstico en tests: recibe el motivo interno (stderr ya sin secretos) del paso que falló. */
+  onDiagnostic?: (step: RestoreTestStep, detail: string) => void;
 }
 
 export interface RestoreTestOutcome {
@@ -217,9 +219,15 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
 
     // 4) Restaurar en kiosco_prueba (vacía su esquema, restaura, cuenta).
     step = 'RESTORE';
-    const stats = await restoreAndCount(ownerConn, pgRestore, plainPath, () => {
-      touchedTestDb = true;
-    });
+    const stats = await restoreAndCount(
+      ownerConn,
+      pgRestore,
+      plainPath,
+      () => {
+        touchedTestDb = true;
+      },
+      (detail) => o.onDiagnostic?.('RESTORE', detail),
+    );
     details.products = stats.products;
     details.sales = stats.sales;
     details.lastSaleAt = stats.lastSaleAt?.toISOString() ?? null;
@@ -325,6 +333,7 @@ async function restoreAndCount(
   pgRestore: { command: string },
   dumpFile: string,
   onTouched: () => void,
+  onDiagnostic?: (detail: string) => void,
 ): Promise<{ products: number; sales: number; lastSaleAt: Date | null }> {
   onTouched();
   try {
@@ -348,6 +357,10 @@ async function restoreAndCount(
       { timeoutMs: TIMEOUT_MS, env: { PGPASSWORD: c.password }, redact: [c.password] },
     );
   } catch (err) {
+    // El mensaje de BackupToolError ya viene sin la contraseña (`redact`); solo lo ve quien lo pida (tests).
+    if (err instanceof Error) {
+      onDiagnostic?.(`${err.name}: ${err.message.split(c.password).join('***')}`);
+    }
     if (err instanceof BackupToolError || err instanceof Error) throw new StepError('RESTORE');
     throw err;
   }

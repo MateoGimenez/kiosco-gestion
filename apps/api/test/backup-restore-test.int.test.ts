@@ -94,6 +94,8 @@ const run = (config: Awaited<ReturnType<typeof makeCopy>>, over: Record<string, 
     testDatabase: TEST_DB,
     audit: prisma,
     say: (m) => say.push(m),
+    // Diagnóstico solo en tests: si falla la restauración, el motivo interno (sin secretos) queda en la salida.
+    onDiagnostic: (step, detail) => console.error(`[diagnóstico ${step}] ${detail}`),
     ...over,
   });
 
