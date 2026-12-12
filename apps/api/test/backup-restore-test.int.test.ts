@@ -128,6 +128,23 @@ describe('backup:test-restore (casos 28 a 30)', () => {
     expect(JSON.stringify(a.details)).not.toContain(env.recipient);
   });
 
+  it('al empezar borra las carpetas prueba-* de una prueba cortada y vacía kiosco_prueba', async () => {
+    const config = await makeCopy();
+    const old = join(work, 'prueba-abcdef012345');
+    await mkdir(old, { recursive: true });
+    await writeFile(join(old, 'copia.dump'), 'la base en claro');
+    const c = client(TEST_DB);
+    await c.connect();
+    await c.query('CREATE TABLE resto (id int)');
+    await c.end();
+    expect(await tableCount()).toBe(1);
+    // Falla enseguida (sin clave): igual tiene que haber limpiado lo anterior.
+    const out = await run(config, { keyFile: undefined });
+    expect(out).toMatchObject({ result: 'FAILED', failedStep: 'KEY_READ' });
+    expect(await readdir(work)).toEqual([]);
+    expect(await tableCount()).toBe(0);
+  });
+
   it('con la clave tipeada del papel (en minúsculas y con espacios) también anda, y no queda ningún archivo', async () => {
     const config = await makeCopy();
     const raw = readFileSync(env.keyFile, 'utf8').match(/AGE-SECRET-KEY-\S+/)![0];

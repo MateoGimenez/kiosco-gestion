@@ -182,11 +182,11 @@ describe('qué pasa si se corta o falla (casos 5 a 9)', () => {
     const { manager } = makeManager({ env, prisma });
     await manager.init();
     expect(await tmpFiles(env)).toEqual([]);
-    // Con el archivo de bloqueo de otro proceso vivo (el nuestro) no se toca.
+    // Con el archivo de bloqueo de otro proceso vivo (el proceso padre) no se toca.
     await writeFile(join(env.tmp, 'x.dump.partial'), 'otro');
     await writeFile(
       join(env.tmp, LOCK_FILE_NAME),
-      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
+      JSON.stringify({ pid: process.ppid, startedAt: new Date().toISOString() }),
     );
     await manager.init();
     expect(await tmpFiles(env)).toContain('x.dump.partial');
@@ -265,7 +265,7 @@ describe('archivo de bloqueo (entre el servicio y backup:now)', () => {
     await mkdir(env.tmp, { recursive: true });
     await writeFile(
       join(env.tmp, LOCK_FILE_NAME),
-      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
+      JSON.stringify({ pid: process.ppid, startedAt: new Date().toISOString() }),
     );
     const { manager } = makeManager({ env, prisma, lockWaitMs: 250 });
     await manager.init();
@@ -287,6 +287,31 @@ describe('archivo de bloqueo (entre el servicio y backup:now)', () => {
     const { manager } = makeManager({ env, prisma });
     await manager.init();
     expect(await manager.runNow('MANUAL')).toMatchObject({ result: 'OK' });
+  });
+
+  it('un bloqueo con el mismo PID que este proceso, que este proceso no tomó, está abandonado (PID reusado tras un corte de luz)', async () => {
+    await fakeTools(env, 'real');
+    await mkdir(env.tmp, { recursive: true });
+    await writeFile(
+      join(env.tmp, LOCK_FILE_NAME),
+      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
+    );
+    await writeFile(join(env.tmp, 'resto.dump.partial'), 'la base en claro');
+    const { manager } = makeManager({ env, prisma });
+    await manager.init();
+    // init() ya lo trata como abandonado y limpia.
+    expect(await tmpFiles(env)).not.toContain('resto.dump.partial');
+    expect(await manager.runNow('MANUAL')).toMatchObject({ result: 'OK' });
+  });
+
+  it('al empezar una copia, con el bloqueo tomado, se borra cualquier .partial que haya en la carpeta temporal', async () => {
+    await fakeTools(env, 'real');
+    const { manager } = makeManager({ env, prisma });
+    await manager.init();
+    // Aparece después del arranque (por ejemplo, de una corrida cortada que init() no vio).
+    await writeFile(join(env.tmp, 'viejo.dump.partial'), 'la base en claro');
+    expect(await manager.runNow('MANUAL')).toMatchObject({ result: 'OK' });
+    expect(await tmpFiles(env)).not.toContain('viejo.dump.partial');
   });
 
   it('el bloqueo de un proceso que ya no existe se considera abandonado', async () => {

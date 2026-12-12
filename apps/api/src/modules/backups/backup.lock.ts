@@ -7,6 +7,10 @@ import { join } from 'node:path';
 export const LOCK_FILE_NAME = 'backup.lock';
 export const LOCK_STALE_MS = 30 * 60_000;
 
+// Bloqueos que ESTE proceso tiene tomados ahora. Sirve para distinguir un bloqueo propio vigente de uno que quedó de una
+// corrida anterior cortada con el mismo número de proceso (Windows reusa los PID después de un corte de luz).
+const heldByThisProcess = new Set<string>();
+
 interface LockContent {
   pid: number;
   startedAt: string;
@@ -37,7 +41,8 @@ export async function readActiveLock(
   }
   const age = now() - Date.parse(content.startedAt);
   if (!Number.isFinite(age) || age > LOCK_STALE_MS) return null;
-  // Es de este mismo proceso y nadie lo está usando (quedó de una corrida cortada): no cuenta.
+  // Es de este mismo número de proceso pero este proceso no lo tomó (quedó de una corrida cortada): no cuenta.
+  if (content.pid === process.pid && !heldByThisProcess.has(path)) return null;
   if (!processIsAlive(content.pid)) return null;
   return content;
 }
@@ -57,7 +62,9 @@ export async function tryAcquireLock(
       const content: LockContent = { pid: process.pid, startedAt: new Date(now()).toISOString() };
       await handle.writeFile(JSON.stringify(content));
       await handle.close();
+      heldByThisProcess.add(path);
       return async () => {
+        heldByThisProcess.delete(path);
         await unlink(path).catch(() => undefined);
       };
     } catch (err) {

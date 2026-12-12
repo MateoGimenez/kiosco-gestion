@@ -329,6 +329,18 @@ export class BackupManager {
     if (removed > 0) this.logger.warn({ removed }, 'Se borraron restos de una copia cortada');
   }
 
+  /** Borra todos los `.partial` de la carpeta temporal. Solo se llama con el bloqueo de copias ya tomado. */
+  private async cleanTmpPartials(tmpDir: string): Promise<void> {
+    let removed = 0;
+    for (const name of await readdir(tmpDir).catch(() => [] as string[])) {
+      if (name.endsWith(PARTIAL_SUFFIX)) {
+        await unlink(join(tmpDir, name)).catch(() => undefined);
+        removed += 1;
+      }
+    }
+    if (removed > 0) this.logger.warn({ removed }, 'Se borraron restos de una copia cortada');
+  }
+
   get isConfigured(): boolean {
     return this.ready && this.configError === null;
   }
@@ -502,6 +514,10 @@ export class BackupManager {
     let plainPartial: string | null = null;
     let encPartial: string | null = null;
     try {
+      // Con el bloqueo tomado nadie más escribe acá: cualquier `.partial` es resto de una copia cortada (y puede ser
+      // la base entera en claro).
+      await this.cleanTmpPartials(tmpDir);
+
       // 2) Espacio libre.
       const free = await (this.options.getFreeBytes ?? defaultFreeBytes)(tmpDir);
       const newest = (await this.listCopies())[0];

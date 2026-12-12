@@ -16,8 +16,8 @@
 
   Uso:
     powershell -ExecutionPolicy Bypass -File deploy\windows\install-service.ps1 `
-      -WinSwExe C:\descargas\WinSW.NET461.exe -WinSwSha256 <SHA-256 del archivo descargado>
-    (sin internet: agregar -AgeZip C:\descargas\age-v1.3.2-windows-amd64.zip; se verifica igual)
+      -WinSwExe $env:USERPROFILE\Downloads\WinSW.NET461.exe -WinSwSha256 <SHA-256 del archivo descargado>
+    (sin internet: agregar -AgeZip $env:USERPROFILE\Downloads\age-v1.3.2-windows-amd64.zip; se verifica igual)
 #>
 [CmdletBinding()]
 param(
@@ -76,24 +76,42 @@ if (-not (Test-Path (Join-Path $AppDir 'apps\web\dist\index.html'))) {
   throw "Falta la pantalla compilada (apps\web\dist\index.html): la API no arranca sin ella."
 }
 
-# --- WinSW: se verifica el SHA-256 del archivo descargado -----------------------------------------------------------
-$actual = (Get-FileHash -Algorithm SHA256 -Path $WinSwExe).Hash
-if ($actual -ne $WinSwSha256.ToUpper().Replace(' ', '')) {
-  throw 'El SHA-256 de WinSW no coincide con el esperado. No se instala.'
-}
-
 # --- Carpetas: se crean sin herencia y sin enlaces; las herramientas quedan solo para administradores --------------------
 & $ApplyPermissions @permArgs -LockdownOnly
 
-# --- age 1.3.2: SHA-256 fijo, Unblock-File y solo los tres programas que se usan ------------------------------------------
-$work = Join-Path ([IO.Path]::GetTempPath()) ("kiosco-age-" + [Guid]::NewGuid().ToString('N'))
+# --- Copia de trabajo BLOQUEADA: primero se COPIA, después se verifica la copia y se usa SOLO la copia --------------------
+# (si se verificara el archivo original y recién después se copiara, un programa del usuario del mostrador podría
+# cambiarlo en el medio: una carpeta de descargas puede dejar escribir a "Usuarios autenticados"). La carpeta de trabajo vive dentro
+# de las herramientas, que ya son solo de Administradores y SYSTEM.
+$exe = Join-Path $ToolsDir 'kiosco-api.exe'
+$xml = Join-Path $ToolsDir 'kiosco-api.xml'
+$work = Join-Path $ToolsDir ('stage-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-  $zip = $AgeZip
-  if ($zip -eq '') {
+  # Comprobación: la carpeta de trabajo no puede dar permisos a nadie que no sea Administradores o SYSTEM.
+  $allowedSids = @('S-1-5-32-544', 'S-1-5-18')
+  foreach ($rule in (Get-Acl -Path $work).Access) {
+    $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+    if ($allowedSids -notcontains $sid) {
+      throw "La carpeta de trabajo $work da permisos a $($rule.IdentityReference): no es segura. No se instala."
+    }
+  }
+
+  # --- WinSW ---------------------------------------------------------------------------------------------------------
+  $stagedWinSw = Join-Path $work 'winsw.exe'
+  Copy-Item -Path $WinSwExe -Destination $stagedWinSw
+  $actual = (Get-FileHash -Algorithm SHA256 -Path $stagedWinSw).Hash
+  if ($actual -ne $WinSwSha256.ToUpper().Replace(' ', '')) {
+    throw 'El SHA-256 de WinSW no coincide con el esperado. No se instala.'
+  }
+
+  # --- age 1.3.2: SHA-256 fijo, Unblock-File y solo los tres programas que se usan -------------------------------------
+  $zip = Join-Path $work 'age.zip'
+  if ($AgeZip -eq '') {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $zip = Join-Path $work 'age.zip'
     Invoke-WebRequest -UseBasicParsing -Uri $AgeUrl -OutFile $zip
+  } else {
+    Copy-Item -Path $AgeZip -Destination $zip
   }
   $ageActual = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash
   if ($ageActual -ne $AgeZipSha256) {
@@ -106,6 +124,14 @@ try {
     Copy-Item -Force $src.FullName (Join-Path $AgeDir $file)
     Unblock-File -Path (Join-Path $AgeDir $file)
   }
+
+  # --- Programa del servicio: se reemplaza el anterior (si lo hay) por la copia ya verificada ------------------------------
+  if (Test-Path $exe) {
+    & $exe stop 2>$null | Out-Null
+    & $exe uninstall 2>$null | Out-Null
+  }
+  Copy-Item -Force $stagedWinSw $exe
+  Unblock-File -Path $exe
 } finally {
   Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
@@ -115,14 +141,6 @@ if ($LASTEXITCODE -ne 0 -or "$ageOut" -notmatch "v$([Regex]::Escape($AgeVersion)
 }
 
 # --- Servicio -------------------------------------------------------------------------------------------------------
-$exe = Join-Path $ToolsDir 'kiosco-api.exe'
-$xml = Join-Path $ToolsDir 'kiosco-api.xml'
-if (Test-Path $exe) {
-  & $exe stop 2>$null | Out-Null
-  & $exe uninstall 2>$null | Out-Null
-}
-Copy-Item -Force $WinSwExe $exe
-Unblock-File -Path $exe
 # El XML del repo no lleva cuenta ni contraseña: WinSW lo instala primero como LocalSystem y enseguida se cambia.
 Copy-Item -Force (Join-Path $PSScriptRoot 'kiosco-api.xml') $xml
 & $exe install
