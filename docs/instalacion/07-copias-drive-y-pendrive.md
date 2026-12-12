@@ -65,7 +65,7 @@ Se hace **una sola vez**, en el momento de instalar, con el dueño presente (es 
    ```
 
    - La primera prueba usa el pendrive (copia 1).
-   - La segunda usa la **copia de papel**: con `--key-prompt` el comando te pide que tipees la clave. Se puede escribir en mayúsculas o minúsculas. La clave tipeada **no se guarda en ningún archivo ni en el disco**: va directo a `age`.
+   - La segunda usa la **copia de papel**: con `--key-prompt` el comando te pide que tipees la línea del papel que empieza con `AGE-SECRET-KEY-PQ-1` (77 caracteres). **No se ve mientras la escribís** (es normal); terminá con Enter. Se puede escribir en mayúsculas o minúsculas. (comprobar en la PC) La clave tipeada **no se guarda en ningún archivo ni en el disco**: va directo a `age`.
    - En las dos pruebas el comando pide después la **contraseña de `kiosco_owner`** (no se ve al tipear). La guarda el dueño fuera de la PC.
    - Las dos tienen que terminar con **"Prueba OK"**, con un texto del estilo de "la copia del … se abrió con tu clave; tiene … productos y … ventas". Si alguna falla, no te vayas: la clave que quedó no sirve y hay que resolverlo ahora. Si dice "Esta clave no es la que usa el sistema", la clave que se tipeó o eligió no es la del `.env`. La guía 10 explica la prueba mensual.
 

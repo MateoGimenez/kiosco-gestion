@@ -11,12 +11,12 @@ Necesitás:
 
 - La cuenta de administrador de Windows.
 - La clave de `postgres` y la de `kiosco_owner` (las guarda el dueño; se escriben en el momento).
-- La **clave privada** de las copias, en el **pendrive** del dueño (o en papel, ver la nota de abajo).
+- La **clave privada** de las copias, en el **pendrive** del dueño (o en papel: ver [Si la clave está en papel](#si-la-clave-está-en-papel)).
 - `age` en `C:\kiosco\tools\age` (lo instaló la guía 06).
 - La copia que se quiere usar, en `C:\KioscoCopias\bases` (o en el pendrive de copias, o bajada de Google Drive).
 
 > [!IMPORTANT]
-> La clave privada **nunca se copia al disco `C:`**. Se usa desde el pendrive. Si está en papel, ver la nota de la sección "Prueba mensual" (`--key-prompt`).
+> La clave privada **nunca se escribe en el disco `C:`**. Si está en el pendrive, se usa desde el pendrive. Si está en papel, se tipea en PowerShell y le llega a `age` sin pasar por ningún archivo: ver [Si la clave está en papel](#si-la-clave-está-en-papel).
 
 ## Qué copia elegir
 
@@ -45,6 +45,8 @@ Si algo sale mal:
 
 - **"no identity matched any of the recipients"**: esa copia se cifró con otra clave (por ejemplo, antes de un cambio de clave). Usá la clave anterior o elegí otra copia.
 - **Dice que el archivo está dañado o cortado**: elegí la copia anterior.
+
+Si la clave está en **papel**, este paso se hace como dice [Si la clave está en papel](#si-la-clave-está-en-papel) (opción A).
 
 Para comprobar que el archivo descifrado es una base, esto tiene que listar tablas (sin errores):
 
@@ -133,6 +135,7 @@ powershell -ExecutionPolicy Bypass -File deploy\windows\restore-attachments.ps1 
 - **No pisa** lo que ya está en `uploads`.
 - Al final aplica los permisos de la carpeta.
 - Si hace falta una foto borrada hace menos de 30 días, se usa la misma orden con `-From C:\KioscoCopias\adjuntos-borrados\AAAA-MM-DD`.
+- Si la clave está en **papel**: ver [Si la clave está en papel](#si-la-clave-está-en-papel).
 
 Si se restauró una base vieja, las fotos más nuevas quedan sin la fila de la base: el sistema lo avisa en el registro y no molesta a nadie.
 
@@ -144,7 +147,7 @@ Si se restauró una base vieja, las fotos más nuevas quedan sin la fila de la b
    Remove-Item "C:\kiosco\data\restaurar\kiosco_20261210-213512_cierre.dump" -Force
    ```
 
-2. **Retirar el pendrive de la clave.**
+2. **Retirar el pendrive de la clave** (o guardar el papel). Si tipeaste la clave del papel, **cerrá la ventana de PowerShell** donde la tipeaste.
 3. Iniciar el servicio y comprobar la salud:
 
    ```powershell
@@ -167,7 +170,7 @@ cd C:\kiosco\app
 npm run backup:test-restore -- --key E:\clave-copias-kiosco.txt
 ```
 
-- Si la clave está en **papel**, en vez de `--key` se usa `--key-prompt`: el comando te pide que tipees la clave. Se valida antes de usarla (tiene que empezar con `AGE-SECRET-KEY-PQ-1`). **La clave tipeada no se guarda en ningún archivo ni en el disco**: va directo a `age`.
+- Si la clave está en **papel**, en vez de `--key` se usa `--key-prompt`: el comando te pide que tipees la clave (**no se ve al tipear**; da igual mayúsculas o minúsculas). Se valida antes de usarla (tiene que empezar con `AGE-SECRET-KEY-PQ-1`). **La clave tipeada no se guarda en ningún archivo ni en el disco**: va directo a `age`.
 - Opcional: `--file "<ruta a un .dump.age>"` prueba una copia puntual, por ejemplo una **bajada de la web de Google Drive**. Sirve también para comprobar que Drive sube bien las copias.
 
 **Qué hace el comando, en orden:**
@@ -229,7 +232,59 @@ Si la PC del kiosco se cambia, se instala todo como en las guías 01 a 06, con l
 > [!NOTE]
 > `pg_restore` de PostgreSQL 16 lee copias hechas con la versión 16. La PC nueva tiene que tener PostgreSQL 16 o más nuevo.
 
-**PENDIENTE (para el desarrollador):** falta definir el comando para **restaurar** (no la prueba) con la clave que está en papel. El ADR dice que la clave se tipea en un archivo del pendrive, pero el comando no está escrito todavía. La prueba mensual sí usa `--key-prompt`, que no guarda nada en disco. Hasta que esté, la restauración real se hace con la clave del pendrive. (comprobar en la PC)
+## Si la clave está en papel
+
+Sirve si el pendrive de la clave no está a mano, se rompió o se perdió. La clave del papel se tipea en PowerShell y **no se guarda en ningún archivo** (ADR 006, sección 7.1).
+
+### Opción A: tipear la clave y pasársela a `age` directamente
+
+Abrí una ventana **nueva** de PowerShell como administrador y escribí estas líneas, de a una. En `<nombre>` va el nombre de la copia elegida (por ejemplo `kiosco_20261210-213512_cierre`):
+
+```powershell
+Set-PSReadLineOption -HistorySaveStyle SaveNothing
+$OutputEncoding = [Text.Encoding]::ASCII
+$k = ((Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...)') -replace '\s', '').ToUpper()
+$pub = $k | & C:\kiosco\tools\age\age-keygen.exe -y -
+$pub.Substring($pub.Length - 8)
+$k | & C:\kiosco\tools\age\age.exe --decrypt --identity - --output "C:\kiosco\data\restaurar\<nombre>.dump" "C:\KioscoCopias\bases\<nombre>.dump.age"
+```
+
+1. La **primera línea** hace que esta ventana no guarde nada en el historial de PowerShell. **(comprobar en la PC)**
+2. La **segunda** hace que la clave le llegue a `age` sin caracteres raros. **(comprobar en la PC)**
+3. La **tercera** te pide la clave: escribí la línea del papel que empieza con `AGE-SECRET-KEY-PQ-1` (77 caracteres) y Enter. **Se ve mientras la escribís**, para que la compares con el papel. Da igual mayúsculas o minúsculas, y los espacios se sacan solos.
+4. La **cuarta y la quinta** comprueban la clave: muestran 8 caracteres que tienen que ser **los mismos** que dice la hoja de la clave (y que el final de `CLAVE-PUBLICA.txt`).
+   - Si aparece un error en rojo, hay un error de tipeo: volvé a la tercera línea y escribila de nuevo.
+5. La **sexta** descifra la copia (como el paso 1, pero la clave viene de lo que tipeaste). Siempre con `--output`, nunca con `>`. Después seguí con la comprobación de `pg_restore --list` del paso 1 y con el paso 2.
+
+**Adjuntos (paso 4):** cuando el script lo permita, se usa `-KeyPrompt` en lugar de `-KeyFile`; el script te pide la clave una vez (no se ve al tipear):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\restore-attachments.ps1 -KeyPrompt -From C:\KioscoCopias\adjuntos -To C:\kiosco\data\uploads
+```
+
+**PENDIENTE (para el desarrollador):** `restore-attachments.ps1` todavía no tiene `-KeyPrompt`. Mientras no lo tenga, los adjuntos se restauran con la opción B.
+
+**Al terminar, cerrá esta ventana de PowerShell**: la clave quedó guardada en la memoria de esa ventana.
+
+(comprobar en la PC: que las líneas 4 y 6 funcionan en Windows PowerShell 5.1. Si no funcionan, usá la opción B.)
+
+### Opción B: pasar la clave del papel a un pendrive nuevo
+
+Si la opción A no funciona, o para los adjuntos mientras el script no tenga `-KeyPrompt`. La clave se escribe **directo en un pendrive vacío**, nunca en el disco `C:`. Conectá el pendrive y fijate qué letra tiene (acá, `E:`):
+
+```powershell
+Set-PSReadLineOption -HistorySaveStyle SaveNothing
+$k = ((Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...)') -replace '\s', '').ToUpper()
+Set-Content -LiteralPath E:\clave-copias-kiosco.txt -Value $k -Encoding Ascii
+& C:\kiosco\tools\age\age-keygen.exe -y E:\clave-copias-kiosco.txt
+```
+
+- La última línea muestra una clave larga que empieza con `age1pq1`: sus **últimos 8 caracteres** tienen que ser los de la hoja. Si da error, hay un error de tipeo: repetí desde la segunda línea.
+- Después se restaura igual que con el pendrive del dueño: pasos 1 y 4 con `E:\clave-copias-kiosco.txt`.
+- Cerrá la ventana de PowerShell al terminar. (comprobar en la PC)
+
+> [!WARNING]
+> Con la opción B queda **una copia más de la clave** en ese pendrive. Si el pendrive original **se rompió**, el nuevo lo reemplaza: hacé la prueba mensual con él. Si el original **se perdió**, después de restaurar hay que **cambiar la clave** (ver [Cambio de la clave de las copias](#cambio-de-la-clave-de-las-copias)). Si el original solo no estaba a mano, qué hacer con el pendrive nuevo **lo decide el dueño** (pendiente de respuesta). Mientras tanto, guardalo como guardás las otras dos copias, nunca conectado a la PC del kiosco.
 
 ## Listo cuando
 
