@@ -162,20 +162,30 @@ test.describe('reportes: filtros, Excel y permisos', () => {
     const methods = await prisma.paymentMethod.findMany();
     const method = (kind: string) => methods.find((m) => m.kind === kind)!.id;
 
-    const session = (
+    // Desde la etapa 8 la base NO deja insertar ventas en una caja cerrada (trigger CASH_SESSION_NOT_OPEN, y solo
+    // puede haber una caja abierta a la vez): se abre la caja, se cargan sus ventas y recién entonces se cierra.
+    const withSession = async (
       openedById: number,
       closedById: number,
       shift: 'MORNING' | 'AFTERNOON',
       date: string,
       counted: string,
-    ) =>
-      prisma.cashSession.create({
+      fill: (cashSessionId: number) => Promise<void>,
+    ) => {
+      const open = await prisma.cashSession.create({
         data: {
           shift,
           businessDate: day(date),
           openedById,
           openedAt: new Date(`${date}T11:00:00.000Z`),
           openingCash: '1000',
+          status: 'OPEN',
+        },
+      });
+      await fill(open.id);
+      await prisma.cashSession.update({
+        where: { id: open.id },
+        data: {
           status: 'CLOSED',
           closedById,
           closedAt: new Date(`${date}T20:00:00.000Z`),
@@ -184,8 +194,7 @@ test.describe('reportes: filtros, Excel y permisos', () => {
           difference: String(Number(counted) - 1000),
         },
       });
-    const cashMonday = await session(sellerA.id, sellerA.id, 'MORNING', FROM, '1000');
-    const cashTuesday = await session(sellerB.id, sellerA.id, 'MORNING', TO, '1050');
+    };
 
     const alfajor = (price = '1210') => ({
       productId: product.id,
@@ -206,45 +215,49 @@ test.describe('reportes: filtros, Excel y permisos', () => {
       cost: '0',
     });
 
-    await createSale(
-      {
-        userId: sellerA.id,
-        cashSessionId: cashMonday.id,
-        createdAt: '2026-03-02T13:00:00.000Z',
-        businessDate: FROM,
-        payment: { kind: 'CASH', amount: '1210', surcharge: '0', percent: '0' },
-        total: '1210',
-        items: [alfajor()],
-      },
-      method('CASH'),
-      nameOf,
-    );
-    await createSale(
-      {
-        userId: sellerA.id,
-        cashSessionId: cashMonday.id,
-        createdAt: '2026-03-02T14:00:00.000Z',
-        businessDate: FROM,
-        payment: { kind: 'CREDIT_CARD', amount: '1510', surcharge: '151', percent: '10' },
-        total: '1661',
-        items: [alfajor(), miscLine('300', 'Bolsa')],
-      },
-      method('CREDIT_CARD'),
-      nameOf,
-    );
-    await createSale(
-      {
-        userId: sellerB.id,
-        cashSessionId: cashTuesday.id,
-        createdAt: '2026-03-03T12:00:00.000Z',
-        businessDate: TO,
-        payment: { kind: 'CASH', amount: '700', surcharge: '0', percent: '0' },
-        total: '700',
-        items: [miscLine('700', 'Pila AA')],
-      },
-      method('CASH'),
-      nameOf,
-    );
+    await withSession(sellerA.id, sellerA.id, 'MORNING', FROM, '1000', async (cashMonday) => {
+      await createSale(
+        {
+          userId: sellerA.id,
+          cashSessionId: cashMonday,
+          createdAt: '2026-03-02T13:00:00.000Z',
+          businessDate: FROM,
+          payment: { kind: 'CASH', amount: '1210', surcharge: '0', percent: '0' },
+          total: '1210',
+          items: [alfajor()],
+        },
+        method('CASH'),
+        nameOf,
+      );
+      await createSale(
+        {
+          userId: sellerA.id,
+          cashSessionId: cashMonday,
+          createdAt: '2026-03-02T14:00:00.000Z',
+          businessDate: FROM,
+          payment: { kind: 'CREDIT_CARD', amount: '1510', surcharge: '151', percent: '10' },
+          total: '1661',
+          items: [alfajor(), miscLine('300', 'Bolsa')],
+        },
+        method('CREDIT_CARD'),
+        nameOf,
+      );
+    });
+    await withSession(sellerB.id, sellerA.id, 'MORNING', TO, '1050', async (cashTuesday) => {
+      await createSale(
+        {
+          userId: sellerB.id,
+          cashSessionId: cashTuesday,
+          createdAt: '2026-03-03T12:00:00.000Z',
+          businessDate: TO,
+          payment: { kind: 'CASH', amount: '700', surcharge: '0', percent: '0' },
+          total: '700',
+          items: [miscLine('700', 'Pila AA')],
+        },
+        method('CASH'),
+        nameOf,
+      );
+    });
 
     const supplier = await prisma.supplier.create({ data: { name: SUPPLIER } });
     const owner = await prisma.user.findFirstOrThrow({

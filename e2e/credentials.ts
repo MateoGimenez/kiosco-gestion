@@ -113,12 +113,12 @@ export const SEED_IMPORT = {
   newCategory: 'Lácteos Imp E2E',
   newSubcategory: 'Quesos Imp E2E',
   /** Neto 1.000, final 1.210, precio 1.500, stock 10: la planilla lo sube a 1.700. */
-  priceUp: { name: 'Gaseosa Sube Imp E2E', barcode: '7790000004011' },
+  priceUp: { name: 'Gaseosa Sube Imp E2E', barcode: '7790000005011' },
   /** Neto 1.000, final 1.210, precio 1.500, stock 12: la planilla lo baja a 1.300. */
-  priceDown: { name: 'Alfajor Baja Imp E2E', barcode: '7790000004028' },
+  priceDown: { name: 'Alfajor Baja Imp E2E', barcode: '7790000005028' },
   /** Sin código de barras, por kg, precio 3.000, stock 7: la planilla lo trae en minúsculas y sin código. */
   byName: { name: 'Pan de campo Imp E2E', stock: '7' },
-  newInExisting: { name: 'Dulce Nuevo Imp E2E', barcode: '7790000004042' },
-  newInNewCategory: { name: 'Queso Nuevo Imp E2E', barcode: '7790000004035' },
-  wrongUnit: { name: 'Galletitas Error Imp E2E', barcode: '7790000004059' },
+  newInExisting: { name: 'Dulce Nuevo Imp E2E', barcode: '7790000005042' },
+  newInNewCategory: { name: 'Queso Nuevo Imp E2E', barcode: '7790000005035' },
+  wrongUnit: { name: 'Galletitas Error Imp E2E', barcode: '7790000005059' },
 } as const;

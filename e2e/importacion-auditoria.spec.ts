@@ -317,6 +317,8 @@ test.describe('importación de productos desde Excel y auditoría', () => {
     await page.getByLabel('Persona').selectOption({ label: 'Marta Encargada' });
     await expect(page.getByText('No hay registros con estos filtros')).toBeVisible();
     await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    // Se espera a que los filtros estén de verdad limpios (botón apagado) antes de elegir otros: así no se pisan.
+    await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeDisabled();
 
     // Por puerta: la importación entró por la puerta local; por "Remota" no hay ninguna.
     await page.getByLabel('Tipo de acción').selectOption({ label: 'Importación de productos' });
@@ -328,6 +330,8 @@ test.describe('importación de productos desde Excel y auditoría', () => {
     // Registro puntual (sin fechas: todo su historial): la categoría que creó la importación. La importación en sí
     // es un solo registro (ProductImport) y no se busca por número: se la encuentra por tipo de acción.
     await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    // Se espera a que los filtros estén de verdad limpios (botón apagado) antes de elegir otros: así no se pisan.
+    await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeDisabled();
     const newCategory = await db().category.findFirstOrThrow({ where: { name: s.newCategory } });
     const search = page.getByRole('form', { name: 'Búsqueda de un registro' });
     await search.getByLabel('Buscar un registro').selectOption({ label: 'Categoría' });
@@ -340,6 +344,8 @@ test.describe('importación de productos desde Excel y auditoría', () => {
 
     // Detalle de la importación: qué cambió.
     await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    // Se espera a que los filtros estén de verdad limpios (botón apagado) antes de elegir otros: así no se pisan.
+    await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeDisabled();
     await page.getByLabel('Tipo de acción').selectOption({ label: 'Importación de productos' });
     await expect(page.getByText(/· 1 registro$/)).toBeVisible();
     await expect(list.getByRole('listitem')).toHaveCount(1);

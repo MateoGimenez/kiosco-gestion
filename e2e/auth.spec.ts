@@ -12,7 +12,10 @@ test.describe('login', () => {
     await expect(page.getByRole('heading', { name: `Hola, ${OWNER_FULL_NAME}` })).toBeVisible();
     await expect(page.getByText('Entraste como dueño.')).toBeVisible();
     const menu = page.getByRole('navigation', { name: 'Principal' });
-    await expect(menu.getByRole('link', { name: 'Usuarios' })).toBeVisible();
+    // Desde la etapa 8 "Usuarios" está dentro del menú "Sistema" (no suelto en la barra).
+    await menu.getByRole('button', { name: /Sistema/ }).click();
+    await expect(page.getByRole('link', { name: 'Usuarios', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Cambiar usuario' })).toBeVisible();
 
     // La sesión vive en una cookie httpOnly: el JavaScript de la página no la puede leer.
@@ -57,6 +60,7 @@ test.describe('cambiar usuario y permisos por rol', () => {
     const menu = page.getByRole('navigation', { name: 'Principal' });
     await expect(menu.getByRole('link', { name: 'Inicio' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Usuarios' })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: /Sistema/ })).toHaveCount(0);
   });
 
   test('el empleado no puede entrar a Usuarios por URL directa ni por la API', async ({ page }) => {

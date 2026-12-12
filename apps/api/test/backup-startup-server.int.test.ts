@@ -24,7 +24,14 @@ let child: ChildProcess | null = null;
 let env: BackupEnv;
 
 afterEach(async () => {
-  child?.kill('SIGKILL');
+  // `tsx` lanza el servidor como proceso hijo: se corta todo el grupo para que no quede ninguno vivo.
+  if (child?.pid) {
+    try {
+      process.kill(-child.pid, 'SIGKILL');
+    } catch {
+      /* ya terminó */
+    }
+  }
   child = null;
   await rm(env.root, { recursive: true, force: true });
 });
@@ -63,6 +70,7 @@ async function startServer(): Promise<{ port: number; output: string[] }> {
       BACKUP_AGE_RECIPIENT: env.recipient,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
   });
   child.stdout!.on('data', (c: Buffer) => output.push(c.toString()));
   child.stderr!.on('data', (c: Buffer) => output.push(c.toString()));
