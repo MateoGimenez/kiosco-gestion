@@ -221,6 +221,7 @@ Todos se corren desde la raíz del repo.
 | `npm run db:seed:production` | Datos iniciales para la PC del kiosco: solo "Varios", medios de pago y la configuración. Sin datos de ejemplo. |
 | `npm run db:grants` | Aplica los permisos de `kiosco_app` y `kiosco_backup`. Se corre después de cada migración, con el usuario dueño (lo hace `update-db.ps1`). |
 | `npm run backup:now` | Hace una copia de seguridad ahora, desde la consola de la PC (por ejemplo, antes de actualizar). |
+| `npm run backup:test-restore -- --key <archivo>` | Prueba de restauración: abre la copia más nueva con la clave privada del dueño y la restaura en la base `kiosco_prueba`. También acepta `--key-prompt` (tipear la clave; no se guarda en disco) y `--file <copia.dump.age>`. Pide la contraseña de `kiosco_owner`. Ver la [guía 10 de instalación](docs/instalacion/10-restaurar-una-copia.md). |
 | `npm run bench:login -w @kiosco/api` | Medición de desarrollo (ADR 004): lanza 16 logins fallidos en paralelo y mide cuánto tarda una búsqueda por código durante la avalancha. Necesita la API andando y las variables `BENCH_USERNAME` y `BENCH_PASSWORD` (de un usuario válido, en la consola, nunca en un archivo del repo). Criterio: la búsqueda sigue por debajo de 200 ms (p95). No forma parte de la app. |
 | `npm test` | Tests unitarios e integración (Vitest) en todos los paquetes. |
 | `npm run test:e2e` | Tests de Playwright. |
@@ -252,7 +253,7 @@ El archivo `.env` va en la **raíz** del repo, y es uno solo para todo el proyec
 | `UPLOADS_DIR` | Carpeta donde se guardan las fotos y PDF de las facturas. Una ruta relativa se toma desde la raíz del repo. | `./data/uploads` |
 | `UPLOAD_MAX_MB` | Tamaño máximo de cada adjunto, en MB (entero de 1 a 25). | `10` |
 
-La puerta remota y `REMOTE_*` se configuran en la etapa 9. Las variables de copias de seguridad (`BACKUP_*`) se agregan en la etapa 8.
+La puerta remota y `REMOTE_*` se configuran en la etapa 9. Las variables de copias de seguridad (`BACKUP_*`, `PG_BIN_DIR` y `AGE_BIN_DIR`) están documentadas en `.env.example`; en la PC del kiosco se completan con la [guía 04 de instalación](docs/instalacion/04-base-usuarios-y-env.md). La clave pública de las copias (`BACKUP_AGE_RECIPIENT`) la escribe `set-backup-key.ps1`, y la clave privada **nunca** va al `.env`.
 
 ### Fotos de las facturas (`UPLOADS_DIR`)
 
@@ -279,7 +280,11 @@ Las fotos y los PDF de las compras **no se guardan en la base de datos**: quedan
   - [002: dinero, redondeos y día de trabajo](docs/decisiones/002-dinero-redondeos-y-dia-de-trabajo.md)
   - [003: acceso local y remoto, HTTPS y cookie de sesión](docs/decisiones/003-acceso-local-remoto-y-https.md)
   - [004: bcrypt fuera del hilo principal](docs/decisiones/004-bcrypt-fuera-del-hilo-principal.md)
-- [`docs/api/`](docs/api/README.md): contrato de la API. Login y usuarios en [`auth-usuarios.md`](docs/api/auth-usuarios.md); productos, precios, categorías, stock y configuración en [`productos-stock.md`](docs/api/productos-stock.md); ventas, anulaciones y medios de pago en [`ventas.md`](docs/api/ventas.md); caja (apertura, cierre, arqueo, movimientos y notas) en [`caja.md`](docs/api/caja.md); proveedores, cuenta corriente, pagos y pedido sugerido en [`proveedores.md`](docs/api/proveedores.md); compras, fotos de facturas y anulación en [`compras.md`](docs/api/compras.md).
+  - [005: adjuntos de compras](docs/decisiones/005-adjuntos-de-compras.md)
+  - [006: instalación en Windows, servicio y copias de seguridad](docs/decisiones/006-instalacion-windows-y-backups.md)
+  - [007: vista previa y confirmación con huella](docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md)
+  - [008: reportes, consultas y exportación a Excel](docs/decisiones/008-reportes-consultas-y-exportacion-excel.md)
+- [`docs/api/`](docs/api/README.md): contrato de la API. Login y usuarios en [`auth-usuarios.md`](docs/api/auth-usuarios.md); productos, precios, categorías, stock y configuración en [`productos-stock.md`](docs/api/productos-stock.md); ventas, anulaciones y medios de pago en [`ventas.md`](docs/api/ventas.md); caja (apertura, cierre, arqueo, movimientos y notas) en [`caja.md`](docs/api/caja.md); proveedores, cuenta corriente, pagos y pedido sugerido en [`proveedores.md`](docs/api/proveedores.md); compras, fotos de facturas y anulación en [`compras.md`](docs/api/compras.md); importación de productos en [`importacion-productos.md`](docs/api/importacion-productos.md); copias de seguridad y visor de auditoría en [`copias-y-auditoria.md`](docs/api/copias-y-auditoria.md); reportes en [`reportes.md`](docs/api/reportes.md) y precios en [`precios.md`](docs/api/precios.md).
 - [`docs/manual/`](docs/manual/README.md): manual de uso para el dueño, el encargado y el personal.
 - [`docs/instalacion/`](docs/instalacion/README.md): instalación en la PC de Windows del kiosco, actualizaciones, restauración de copias, `owner:reset` en la PC, UPS y la lista de datos del cliente.
 - [`CHANGELOG.md`](CHANGELOG.md): qué se agregó en cada etapa.

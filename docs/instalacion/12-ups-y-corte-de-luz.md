@@ -13,7 +13,7 @@ El sistema **no necesita** un UPS para funcionar, pero es muy recomendable (NF-1
 Al elegir uno:
 
 - Un UPS de **línea interactiva** es suficiente para una PC de escritorio de oficina.
-- La **autonomía** (cuántos minutos aguanta) la define el técnico según el consumo de la PC y del router. La lista de datos del cliente está en la [guía 13](13-datos-del-cliente.md), punto 14. <!-- PENDIENTE: modelo y autonomía del UPS, a definir con el cliente --> (comprobar en la PC).
+- La **autonomía** (cuántos minutos aguanta) la define el técnico según el consumo de la PC y del router. La lista de datos del cliente está en la [guía 13](13-datos-del-cliente.md), punto 14. **PENDIENTE:** el modelo y la autonomía del UPS, a definir con el cliente (comprobar en la PC).
 - Si el UPS trae un programa para apagar la PC cuando se acaba la batería, se configura para que apague con margen. **(a consultar con el técnico)**.
 
 > [!NOTE]

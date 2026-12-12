@@ -18,7 +18,7 @@ Un aumento masivo sube el precio (o el costo) de muchos productos a la vez: todo
 | Si elegís... | Qué sube | Cómo queda el precio de venta | Cuándo conviene |
 |---|---|---|---|
 | **El costo** | El costo sin IVA y el costo con IVA | Se recalcula con el margen, el IVA y el redondeo. Solo cambia si el sugerido nuevo es **más alto** que el precio de hoy. | Cuando el proveedor sube lo que te factura. |
-| **El precio** | Solo el precio de venta | Sube el porcentaje y se redondea **hacia arriba** a $ 10 (o al paso de [Configuración](11-configuracion.md)). | Cuando querés cobrar más sin tocar los costos. |
+| **El precio** | Solo el precio de venta | Sube el porcentaje y se redondea **hacia arriba** a $ 10 (o al paso de **Sistema > Configuración**, [guía 11](11-configuracion.md)). | Cuando querés cobrar más sin tocar los costos. |
 
 Ejemplo con el **Alfajor triple** (margen propio de 30 %, IVA 21 %). Hoy cuesta $ 500 sin IVA ($ 605 con IVA) y se vende a $ 790. Aumento del 10 %:
 
@@ -135,7 +135,7 @@ Este mensaje aparece cuando algo cambió entre que viste la vista previa y que t
 - alguien cambió a mano el precio, el costo o el margen de un producto del aumento;
 - se agregó un producto, o se desactivó uno;
 - se cambió el proveedor, la categoría o la subcategoría de un producto;
-- se cambió el redondeo en **Configuración**.
+- se cambió el redondeo en **Sistema > Configuración**.
 
 Qué pasa: **no se cambió nada**. La pantalla vuelve a cargar la vista previa sola. Los productos que habías destildado siguen destildados, y los que se sumaron aparecen tildados. Revisá la tabla y volvé a tocar **Aplicar aumento**.
 

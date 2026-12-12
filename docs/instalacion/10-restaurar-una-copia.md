@@ -198,8 +198,11 @@ La prueba mensual usa la **copia 1** de la clave. **Cada 6 meses**, en vez de la
 
 Se cambia la clave **solo** si se perdió una de las dos copias de la clave privada, o si alguien pudo verla. Lo hace quien tiene la cuenta de administrador, con el dueño presente:
 
-1. Generar un par nuevo, como en la [guía 07, paso 1](07-copias-drive-y-pendrive.md), con los pasos de las dos copias nuevas.
-2. Reiniciar el servicio después de `set-backup-key.ps1`.
+1. Generar un par nuevo, como en la [guía 07, paso 1](07-copias-drive-y-pendrive.md): la clave nueva va directo al pendrive del dueño, nunca al disco `C:`.
+2. Correr `set-backup-key.ps1` con la clave nueva y anotar los últimos 8 caracteres de la clave pública.
+3. Reiniciar el servicio (`Restart-Service kiosco-api`) y hacer una copia a mano (`npm run backup:now`).
+4. Hacer la prueba número 0 con las **dos** copias nuevas de la clave (guía 07, paso 1, paso 7). Tiene que dar "Prueba OK" con las dos.
+5. Guardar las dos copias nuevas en los lugares que decidió el dueño, y destruir las viejas **cuando termine la retención** (30 días). Si la clave vieja quedó expuesta, destruirlas enseguida.
 
 Qué pasa después:
 
@@ -226,7 +229,7 @@ Si la PC del kiosco se cambia, se instala todo como en las guías 01 a 06, con l
 > [!NOTE]
 > `pg_restore` de PostgreSQL 16 lee copias hechas con la versión 16. La PC nueva tiene que tener PostgreSQL 16 o más nuevo.
 
-<!-- PENDIENTE: falta definir el comando para tipear la clave privada del papel en un archivo del pendrive, para la **restauración** (no para la prueba, que ya usa --key-prompt). Lo define backend (ADR 006, sección 7, paso 0). (comprobar en la PC) -->
+**PENDIENTE (para el desarrollador):** falta definir el comando para **restaurar** (no la prueba) con la clave que está en papel. El ADR dice que la clave se tipea en un archivo del pendrive, pero el comando no está escrito todavía. La prueba mensual sí usa `--key-prompt`, que no guarda nada en disco. Hasta que esté, la restauración real se hace con la clave del pendrive. (comprobar en la PC)
 
 ## Listo cuando
 

@@ -38,7 +38,7 @@ Ejemplo, paso a paso (un chocolate):
 3. IVA del producto: **21 %**. $1.500 × 1,21 = **$1.815**.
 4. Redondeo hacia arriba a $10: **$1.820**.
 
-El redondeo siempre sube: $1.811 pasa a $1.820, y $1.820 se queda en $1.820. El valor del redondeo se puede cambiar en [Configuración](11-configuracion.md); viene en $10.
+El redondeo siempre sube: $1.811 pasa a $1.820, y $1.820 se queda en $1.820. El valor del redondeo se puede cambiar en **Sistema > Configuración** ([guía 11](11-configuracion.md)); viene en $10.
 
 > [!NOTE]
 > Si el costo es $0 (o no hay costo cargado), el sistema no calcula precio sugerido. Lo mismo pasa con "Varios".
@@ -79,7 +79,7 @@ Un chocolate con costo sin IVA de $1.000 e IVA de 21 %:
 | El costo | No | Sí |
 | El margen (del producto, de la subcategoría o de la categoría) | No | Sí |
 | El IVA del producto | No | Sí |
-| El redondeo (en Configuración) | No | Sí |
+| El redondeo (en Sistema > Configuración) | No | Sí |
 | El precio de venta a mano | Sí | No: cambia el margen real que se muestra |
 
 Los precios que ya se cobraron no cambian. Solo cambia el precio que se cobra desde el momento en que lo guardás.

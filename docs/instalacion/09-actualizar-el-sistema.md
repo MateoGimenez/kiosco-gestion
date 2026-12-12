@@ -51,7 +51,7 @@ Todos los comandos, en PowerShell **como administrador**.
   ```
 
   > [!NOTE]
-  > Si la versión nueva trae **cambios en `deploy/windows/kiosco-api.xml`**, hay que volver a correr `install-service.ps1` (guía 06), que reinstala el servicio con la configuración nueva.
+  > Si la versión nueva trae **cambios en `deploy/windows/kiosco-api.xml`**, en vez de los dos pasos de permisos e inicio de abajo hay que correr `install-service.ps1` con los mismos parámetros de la [guía 06](06-servicio-firewall-e-ip.md). Ese script reinstala el servicio, aplica los permisos y lo inicia. Después, verificar `GET /api/health`. **(comprobar en la PC)**
 
 - [ ] **Compilar:**
 
@@ -90,7 +90,7 @@ Todos los comandos, en PowerShell **como administrador**.
 
 - [ ] Entrar con el dueño, buscar un producto por código de barras y ver la **caja** y un **reporte**.
 - [ ] Mirar el registro del servicio en `C:\kiosco\data\logs`: no tiene que haber errores al arrancar.
-- [ ] Mirar el estado de las copias (menú **Sistema**, opción **Copias**): tiene que decir que la última copia está bien, y "Clave en uso: termina en …" tiene que coincidir con la hoja de la clave.
+- [ ] Mirar el estado de las copias (menú **Sistema**, opción **Copias**): tiene que decir que la última copia está bien, y el dato **"Clave en uso"** (los últimos 8 caracteres, con puntos delante) tiene que coincidir con la hoja de la clave.
 - [ ] Hacer una venta de prueba (y anularla, si el dueño lo autoriza) o, al menos, que el mostrador responda.
 
 ## Volver atrás

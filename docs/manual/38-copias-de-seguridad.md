@@ -76,8 +76,8 @@ Se abre desde el menú **Sistema**, opción **Copias**. La ven el encargado y el
 - La **lista** de copias guardadas.
 - Los **adjuntos** (fotos de facturas): cantidad y espacio.
 - El **pendrive**: "No configurado", "Última copia: …" o "No está conectado".
-- La **clave en uso**: "Clave en uso: termina en …" seguido de los últimos caracteres. Tiene que ser **la misma** que está anotada en la hoja de la clave del dueño. Si no coincide, avisá a quien instaló el sistema.
-- La **última prueba de restauración**: por ejemplo "05/12/2026 · salió bien". Si nunca se hizo, dice "Nunca se probó".
+- En la sección **Cifrado y prueba de restauración**, el dato **"Clave en uso"**: los últimos 8 caracteres de la clave, con puntos delante (por ejemplo, `…k2q9xw7d`). Debajo dice: "Tiene que coincidir con la anotada en la hoja de la clave." Si no coincide, avisá a quien instaló el sistema. Si dice "Falta la clave para cifrar: no se están haciendo copias.", es un aviso grave: avisá **ya**.
+- La **última prueba de restauración**: por ejemplo "05/12/2026 · salió bien" o "05/12/2026 · falló: avisale a quien instaló el sistema". Si nunca se hizo, dice "Nunca se probó". Al lado dice "Cómo hacer la prueba: manual de instalación, guía 10".
 - Un texto fijo: "Cada 6 meses, hacé la prueba con la segunda copia de la clave (la que está en el otro lugar)."
 
 Para restaurar una copia, seguí el manual de instalación (guía 10). Se hace en la PC, con la clave del dueño y la ayuda de quien instaló el sistema.
@@ -86,15 +86,16 @@ Para restaurar una copia, seguí el manual de instalación (guía 10). Se hace e
 
 - La clave que abre las copias **la guarda el dueño, fuera de la PC**, en **dos lugares** (la copia 1 y la copia 2). Quien instaló el sistema tiene que haber anotado dónde está cada una.
 - **Si se pierden las dos**, ninguna copia se puede abrir. El sistema sigue funcionando y se hacen copias nuevas, pero las viejas quedan inservibles. Avisale a quien instaló el sistema **enseguida**.
-- **Prueba mensual:** una vez por mes, quien instaló el sistema hace la prueba de restauración con tu clave. Cada 6 meses se prueba la copia 2. Si aparece la banda amarilla "Pasó más de un mes sin probar las copias", es el momento de hacerla.
+- **Prueba mensual:** una vez por mes, quien instaló el sistema hace la prueba de restauración con tu clave. Le pide la contraseña de la base, que la guardás vos fuera de la PC. Cada 6 meses se prueba la copia 2. Si aparece la banda amarilla "Pasó más de un mes sin probar las copias", es el momento de hacerla.
+- **Si se cambia la clave** (por ejemplo, porque se perdió una copia), la "Clave en uso" cambia. Queda registrado en la auditoría como "Cambio de la clave de las copias" (guía 39).
 
 ## Quién puede hacer qué
 
 | Quién | Qué ve |
 |---|---|
 | **Empleado** | Solo si la copia de un cierre quedó guardada. |
-| **Encargado** | Estado, avisos, la lista de copias y el pendrive. |
-| **Dueño** | Todo lo del encargado, la clave en uso, la última prueba de restauración y el aviso de "Pasó más de un mes sin probar las copias". |
+| **Encargado** | Estado, avisos, la lista de copias, el pendrive, la clave en uso y la última prueba de restauración. |
+| **Dueño** | Todo lo del encargado, y además la banda amarilla "Pasó más de un mes sin probar las copias" (cuando corresponde). |
 
 ## Lo que nunca hay que hacer
 

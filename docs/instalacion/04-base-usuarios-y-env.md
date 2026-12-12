@@ -133,7 +133,7 @@ Qué significa lo importante:
 | `AGE_BIN_DIR` | `C:\kiosco\tools\age` | Donde está `age` (la herramienta de cifrado, guía 03, paso 4). |
 
 > [!NOTE]
-> Las variables `POSTGRES_USER`, `POSTGRES_PASSWORD` y `DATABASE_URL_TEST` son de desarrollo y **no se usan** en la PC del kiosco. <!-- PENDIENTE: confirmar con backend si pueden quedar vacías o si el arranque de producción pide que estén -->.
+> Las variables `POSTGRES_USER`, `POSTGRES_PASSWORD` y `DATABASE_URL_TEST` son de desarrollo (Docker y los tests): **no hacen falta** en la PC del kiosco. Pueden quedar como vienen en la plantilla, con sus valores de ejemplo, sin usarlas. **(comprobar en la PC que la API arranca con el `.env` de la tabla de arriba.)**.
 
 > [!NOTE]
 > `PG_BIN_DIR` y `AGE_BIN_DIR` tienen espacios en la ruta (`Program Files`). **(comprobar en la PC que la API las lee bien; si no, avisar)**.

@@ -15,7 +15,7 @@ La **auditoría** es el registro de lo que pasó en el sistema: quién hizo cada
 Cada fila tiene:
 
 - **Fecha y hora**.
-- **Persona**: quién hizo la acción. Puede aparecer un usuario que ya fue desactivado (queda marcado como "desactivado").
+- **Persona**: quién hizo la acción. Puede aparecer un usuario que ya fue desactivado (queda marcado como "desactivado"). Si la acción se hizo desde la consola de la PC (por ejemplo, con el comando del técnico), aparece "Consola de la PC".
 - **Acción**: qué se hizo, en palabras (por ejemplo, "Anulación de venta").
 - **Registro**: sobre qué cosa (una venta, una compra, un producto...). Si hay una pantalla para ese registro, aparece un enlace.
 - **Puerta**: desde dónde se hizo (ver abajo).
@@ -29,7 +29,7 @@ Los **accesos rechazados** (intentos de entrar que no se permitieron, o contrase
 
 - **Local**: desde la PC del mostrador o desde una tablet en el WiFi del local.
 - **Remota**: desde afuera del local (cuando esté activada esa opción).
-- **Consola**: algo que se hizo desde la PC misma, con el comando del técnico, por ejemplo para cambiar la clave del dueño.
+- **Consola**: algo que se hizo desde la PC misma, con el comando del técnico, por ejemplo para cambiar la clave del dueño. Estos registros aparecen en **Persona** como "Consola de la PC".
 
 ## Filtros
 
@@ -37,13 +37,13 @@ Todos los filtros van **juntos arriba** y se pueden combinar.
 
 | Filtro | Qué hace |
 |---|---|
-| **Desde / Hasta** | Las fechas. Por defecto, los **últimos 7 días**. Como máximo se puede pedir **366 días**. |
+| **Desde / Hasta** | Las fechas. Por defecto, los **últimos 7 días**. Como máximo se puede pedir **366 días**. Dos atajos: **Últimos 7 días** y **Todas las fechas**. |
 | **Persona** | Solo los registros de una persona. "Todas" para ver a todos. |
 | **Tipo de acción** | Una acción, del desplegable, agrupada por tema: Ventas, Caja, Stock, Precios, Compras, Proveedores, Usuarios y accesos, Configuración, Reportes e importaciones. "Todas" para ver todas. |
 | **Puerta** | Todas, Local, Remota o Consola. |
 | **Buscar un registro** | Un tipo (Venta, Compra, Producto, Caja, Proveedor, Usuario, Categoría, Subcategoría o Aumento de precios) y un número. |
 
-Botón **Limpiar filtros**: vuelve a los últimos 7 días y quita los demás filtros.
+Botón **Limpiar filtros**: vuelve a los últimos 7 días y quita los demás filtros. Para buscar un registro, el botón es **Buscar** (debajo de **Número**).
 
 Si no hay registros con esos filtros, dice "No hay registros con estos filtros".
 

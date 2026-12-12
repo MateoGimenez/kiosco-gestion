@@ -51,7 +51,7 @@ Al final dice `Servicio kiosco-api instalado e iniciado con la cuenta NT SERVICE
 
 - Es una cuenta que Windows crea sola: **`NT SERVICE\kiosco-api`**. **No tiene contraseña**, así que no hay nada que escribir, guardar ni cambiar.
 - No es administradora y **no se puede usar para entrar a Windows**.
-- Si la PC viene de una instalación anterior con un usuario local de servicio viejo, ya no se usa. Consultá con el desarrollador antes de borrarlo.
+- Si la PC viene de una instalación anterior con otro usuario de servicio creado a mano, ya no se usa. Consultá con el desarrollador antes de borrarlo.
 
 ### Permisos de las carpetas
 
@@ -120,7 +120,7 @@ Si la PC cambia de IP, las tablets no la encuentran. Hay que **reservarle una IP
 4. Guardá. Reiniciá la PC y confirmá con `ipconfig` que quedó esa IP.
 
 > [!WARNING]
-> El paso exacto depende del modelo de router. <!-- PENDIENTE: el procedimiento depende del router del cliente; anotarlo acá cuando se conozca el modelo --> (comprobar en la PC)
+> **PENDIENTE:** el paso exacto depende del modelo de router del cliente. Anotarlo acá cuando se conozca el modelo (comprobar en la PC).
 
 Después de fijar la IP, **actualizá el `.env`** (ver guía 04):
 

@@ -96,9 +96,9 @@ Fecha de la reunión: ____________________ Persona de contacto: ________________
   - *Para qué:* explicar que hay que esperar a que Drive suba la copia del último cierre (guía 38 del manual).
 
 - [ ] **16. Quién guarda las contraseñas de emergencia.** Anotá solo el nombre de la persona, nunca la clave.
-  - Contraseña de `postgres`: ______________________________
-  - Contraseña de `kiosco_owner`: ______________________________
-  - Contraseña de administrador de Windows: ______________________________
+  - Contraseña de `postgres`: quién la guarda ______________________
+  - Contraseña de `kiosco_owner`: quién la guarda ______________________
+  - Contraseña de administrador de Windows: quién la guarda ______________________
   - *Para qué:* restaurar y actualizar (guías 09 y 10). **Si se pierden `postgres` y `kiosco_owner`, no se puede actualizar ni restaurar sin reinstalar PostgreSQL.**
 
 - [ ] **17. Quién guarda las dos copias de la clave privada de las copias, y dónde.** Es la clave que abre todas las copias.

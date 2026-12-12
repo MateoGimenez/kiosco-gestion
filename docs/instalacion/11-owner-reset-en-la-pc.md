@@ -29,7 +29,7 @@ Para el uso del comando (las preguntas paso a paso), la guía del manual es la [
    - **Contraseña nueva** y **Repetí la contraseña:** no se ven al tipear. Es normal.
    - Si el usuario no existe, pide además el **nombre completo**.
 
-5. Si sale bien, dice `Listo: se cambió la contraseña de [usuario]. Sus sesiones abiertas se cerraron.` (o `Listo: se creó el dueño [usuario].`).
+5. Si sale bien, dice `Listo: se cambió la contraseña de "[usuario]". Sus sesiones abiertas se cerraron.` (o `Listo: se creó el dueño "[usuario]".`). Si el dueño estaba desactivado, dice además que se reactivó.
 
 6. Entrá desde la PC o la tablet con el usuario y la contraseña nueva.
 
@@ -41,7 +41,7 @@ Para el uso del comando (las preguntas paso a paso), la guía del manual es la [
 
 ## Queda registrado
 
-Queda en la auditoría del sistema como un cambio hecho **desde la consola** (puerta `Consola`). El dueño lo puede ver en la pantalla **Auditoría** ([guía 39](../manual/39-auditoria.md)).
+Queda en la auditoría del sistema como un cambio hecho **desde la consola de la PC**. El dueño lo puede ver en **Sistema > Auditoría** ([guía 39](../manual/39-auditoria.md)): en la columna **Persona** aparece "Consola de la PC" y en **Puerta**, "Consola".
 
 > [!NOTE]
 > Después de usar el comando, el historial de PowerShell puede tener el nombre de usuario (no la contraseña). Si la PC la usan varias personas, conviene borrar ese historial:
@@ -59,4 +59,4 @@ Queda en la auditoría del sistema como un cambio hecho **desde la consola** (pu
 ## Listo cuando
 
 - [ ] El dueño entra con la contraseña nueva.
-- [ ] Quedó el registro en la auditoría como `Consola`.
+- [ ] Quedó el registro en **Sistema > Auditoría** con "Consola de la PC" en Persona y "Consola" en Puerta.

@@ -49,11 +49,11 @@ Se hace **una sola vez**, en el momento de instalar, con el dueño presente (es 
 5. **Copia 2 de la clave.** Según lo que elija el dueño, copiá la clave privada a un **segundo pendrive** o a **papel**. Recomendación: copia 1 en pendrive (es la que se usa en la prueba mensual) y copia 2 en papel (dura más).
 
    > [!WARNING]
-   > **No abras el archivo de la clave con el Bloc de notas de Windows 11**: guarda en el disco una copia de las pestañas abiertas. Para pasarla a papel, la línea `AGE-SECRET-KEY-PQ-1…` se copia tal cual. (Cómo imprimirla sin abrir el archivo en la PC: comprobar en la PC.)
+   > **No abras el archivo de la clave con el Bloc de notas de Windows 11**: guarda en el disco una copia de las pestañas abiertas, y la clave quedaría en `C:`. Para pasarla a papel, se escribe **solo la línea que empieza con `AGE-SECRET-KEY-PQ-1`** (77 caracteres, con dígito verificador). Se puede imprimir o escribir a mano en mayúsculas. **(comprobar en la PC: cómo imprimirla sin abrir el archivo en el Bloc de notas.)**
 
 6. La **hoja** (o la etiqueta del pendrive) tiene que decir, con palabras propias, algo como esto:
 
-   > Clave para abrir las copias de seguridad del kiosco. Creada el (fecha). En la pantalla Copias dice "Clave en uso: termina en …" (últimos 8 caracteres). No la guardes en la PC del kiosco, ni en Google Drive, ni en el mail. Si perdés esta y la otra copia, no se puede abrir ninguna copia.
+   > Clave para abrir las copias de seguridad del kiosco. Creada el (fecha). En la pantalla Sistema > Copias, "Clave en uso" muestra los últimos 8 caracteres (…xxxxxxxx). No la guardes en la PC del kiosco, ni en Google Drive, ni en el mail. Si perdés esta y la otra copia, no se puede abrir ninguna copia.
 
 7. **Prueba número 0**, con **cada una** de las dos copias. Antes, una copia de la base:
 
@@ -65,8 +65,9 @@ Se hace **una sola vez**, en el momento de instalar, con el dueño presente (es 
    ```
 
    - La primera prueba usa el pendrive (copia 1).
-   - La segunda usa la **copia de papel**: el comando te pide que la tipees. Se escribe en mayúsculas o minúsculas, y no queda guardada en ningún archivo.
-   - Las dos tienen que terminar con **"Prueba OK"**. Si alguna falla, no te vayas: la clave que quedó no sirve y hay que resolverlo ahora (la guía 10 explica la prueba mensual).
+   - La segunda usa la **copia de papel**: con `--key-prompt` el comando te pide que tipees la clave. Se puede escribir en mayúsculas o minúsculas. La clave tipeada **no se guarda en ningún archivo ni en el disco**: va directo a `age`.
+   - En las dos pruebas el comando pide después la **contraseña de `kiosco_owner`** (no se ve al tipear). La guarda el dueño fuera de la PC.
+   - Las dos tienen que terminar con **"Prueba OK"**, con un texto del estilo de "la copia del … se abrió con tu clave; tiene … productos y … ventas". Si alguna falla, no te vayas: la clave que quedó no sirve y hay que resolverlo ahora. Si dice "Esta clave no es la que usa el sistema", la clave que se tipeó o eligió no es la del `.env`. La guía 10 explica la prueba mensual.
 
 8. Retirá el pendrive de la clave. El dueño guarda la **copia 1** en su casa y la **copia 2** en **otro lugar** (decisión del dueño). **No** se guardan en la PC del kiosco, ni en Google Drive, ni en el mail.
 
@@ -92,7 +93,7 @@ El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
    - **Nunca** agregues `C:\kiosco\data` ni `C:\kiosco\app`.
    - Dejá que sincronice.
 
-<!-- PENDIENTE: nombres exactos de las opciones de Google Drive para escritorio; cambian según la versión --> (comprobar en la PC)
+**PENDIENTE:** confirmar los nombres exactos de las opciones de Google Drive para escritorio, que cambian según la versión (comprobar en la PC).
 
 **Cómo verificar:** en Drive para escritorio, la carpeta `KioscoCopias` aparece como carpeta respaldada. Después de la primera copia, el archivo `.dump.age` aparece en la web de Google Drive, dentro de la sección de computadoras, cuando termina la subida. **Eso lo confirma Google, no el sistema.**
 
@@ -134,7 +135,7 @@ Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver 
 - Si Windows le cambia la letra al pendrive, hay que **cambiarla en el `.env`** y reiniciar el servicio.
 
 > [!NOTE]
-> Aunque el pendrive tiene solo archivos cifrados, guardalo en un lugar seguro y no lo dejes conectado si no hace falta. <!-- PENDIENTE: confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano --> (comprobar en la PC).
+> Aunque el pendrive tiene solo archivos cifrados, guardalo en un lugar seguro y no lo dejes conectado si no hace falta. **PENDIENTE:** confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano (comprobar en la PC).
 
 ## Paso 6: probar que se copia
 
