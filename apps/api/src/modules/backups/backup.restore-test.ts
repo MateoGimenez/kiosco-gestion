@@ -149,6 +149,13 @@ export async function runRestoreTest(o: RestoreTestOptions): Promise<RestoreTest
 
     // Carpeta propia de esta prueba: se borra entera al terminar (todo lo que se escribió, y nada más).
     await mkdir(o.workDir, { recursive: true });
+    // Restos de una prueba anterior cortada (ventana cerrada a mitad): el .dump en claro y la base con datos.
+    for (const name of await readdir(o.workDir).catch(() => [] as string[])) {
+      if (name.startsWith('prueba-')) {
+        await rm(join(o.workDir, name), { recursive: true, force: true }).catch(() => undefined);
+      }
+    }
+    await emptyTestDatabase(ownerConn).catch(() => undefined);
     sessionDir = join(o.workDir, `prueba-${randomBytes(6).toString('hex')}`);
     await mkdir(sessionDir, { mode: 0o700 });
 
