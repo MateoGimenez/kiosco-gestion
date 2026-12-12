@@ -82,16 +82,24 @@ jobs:
           echo "AGE_BIN_DIR=$RUNNER_TEMP/age" >> "$GITHUB_ENV"
 
       # Cliente de PostgreSQL 16 (el mismo de la base del servicio `postgres:16`): pg_dump y pg_restore de las copias
-      # tienen que ser de la misma versión mayor que el servidor. Se pone primero en el PATH y se muestran las versiones.
+      # tienen que ser de la misma versión mayor que el servidor. El runner puede traer otra (17 o 18); se instala la 16
+      # desde el repositorio oficial PGDG (apt.postgresql.org, con su clave firmada), se pone primero en el PATH y el
+      # paso falla si pg_restore no es 16.
       - name: Fijar cliente PostgreSQL 16
         run: |
           set -euo pipefail
+          echo "Cliente por defecto del runner:"
+          pg_restore --version || true
           sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-16
           echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
-          /usr/lib/postgresql/16/bin/pg_dump --version
-          /usr/lib/postgresql/16/bin/pg_restore --version
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          pg_dump --version
+          pg_restore --version
           command -v pg_dump pg_restore
+          pg_restore --version | grep -q ' 16\.' || { echo "pg_restore no es de la versión 16"; exit 1; }
 
       - name: Instalar dependencias
         run: npm ci
