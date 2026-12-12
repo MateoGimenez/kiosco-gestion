@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BCRYPT_OP_TIMEOUT_MS,
   configureBcryptWorkerForTests,
+  getDummyHash,
   hashPassword,
   verifyPassword,
   type BcryptWorkerLike,
@@ -113,5 +114,73 @@ describe('B2: una caída rechaza lo pendiente una sola vez y deja un solo worker
     created[0]!.emit('exit', 0);
     await expect(verifyPassword('b', 'h')).resolves.toBe(true);
     expect(factory).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** Worker falso que atiende de a UNO, en orden, y tarda `workMs` en cada mensaje (como el hilo real de bcrypt). */
+class SequentialWorker extends EventEmitter {
+  private chain: Promise<void> = Promise.resolve();
+  terminated = false;
+  constructor(private readonly workMs: number) {
+    super();
+  }
+  unref() {
+    return this;
+  }
+  postMessage(msg: { id: number; op: string }) {
+    this.chain = this.chain.then(
+      () =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            if (!this.terminated)
+              this.emit('message', {
+                id: msg.id,
+                ok: true,
+                result: msg.op === 'hash' ? 'hash-ok' : true,
+              });
+            resolve();
+          }, this.workMs),
+        ),
+    );
+  }
+  terminate() {
+    this.terminated = true;
+    return Promise.resolve(0);
+  }
+}
+
+describe('hallazgo 10: el tiempo máximo cuenta desde que la operación EMPIEZA, no desde que se pide', () => {
+  it('un relleno pedido mientras otra operación está en el worker no se corta por esa espera, y nada se reinicia', async () => {
+    const created: SequentialWorker[] = [];
+    const factory = vi.fn(() => {
+      const w = new SequentialWorker(250);
+      created.push(w);
+      return w as unknown as BcryptWorkerLike;
+    });
+    configureBcryptWorkerForTests({ createWorker: factory, timeoutMs: 300 });
+    const login = verifyPassword('clave', 'hash'); // ocupa el worker 250 ms
+    await new Promise((r) => setTimeout(r, 100));
+    // Pedido a mitad de la anterior: espera su turno (150 ms) y recién después trabaja 250 ms (< 300).
+    const dummy = getDummyHash(9);
+    await expect(login).resolves.toBe(true);
+    await expect(dummy).resolves.toBe('hash-ok');
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(created[0]!.terminated).toBe(false);
+  });
+
+  it('una operación que de verdad se cuelga sigue dando 503 y reinicia el worker (B1)', async () => {
+    const { created } = setup(['hang', 'answer'], 60);
+    await expect(verifyPassword('clave', 'hash')).rejects.toMatchObject({ status: 503 });
+    expect(created[0]!.terminated).toBe(true);
+  });
+
+  it('si la operación colgada tenía otra esperando su turno, esa otra no se rechaza: corre en el worker nuevo', async () => {
+    const { created } = setup(['hang', 'answer'], 80);
+    const first = verifyPassword('clave', 'hash'); // se cuelga
+    await new Promise((r) => setTimeout(r, 10));
+    const dummy = getDummyHash(11); // directo al worker: espera su turno detrás de la colgada
+    await expect(first).rejects.toMatchObject({ status: 503 });
+    await expect(dummy).resolves.toBe('hash-ok');
+    expect(created).toHaveLength(2);
   });
 });

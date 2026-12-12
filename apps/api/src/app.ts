@@ -77,8 +77,13 @@ function mountWebApp(app: Express, webDir: string): void {
   app.use(markSafeMiddleware(files));
   app.use(
     markSafeMiddleware((req, res, next) => {
-      const isPage =
-        (req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api');
+      // Solo `/api` y `/api/...` son la API (`/apiary` es una pantalla). Un archivo estático que no existe
+      // (`/assets/...` o con extensión de archivo, como `.js`, `.css`, `.png`) es 404: devolverle `index.html`
+      // con 200 hace que el navegador intente ejecutar HTML como si fuera un script.
+      const isApi = req.path === '/api' || req.path.startsWith('/api/');
+      const looksLikeFile =
+        /^\/assets\//.test(req.path) || /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(req.path);
+      const isPage = (req.method === 'GET' || req.method === 'HEAD') && !isApi && !looksLikeFile;
       if (!isPage) {
         next();
         return;

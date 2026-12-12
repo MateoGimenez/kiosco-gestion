@@ -32,6 +32,28 @@ describe('pantallas compiladas', () => {
     }
   });
 
+  it('un archivo estático que no existe (/assets/viejo.js, .css, .png, .map) es 404, no index.html con 200', async () => {
+    for (const path of ['/assets/viejo.js', '/assets/otro/x.css', '/imagen.png', '/app.js.map']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(404);
+      expect(res.text, path).not.toContain('<title>Kiosco</title>');
+    }
+    // Una ruta de pantalla con punto en el medio de un número o nombre sin extensión de archivo sigue siendo pantalla.
+    expect((await get('/productos/12')).status).toBe(200);
+  });
+
+  it('solo /api y /api/... son la API: /apiary y /api-docs son pantallas del frontend', async () => {
+    for (const path of ['/apiary', '/api-docs']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.text).toContain('<title>Kiosco</title>');
+    }
+    const api = await get('/api');
+    expect(api.status).toBe(404);
+    expect(api.headers['content-type']).toMatch(/json/);
+    expect((await get('/api/')).status).toBe(404);
+  });
+
   it('los archivos con huella se pueden guardar un año; los demás se revalidan', async () => {
     const asset = await get('/assets/app-abc123.js');
     expect(asset.status).toBe(200);

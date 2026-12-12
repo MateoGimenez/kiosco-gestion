@@ -32,10 +32,13 @@ const LIST_SELECT = {
 
 /**
  * Claves de `details` que nunca se devuelven (4.4): contraseñas, hashes, tokens, secretos y cookies. Es una segunda
- * barrera: la auditoría nunca los guarda. `previewHash` y `fileSha256` son huellas de archivos, no secretos.
+ * barrera: la auditoría nunca los guarda. Por defecto se oculta todo lo que MENCIONE esas palabras (así un campo
+ * nuevo como `ownerPassword` o `apiToken` queda oculto sin tocar nada); solo se muestran, por nombre EXACTO, los
+ * que se sabe que no son secretos: `previewHash` y `fileSha256` (huellas de archivos) y `mustChangePassword`
+ * (un sí/no que dice si hay que cambiar la contraseña, no la contraseña).
  */
-const SENSITIVE_KEY = /password|hash|token|secret|cookie/i;
-const ALLOWED_KEYS = new Set(['previewHash', 'fileSha256']);
+const SENSITIVE_KEY = /password|passwd|hash|token|secret|cookie|authorization|credential/i;
+const ALLOWED_KEYS = new Set(['previewHash', 'fileSha256', 'mustChangePassword']);
 
 export function sanitizeAuditDetails(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sanitizeAuditDetails);

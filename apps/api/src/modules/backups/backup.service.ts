@@ -12,6 +12,7 @@ import {
   mkdir,
   open,
   readdir,
+  readFile,
   rename,
   stat,
   statfs,
@@ -66,6 +67,8 @@ import { isBackupStale, selectBackupsToDelete } from './backup.retention';
 
 export const BACKUP_BASES_DIR = 'bases';
 const PARTIAL_SUFFIX = '.partial';
+/** Aviso de cambio de clave que todavía no se pudo auditar (en la carpeta temporal, nunca en la de las copias). */
+const PENDING_KEY_AUDIT_FILE = 'auditoria-clave-pendiente.json';
 /** `pg_dump` tiene 10 minutos como máximo (ADR 006 6.2). */
 export const BACKUP_DUMP_TIMEOUT_MS = 10 * 60_000;
 const VERIFY_TIMEOUT_MS = 2 * 60_000;
@@ -312,10 +315,15 @@ export class BackupManager {
     const tmpDir = this.config.tmpDir!;
     if (await readActiveLock(tmpDir, () => this.now().getTime())) return;
     let removed = 0;
-    for (const name of await readdir(tmpDir).catch(() => [] as string[])) {
-      if (name.endsWith(PARTIAL_SUFFIX)) {
-        await unlink(join(tmpDir, name)).catch(() => undefined);
-        removed += 1;
+    // También los restos de una copia cortada en el pendrive (`<extra>\bases\*.partial`).
+    const folders = [tmpDir];
+    if (this.config.extraDir) folders.push(join(this.config.extraDir, BACKUP_BASES_DIR));
+    for (const folder of folders) {
+      for (const name of await readdir(folder).catch(() => [] as string[])) {
+        if (name.endsWith(PARTIAL_SUFFIX)) {
+          await unlink(join(folder, name)).catch(() => undefined);
+          removed += 1;
+        }
       }
     }
     if (removed > 0) this.logger.warn({ removed }, 'Se borraron restos de una copia cortada');
@@ -355,8 +363,14 @@ export class BackupManager {
         fileName: null,
       };
     }
-    await this.whenIdle();
-    return this.execute(reason, null);
+    // Se espera un hueco y se toma el turno sin ceder el control en el medio: así `current` queda marcado (el estado
+    // muestra RUNNING y un pedido nuevo queda en cola) y nunca corren dos copias a la vez en este proceso.
+    do await this.whenIdle();
+    while (this.current);
+    if (this.stopped) {
+      return { result: 'FAILED', errorCode: 'BACKUP_INTERRUPTED', fileName: null };
+    }
+    return this.track(this.execute(reason, null));
   }
 
   /** Revisa la edad de la última copia y, si pasó `BACKUP_MAX_AGE_HOURS`, hace una. Devuelve si arrancó una. */
@@ -410,14 +424,23 @@ export class BackupManager {
   }
 
   private startRun(reason: BackupReason, cashSessionId: number | null): void {
-    this.current = this.execute(reason, cashSessionId)
-      .then(() => undefined)
+    void this.track(this.execute(reason, cashSessionId));
+  }
+
+  /** Marca la copia como "en curso" y, al terminar, arranca la pendiente si hay una. Devuelve la misma copia. */
+  private track<T>(run: Promise<T>): Promise<T> {
+    this.current = run
+      .then(
+        () => undefined,
+        () => undefined,
+      )
       .finally(() => {
         this.current = null;
         const next = this.pending;
         this.pending = null;
         if (next && !this.stopped) this.startRun(next.reason, next.cashSessionId);
       });
+    return run;
   }
 
   // --- Una copia --------------------------------------------------------------------------------
@@ -576,8 +599,10 @@ export class BackupManager {
         );
         throw new BackupError('BACKUP_ATTACHMENTS_FAILED', `${mirror.failed} adjuntos sin copiar.`);
       }
-      // Recién con todo el espejo cifrado con la clave nueva se anota (y se audita el cambio).
-      if (keyChanged) await this.recordKeyChange(dir, previousKey, ageRecipient);
+      // Recién con todo el espejo cifrado con la clave nueva se anota `CLAVE-PUBLICA.txt` (y se audita el cambio).
+      if (keyChanged) await this.recordKeyChange(dir, tmpDir, previousKey, ageRecipient);
+      // Si una auditoría anterior quedó pendiente (falló la base), se reintenta ahora.
+      await this.flushPendingKeyAudit(tmpDir);
 
       // 10) Segunda copia (pendrive): copia lo ya cifrado. Si falla o no está, la principal igual quedó hecha.
       await this.copyToExtra(finalPath, name, now, today, ageRecipient, mirrorFs);
@@ -617,33 +642,66 @@ export class BackupManager {
     };
   }
 
-  /** Cambio de clave (ADR 006 6.7.6): se audita y recién después se escribe `CLAVE-PUBLICA.txt`. */
+  /**
+   * Cambio de clave (ADR 006 6.7.6). Con el espejo ya cifrado con la clave nueva se anota `CLAVE-PUBLICA.txt` (así las
+   * copias siguientes NO vuelven a cifrar todo) y se audita. Si la auditoría falla, el aviso queda en un archivo
+   * pendiente en la carpeta temporal y se reintenta en la próxima copia: no se pierde el evento ni se repite el trabajo.
+   */
   private async recordKeyChange(
     dir: string,
+    tmpDir: string,
     previousKey: string | null,
     newKey: string,
   ): Promise<void> {
-    if (previousKey !== null) {
-      this.logger.warn(
-        { oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) },
-        'Cambió la clave pública de las copias: el espejo se volvió a cifrar',
+    if (previousKey === null) {
+      await writePublicKeyFile(dir, newKey);
+      return;
+    }
+    this.logger.warn(
+      { oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) },
+      'Cambió la clave pública de las copias: el espejo se volvió a cifrar',
+    );
+    if (this.options.prisma) {
+      // Primero el pendiente (si no se puede escribir, no se anota la clave y la próxima copia repite todo).
+      await writeFile(
+        join(tmpDir, PENDING_KEY_AUDIT_FILE),
+        JSON.stringify({ oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) }),
+        'utf8',
       );
-      if (this.options.prisma) {
-        try {
-          await writeAudit(this.options.prisma, {
-            action: 'BACKUP_KEY_CHANGED',
-            entityType: 'Backup',
-            details: { oldKeyEnd: keyEnd(previousKey), newKeyEnd: keyEnd(newKey) },
-            channel: 'SCRIPT',
-          });
-        } catch (err) {
-          // Sin auditoría no se anota la clave nueva: la próxima copia repite el aviso (no se pierde el evento).
-          this.logger.error({ err }, 'No se pudo registrar el cambio de clave en la auditoría');
-          return;
-        }
-      }
     }
     await writePublicKeyFile(dir, newKey);
+  }
+
+  /** Registra en la auditoría un cambio de clave que había quedado pendiente. Nunca hace fallar la copia. */
+  private async flushPendingKeyAudit(tmpDir: string): Promise<void> {
+    const prisma = this.options.prisma;
+    if (!prisma) return;
+    const file = join(tmpDir, PENDING_KEY_AUDIT_FILE);
+    let details: { oldKeyEnd: string; newKeyEnd: string };
+    try {
+      const raw = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+      if (typeof raw.oldKeyEnd !== 'string' || typeof raw.newKeyEnd !== 'string') {
+        await unlink(file).catch(() => undefined);
+        return;
+      }
+      details = { oldKeyEnd: raw.oldKeyEnd, newKeyEnd: raw.newKeyEnd };
+    } catch {
+      return; // no hay nada pendiente
+    }
+    try {
+      await writeAudit(prisma, {
+        action: 'BACKUP_KEY_CHANGED',
+        entityType: 'Backup',
+        details,
+        channel: 'SCRIPT',
+      });
+      await unlink(file).catch(() => undefined);
+    } catch (err) {
+      this.logger.error(
+        { err },
+        'No se pudo registrar el cambio de clave en la auditoría: se reintenta en la próxima copia',
+      );
+    }
   }
 
   /** Toma el archivo de bloqueo; si otro proceso tiene una copia en curso, espera (hasta `lockWaitMs`). */
@@ -682,6 +740,7 @@ export class BackupManager {
   ): Promise<void> {
     const extra = this.config.extraDir;
     if (!extra) return;
+    let extraPartial: string | null = null;
     try {
       const info = await stat(extra).catch(() => null);
       if (!info?.isDirectory()) {
@@ -693,8 +752,10 @@ export class BackupManager {
       await mkdir(extraBases, { recursive: true });
       // Se copia lo que ya está cifrado, byte a byte (nunca se cifra de nuevo ni se copia nada de UPLOADS_DIR).
       const tmp = join(extraBases, `${name}${PARTIAL_SUFFIX}`);
+      extraPartial = tmp;
       await mirrorFs.copyFile(finalPath, tmp);
       await rename(tmp, join(extraBases, name));
+      extraPartial = null;
       const extraKey = await readPublicKeyFile(extra);
       const mirror = await syncEncryptedMirror({
         mainRoot: this.config.dir!,
@@ -712,6 +773,9 @@ export class BackupManager {
     } catch (err) {
       this.extraResult = 'FAILED';
       this.logger.warn({ err }, 'No se pudo hacer la segunda copia (pendrive)');
+    } finally {
+      // Una copia cortada no deja su `.partial` en el pendrive.
+      if (extraPartial) await unlink(extraPartial).catch(() => undefined);
     }
   }
 

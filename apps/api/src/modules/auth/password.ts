@@ -165,7 +165,28 @@ function getWorker(): BcryptWorkerLike {
   return w;
 }
 
+/**
+ * Al worker le llega UNA operación por vez: el hilo de bcrypt es sincrónico, así que lo que se manda mientras otra
+ * trabaja solo espera. Esa espera NO cuenta para el tiempo máximo (B1) ni se rechaza si el worker se reinicia por otra
+ * operación: el reloj arranca recién cuando la operación se le entrega al worker.
+ */
+let workerTail: Promise<unknown> | null = null;
+
 function callWorker(request: WorkerRequest): Promise<string | boolean> {
+  // Sin nada en vuelo se le entrega ya mismo (sin esperar un turno del bucle de eventos).
+  const run = workerTail ? workerTail.then(() => callWorkerNow(request)) : callWorkerNow(request);
+  const tail: Promise<unknown> = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  workerTail = tail;
+  void tail.then(() => {
+    if (workerTail === tail) workerTail = null;
+  });
+  return run;
+}
+
+function callWorkerNow(request: WorkerRequest): Promise<string | boolean> {
   return new Promise((resolve, reject) => {
     const id = nextId++;
     let target: BcryptWorkerLike;

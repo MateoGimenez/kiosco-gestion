@@ -212,41 +212,18 @@ export async function confirmProductImport(
   const fileSha256 = sha256(upload.bytes);
   const requestedMargins = marginMap(payload.newCategoryMargins);
 
-  // Paso 2: reintento. Mismo id + mismo usuario, huella, archivo y márgenes = devuelve lo ya hecho.
-  const saved = await ctx.prisma.auditLog.findFirst({
-    where: {
-      action: 'PRODUCT_IMPORT',
-      details: { path: ['clientRequestId'], equals: payload.clientRequestId },
-    },
-    orderBy: { id: 'desc' },
-    select: { id: true, createdAt: true, userId: true, details: true },
-  });
-  if (saved) {
-    const d = saved.details as Record<string, unknown>;
-    const savedMargins = marginMap(
-      (d.newCategories as { name: string; marginPercent: string }[] | undefined) ?? [],
-    );
-    if (
-      saved.userId === user.id &&
-      d.previewHash === payload.previewHash &&
-      d.fileSha256 === fileSha256 &&
-      sameMargins(savedMargins, requestedMargins)
-    ) {
-      return { status: 200, result: resultFromSaved({ ...saved, details: d }) };
-    }
-    throw new AppError(
-      409,
-      ERROR_CODES.IMPORT_REQUEST_ID_REUSED,
-      'Ese pedido ya se usó con otros datos.',
-      { importedAt: saved.createdAt.toISOString() },
-    );
-  }
+  // Paso 2: reintento (camino rápido, antes de la cola de lectura). Lo guardado nunca cambia, así que si se
+  // encuentra acá es definitivo; si NO se encuentra, se vuelve a buscar dentro de la transacción, ya con el
+  // bloqueo (un reintento que llegó mientras el primero terminaba tiene que dar 200, no 409).
+  const replay = await findReplay(ctx.prisma, user.id, payload, fileSha256, requestedMargins);
+  if (replay) return { status: 200, result: replay };
 
   if (!importGate.tryAcquire()) throw importBusyError();
+  let rows: ParsedImportRow[] | null = null;
   try {
     // Paso 3: leer el archivo como en la vista previa.
-    const rows = await readRows(upload.bytes);
-    const result = await runConfirmation(
+    rows = await readRows(upload.bytes);
+    const done = await runConfirmation(
       ctx,
       req,
       rows,
@@ -257,14 +234,82 @@ export async function confirmProductImport(
       role,
       audit,
     );
-    return { status: 201, result };
+    return done;
   } catch (err) {
-    // Un choque de nombre o de código con algo creado entre medio: se deshizo todo (la transacción lo revierte).
-    if (isUniqueViolation(err)) throw outdated();
+    // Un choque de nombre o de código: la transacción se deshizo entera.
+    if (isUniqueViolation(err) && rows)
+      throw await explainUniqueViolation(ctx, role, rows, payload);
     throw err;
   } finally {
     importGate.release();
   }
+}
+
+/**
+ * Busca una importación ya hecha con el mismo `clientRequestId`. Mismo usuario, huella, archivo y márgenes = devuelve
+ * lo ya hecho (`isReplay`); el mismo id con otros datos = 409 `IMPORT_REQUEST_ID_REUSED`; si no hay, `null`.
+ */
+async function findReplay(
+  db: Tx | AppContext['prisma'],
+  userId: number,
+  payload: ConfirmProductImportPayload,
+  fileSha256: string,
+  requestedMargins: Map<string, string>,
+): Promise<ProductImportResult | null> {
+  const saved = await db.auditLog.findFirst({
+    where: {
+      action: 'PRODUCT_IMPORT',
+      details: { path: ['clientRequestId'], equals: payload.clientRequestId },
+    },
+    orderBy: { id: 'desc' },
+    select: { id: true, createdAt: true, userId: true, details: true },
+  });
+  if (!saved) return null;
+  const d = saved.details as Record<string, unknown>;
+  const savedMargins = marginMap(
+    (d.newCategories as { name: string; marginPercent: string }[] | undefined) ?? [],
+  );
+  if (
+    saved.userId === userId &&
+    d.previewHash === payload.previewHash &&
+    d.fileSha256 === fileSha256 &&
+    sameMargins(savedMargins, requestedMargins)
+  ) {
+    return resultFromSaved({ ...saved, details: d });
+  }
+  throw new AppError(
+    409,
+    ERROR_CODES.IMPORT_REQUEST_ID_REUSED,
+    'Ese pedido ya se usó con otros datos.',
+    { importedAt: saved.createdAt.toISOString() },
+  );
+}
+
+/**
+ * Después de un choque de unicidad (ya se deshizo todo): si la base cambió desde la vista previa, es el 409 de
+ * siempre (volver a subir la planilla muestra lo nuevo). Si la huella sigue igual, el choque es otra cosa (un nombre
+ * que la base considera repetido y la vista previa no): repetir lo mismo daría lo mismo, así que NO se invita a eso.
+ * El `clientRequestId` no tiene índice único (vive en el JSON de la auditoría): los reintentos se resuelven con
+ * `findReplay` bajo el bloqueo.
+ */
+async function explainUniqueViolation(
+  ctx: AppContext,
+  role: Role,
+  rows: ParsedImportRow[],
+  payload: ConfirmProductImportPayload,
+): Promise<AppError> {
+  try {
+    const catalog = await runReadOnly(ctx, (tx) => loadCatalog(tx));
+    const plan = buildImportPlan({ role, rows, ...catalog });
+    if (computeImportHash(role, plan) !== payload.previewHash) return outdated();
+  } catch {
+    return outdated();
+  }
+  return new AppError(
+    500,
+    ERROR_CODES.INTERNAL_ERROR,
+    'No se pudo guardar: hay un nombre o un código que la base considera repetido y la vista previa no lo detectó. No se guardó nada. Repetir la misma planilla dará el mismo resultado: revisá los nombres de categorías, subcategorías y códigos, o avisá a soporte.',
+  );
 }
 
 async function runConfirmation(
@@ -277,12 +322,15 @@ async function runConfirmation(
   fileName: string,
   role: Role,
   audit: ReturnType<typeof auditContext>,
-): Promise<ProductImportResult> {
+): Promise<{ status: 200 | 201; result: ProductImportResult }> {
   const userId = req.user!.id;
   return ctx.prisma.$transaction(
     async (tx) => {
       // Paso 4: una importación a la vez; categorías (FOR SHARE) y después los productos que se tocan (FOR NO KEY UPDATE).
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORT_LOCK_KEY})`;
+      // Con el bloqueo tomado, ¿otro pedido con el mismo id terminó mientras esperábamos?
+      const replay = await findReplay(tx, userId, payload, fileSha256, requestedMargins);
+      if (replay) return { status: 200 as const, result: replay };
       await tx.$queryRaw`SELECT id FROM categories ORDER BY id FOR SHARE`;
       await tx.$queryRaw`SELECT id FROM subcategories ORDER BY id FOR SHARE`;
 
@@ -427,19 +475,26 @@ async function runConfirmation(
           select: { id: true, name: true, barcode: true },
         });
         if (inserted.length !== createdRows.length) throw outdated();
+        // Postgres no garantiza el orden del RETURNING: se empareja por clave única (código, o nombre si no tiene;
+        // sin código, dos filas con el mismo nombre ya son error en el plan), nunca por posición.
+        const rowKey = (barcode: string | null, name: string) =>
+          barcode ? `b:${barcode}` : `n:${name}`;
+        const idByKey = new Map(inserted.map((p) => [rowKey(p.barcode, p.name), p.id]));
+        if (idByKey.size !== createdRows.length) throw new Error('Productos nuevos repetidos.');
+        const newIds = createdRows.map((c) => {
+          const id = idByKey.get(rowKey(c.barcode, c.name));
+          if (id === undefined) throw new Error('No se encontró un producto recién creado.');
+          return id;
+        });
         createdRows.forEach((c, i) => {
-          createdProducts.push({
-            rowNumber: c.rowNumber,
-            productId: inserted[i]!.id,
-            name: c.name,
-          });
+          createdProducts.push({ rowNumber: c.rowNumber, productId: newIds[i]!, name: c.name });
         });
         const movements = createdRows.flatMap((c, i) =>
           c.initialStock === null
             ? []
             : [
                 {
-                  productId: inserted[i]!.id,
+                  productId: newIds[i]!,
                   type: 'ADJUSTMENT' as const,
                   quantity: c.initialStock,
                   stockAfter: c.initialStock,
@@ -568,7 +623,7 @@ async function runConfirmation(
       ];
       if (extraLogs.length > 0) await tx.auditLog.createMany({ data: extraLogs });
 
-      return parseResponse(ProductImportResultSchema, {
+      const result = parseResponse(ProductImportResultSchema, {
         isReplay: false,
         importedAt: importLog.createdAt.toISOString(),
         auditLogId: importLog.id,
@@ -582,6 +637,7 @@ async function runConfirmation(
         skippedRowNumbers,
         newCategories: createdCategories,
       });
+      return { status: 201 as const, result };
     },
     { timeout: CONFIRM_TX_TIMEOUT_MS, maxWait: 10_000 },
   );

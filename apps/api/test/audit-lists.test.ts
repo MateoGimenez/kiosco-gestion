@@ -65,6 +65,22 @@ describe('sanitizeAuditDetails (4.4, caso 6)', () => {
     });
   });
 
+  it('deja ver mustChangePassword (un sí/no, no un secreto) y sigue ocultando lo sensible', () => {
+    const out = sanitizeAuditDetails({
+      mustChangePassword: true,
+      after: { mustChangePassword: false, passwordHash: 'x', token: 't', ownerPassword: 'p' },
+      tokenVersion: 3,
+      apiToken: 'a',
+      sessionCookie: 'c',
+      client_secret: 's',
+      'set-cookie': 'c',
+    });
+    expect(out).toEqual({
+      mustChangePassword: true,
+      after: { mustChangePassword: false },
+    });
+  });
+
   it('deja los valores simples y los vacíos como están', () => {
     expect(sanitizeAuditDetails(null)).toBeNull();
     expect(sanitizeAuditDetails({})).toEqual({});
