@@ -122,7 +122,7 @@ test.describe('copia cifrada al cerrar la caja', () => {
       page.getByRole('heading', { name: 'Cifrado y prueba de restauración' }),
     ).toBeVisible();
     const list = page.getByRole('list', { name: 'Copias guardadas' });
-    await expect(list).toContainText('Al cerrar la caja');
+    await expect(list).toContainText('Cierre de caja');
     await expect(
       page.getByRole('status', { name: 'Prueba de restauración pendiente' }),
     ).toBeVisible();
