@@ -98,7 +98,7 @@ El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
 **Cómo verificar:** en Drive para escritorio, la carpeta `KioscoCopias` aparece como carpeta respaldada. Después de la primera copia, el archivo `.dump.age` aparece en la web de Google Drive, dentro de la sección de computadoras, cuando termina la subida. **Eso lo confirma Google, no el sistema.**
 
 > [!WARNING]
-> Aunque las copias estén cifradas, **no compartas** la carpeta de copias con nadie, y no dejes que nadie borre archivos desde la web de Drive. Si alguien borra una copia desde la web, la copia de la PC tampoco aparece en Drive.
+> Aunque las copias estén cifradas, **no compartas** la carpeta de copias con nadie, y no dejes que nadie borre archivos desde la web de Drive. Si alguien borra una copia desde la web, la copia de la PC tampoco aparece en Drive. Y quien tenga la cuenta de Google podría **subir** una copia falsa que se abre bien con la clave del dueño: por eso, para restaurar, se prefiere la copia del pendrive (guía 10, "Si la copia no sale de esta PC").
 
 ## Paso 4: permisos de la carpeta (ya quedaron)
 

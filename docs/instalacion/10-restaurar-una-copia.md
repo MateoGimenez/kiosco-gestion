@@ -30,6 +30,24 @@ kiosco_20261210-213512_cierre.dump.age
 - Si la copia más nueva está **dañada**, se elige la anterior.
 - Para saber con qué clave está cifrado el espejo de adjuntos, mirá `CLAVE-PUBLICA.txt`: sus últimos 8 caracteres tienen que coincidir con la hoja de la clave.
 
+### Si la copia no sale de esta PC (PC nueva o PC rota)
+
+> [!WARNING]
+> **Quien tenga la cuenta de Google puede subir a Drive una copia falsa** que se abre bien con la clave del dueño (la clave para cifrar no es secreta). Por ejemplo, con una fecha "más nueva" en el nombre y la clave del dueño cambiada adentro. (ADR 006, sección 6.7.1)
+
+- **Preferí la copia del pendrive de copias.** Solo la puede tocar quien tiene el pendrive en la mano.
+- Si usás una copia **bajada de Google Drive**:
+  1. En la web de Drive, abrí el panel de **actividad** del archivo y fijate que lo subió **la PC del kiosco** (Drive para escritorio), no la web ni otro equipo. (comprobar en la PC: cómo se ve cada caso)
+  2. Si esa misma copia también está en el pendrive, compará las huellas. Tienen que ser **iguales**:
+
+     ```powershell
+     Get-FileHash -Algorithm SHA256 "E:\KioscoCopias\bases\kiosco_20261210-213512_cierre.dump.age"
+     Get-FileHash -Algorithm SHA256 "$env:USERPROFILE\Downloads\kiosco_20261210-213512_cierre.dump.age"
+     ```
+
+     (`E:` es el pendrive de copias; la segunda ruta, donde quedó la bajada de Drive.)
+  3. **Desconfiá de una fecha futura** en el nombre, o de una copia más nueva que la última que conocía el dueño. No la uses y avisale al dueño.
+
 ## Paso 1: descifrar la copia
 
 Se descifra a la carpeta de trabajo, que **solo pueden leer los administradores**. En PowerShell como administrador:
@@ -219,7 +237,7 @@ Qué pasa después:
 Si la PC del kiosco se cambia, se instala todo como en las guías 01 a 06, con los tres usuarios de base y `age`, **sin correr todavía** `update-db.ps1`. Después:
 
 1. Usar la **misma** clave privada del dueño (no se genera una nueva). Pasar la clave pública al `.env` con `set-backup-key.ps1` (guía 07, paso 1, pasos 3 y 4).
-2. Descifrar la copia (paso 1 de esta guía).
+2. Elegir la copia: preferí la del **pendrive de copias**; si usás una de Google Drive, seguí [Si la copia no sale de esta PC](#si-la-copia-no-sale-de-esta-pc-pc-nueva-o-pc-rota). Descifrarla (paso 1 de esta guía).
 3. Restaurar directamente en la base `kiosco`, que ya existe (la creó `setup-database.sql`):
 
    ```powershell
@@ -238,48 +256,66 @@ Sirve si el pendrive de la clave no está a mano, se rompió o se perdió. La cl
 
 ### Opción A: tipear la clave y pasársela a `age` directamente
 
+**Antes de tipear la clave: comprobar que PowerShell no está copiando la consola a un archivo** (la "transcripción"). Si estuviera activa, lo que aparece en pantalla quedaría guardado en el disco `C:`. En PowerShell como administrador:
+
+```powershell
+Get-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\Transcription -ErrorAction SilentlyContinue
+Get-ItemProperty HKCU:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\Transcription -ErrorAction SilentlyContinue
+```
+
+- Si no muestran nada, o muestran `EnableTranscripting : 0`, está apagada: seguí.
+- Si muestran `EnableTranscripting : 1`, **no tipees la clave**: avisale al desarrollador para que la apague primero. (comprobar en la PC)
+
 Abrí una ventana **nueva** de PowerShell como administrador y escribí estas líneas, de a una. En `<nombre>` va el nombre de la copia elegida (por ejemplo `kiosco_20261210-213512_cierre`):
 
 ```powershell
 Set-PSReadLineOption -HistorySaveStyle SaveNothing
 $OutputEncoding = [Text.Encoding]::ASCII
-$k = ((Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...)') -replace '\s', '').ToUpper()
+$s = Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...; no se ve al tipear)' -AsSecureString
+$b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+$k = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) -replace '\s', '').ToUpperInvariant()
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b); $s.Dispose()
 $pub = $k | & C:\kiosco\tools\age\age-keygen.exe -y -
 $pub.Substring($pub.Length - 8)
 $k | & C:\kiosco\tools\age\age.exe --decrypt --identity - --output "C:\kiosco\data\restaurar\<nombre>.dump" "C:\KioscoCopias\bases\<nombre>.dump.age"
+Remove-Variable -Name k, pub, s, b
 ```
 
 1. La **primera línea** hace que esta ventana no guarde nada en el historial de PowerShell. **(comprobar en la PC)**
 2. La **segunda** hace que la clave le llegue a `age` sin caracteres raros. **(comprobar en la PC)**
-3. La **tercera** te pide la clave: escribí la línea del papel que empieza con `AGE-SECRET-KEY-PQ-1` (77 caracteres) y Enter. **Se ve mientras la escribís**, para que la compares con el papel. Da igual mayúsculas o minúsculas, y los espacios se sacan solos.
-4. La **cuarta y la quinta** comprueban la clave: muestran 8 caracteres que tienen que ser **los mismos** que dice la hoja de la clave (y que el final de `CLAVE-PUBLICA.txt`).
-   - Si aparece un error en rojo, hay un error de tipeo: volvé a la tercera línea y escribila de nuevo.
-5. La **sexta** descifra la copia (como el paso 1, pero la clave viene de lo que tipeaste). Siempre con `--output`, nunca con `>`. Después seguí con la comprobación de `pg_restore --list` del paso 1 y con el paso 2.
+3. La **tercera** te pide la clave: escribí la línea del papel que empieza con `AGE-SECRET-KEY-PQ-1` (77 caracteres) y Enter. **No se ve mientras la escribís** (aparecen asteriscos): así no queda en pantalla ni en ningún archivo. Escribila con cuidado, mirando el papel. Da igual mayúsculas o minúsculas, y los espacios se sacan solos.
+4. La **cuarta, la quinta y la sexta** preparan la clave en la memoria (sin espacios y en mayúsculas) y borran la copia intermedia. No muestran nada. **(comprobar en la PC)**
+5. La **séptima y la octava** comprueban la clave: muestran 8 caracteres que tienen que ser **los mismos** que dice la hoja de la clave (y que el final de `CLAVE-PUBLICA.txt`).
+   - Si aparece un error en rojo, o los 8 caracteres no coinciden, hay un error de tipeo: volvé a la tercera línea y escribí de nuevo desde ahí hasta la octava.
+6. La **novena** descifra la copia (como el paso 1, pero la clave viene de lo que tipeaste). Siempre con `--output`, nunca con `>`. Para otra copia, repetí solo esta línea con otro nombre. Después seguí con la comprobación de `pg_restore --list` del paso 1 y con el paso 2.
+7. La **décima** borra la clave de las variables de esta ventana.
 
-**Adjuntos (paso 4):** cuando el script lo permita, se usa `-KeyPrompt` en lugar de `-KeyFile`; el script te pide la clave una vez (no se ve al tipear):
+**Adjuntos (paso 4):** se usa `-KeyPrompt` en lugar de `-KeyFile`; el script te pide la clave una vez (no se ve al tipear) y muestra los 8 caracteres para comparar con la hoja:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\windows\restore-attachments.ps1 -KeyPrompt -From C:\KioscoCopias\adjuntos -To C:\kiosco\data\uploads
 ```
 
-**PENDIENTE (para el desarrollador):** `restore-attachments.ps1` todavía no tiene `-KeyPrompt`. Mientras no lo tenga, los adjuntos se restauran con la opción B.
+**Al terminar, cerrá esta ventana de PowerShell**: aunque la última línea borra las variables, la clave puede seguir en la memoria de esa ventana hasta que se cierra.
 
-**Al terminar, cerrá esta ventana de PowerShell**: la clave quedó guardada en la memoria de esa ventana.
-
-(comprobar en la PC: que las líneas 4 y 6 funcionan en Windows PowerShell 5.1. Si no funcionan, usá la opción B.)
+(comprobar en la PC: que estas líneas y `-KeyPrompt` funcionan en Windows PowerShell 5.1. Si no funcionan, usá la opción B.)
 
 ### Opción B: pasar la clave del papel a un pendrive nuevo
 
-Si la opción A no funciona, o para los adjuntos mientras el script no tenga `-KeyPrompt`. La clave se escribe **directo en un pendrive vacío**, nunca en el disco `C:`. Conectá el pendrive y fijate qué letra tiene (acá, `E:`):
+Si la opción A o `-KeyPrompt` no funcionan. La clave se escribe **directo en un pendrive vacío**, nunca en el disco `C:`. Antes, la misma comprobación de la transcripción que en la opción A. Conectá el pendrive y fijate qué letra tiene (acá, `E:`):
 
 ```powershell
 Set-PSReadLineOption -HistorySaveStyle SaveNothing
-$k = ((Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...)') -replace '\s', '').ToUpper()
+$s = Read-Host 'Clave del papel (AGE-SECRET-KEY-PQ-1...; no se ve al tipear)' -AsSecureString
+$b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+$k = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) -replace '\s', '').ToUpperInvariant()
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b); $s.Dispose()
 Set-Content -LiteralPath E:\clave-copias-kiosco.txt -Value $k -Encoding Ascii
+Remove-Variable -Name k, s, b
 & C:\kiosco\tools\age\age-keygen.exe -y E:\clave-copias-kiosco.txt
 ```
 
-- La última línea muestra una clave larga que empieza con `age1pq1`: sus **últimos 8 caracteres** tienen que ser los de la hoja. Si da error, hay un error de tipeo: repetí desde la segunda línea.
+- La última línea muestra una clave larga que empieza con `age1pq1`: sus **últimos 8 caracteres** tienen que ser los de la hoja. Si da error, hay un error de tipeo: repetí desde la segunda línea (el archivo del pendrive se reemplaza).
 - Después se restaura igual que con el pendrive del dueño: pasos 1 y 4 con `E:\clave-copias-kiosco.txt`.
 - Cerrá la ventana de PowerShell al terminar. (comprobar en la PC)
 
@@ -293,5 +329,7 @@ Set-Content -LiteralPath E:\clave-copias-kiosco.txt -Value $k -Encoding Ascii
 - [ ] La última caja y las últimas ventas se ven bien.
 - [ ] Las fotos de facturas se ven en las compras.
 - [ ] La base `kiosco_antes_...` quedó guardada hasta nuevo aviso.
+- [ ] Si la copia vino de Google Drive: se revisó la actividad del archivo y, si estaba también en el pendrive, las huellas coinciden.
+- [ ] Si se tipeó la clave del papel: la transcripción de PowerShell estaba apagada y se cerró la ventana.
 - [ ] Ninguna clave ni archivo descifrado quedó en `C:\kiosco\data\restaurar`.
 - [ ] La prueba mensual dio "Prueba OK" (y la de la copia 2, cada 6 meses).
