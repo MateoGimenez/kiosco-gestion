@@ -62,7 +62,7 @@ function wrapPrisma(over: {
   let findCalls = 0;
   const wrapDelegate = (target: object, overrides: Record<string, unknown>) =>
     new Proxy(target, {
-      get: (t, p, r) => (p in overrides ? overrides[p as string] : bind(Reflect.get(t, p, t), t)),
+      get: (t, p) => (p in overrides ? overrides[p as string] : bind(Reflect.get(t, p, t), t)),
     });
   const bind = (v: unknown, t: object) =>
     typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
@@ -78,7 +78,7 @@ function wrapPrisma(over: {
         });
       }
       if (p === '$transaction' && over.txWrap) {
-        return (fn: (tx: never) => unknown, opts: unknown) =>
+        return (fn: (tx: never) => Promise<unknown>, opts: unknown) =>
           t.$transaction((tx) => fn(over.txWrap!(tx as never) as never), opts as never);
       }
       return bind(Reflect.get(t, p, t), t);
