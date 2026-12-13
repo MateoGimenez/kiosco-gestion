@@ -16,6 +16,8 @@ import './styles/cash.css';
 import './styles/purchases.css';
 import './styles/pricing.css';
 import './styles/reports.css';
+import './styles/system.css';
+import './styles/imports.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Falta el elemento #root en index.html');

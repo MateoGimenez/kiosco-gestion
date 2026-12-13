@@ -2,6 +2,58 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
+## Etapa 8: Instalación, copias de seguridad, importación y auditoría
+
+Aprobada por el dueño el 2026-12-13 (importación y auditoría probadas; la verificación en una PC con Windows, ADR 006 sección 10, queda para antes de la entrega). Revisión final de `seguridad` sin críticos ni altos.
+
+### Agregado
+
+- **Copias de seguridad** (ADR 006, `docs/api/copias-y-auditoria.md`). `pg_dump` con el usuario de solo lectura (la contraseña viaja en `PGPASSWORD`, nunca en la línea de comandos ni en el registro), escrito en una carpeta temporal, verificado con `pg_restore --list`, cifrado con `age` y renombrado a `bases\kiosco_AAAAMMDD-HHMMSS_<motivo>.dump.age`; **espejo incremental cifrado** de los adjuntos (`adjuntos\`, y `adjuntos-borrados\` por 30 días); retención H-18 b con protecciones contra relojes mal puestos; una copia por vez (más una pendiente) con archivo de bloqueo; copia al cerrar cada caja, al arrancar si la última tiene más de `BACKUP_MAX_AGE_HOURS` y un control cada 30 minutos; `npm run backup:now`; segunda copia opcional (`BACKUP_EXTRA_DIR`). `GET /api/backups/status` (encargado y dueño; el empleado ve solo el resultado) y el campo `backup` en la respuesta del cierre de caja. Si la configuración falta o falla, la API arranca igual y el estado dice `NOT_CONFIGURED`: un error de copias nunca frena la venta.
+- **Importación de productos desde Excel** (`docs/api/importacion-productos.md`): plantilla `.xlsx`, vista previa y confirmación con huella, lectura de la planilla en un `worker_thread` con límites de tamaño, memoria, tiempo y "bomba zip"; categorías nuevas con margen; `PriceChange` con origen `IMPORT`; avisos de baja de precio; productos sin código por nombre; las filas con error no frenan las demás; reintentos con `clientRequestId`.
+- **Visor de auditoría** solo para el dueño (`GET /api/audit-logs` y `/api/audit-logs/:id`), con filtros de fechas, persona, acción, puerta y registro puntual; sin contraseñas, hashes ni tokens.
+- **Servicio de Windows** (`deploy/windows/`): XML de WinSW sin cuenta ni contraseña; `install-service.ps1` (instala WinSW y `age`, pasa el servicio a la cuenta virtual `NT SERVICE\kiosco-api`, aplica permisos y lo inicia); `apply-permissions.ps1` (los permisos de carpetas; se vuelve a correr al actualizar); `update-db.ps1` (migraciones y permisos con el usuario dueño de las tablas, la contraseña se escribe en el momento); `firewall.ps1` (una sola regla por subred; borra las reglas del 5432 y de `node.exe`); `sql/setup-database.sql` (base `kiosco`, base de prueba `kiosco_prueba` y los tres usuarios de base sin contraseña). Sin contraseñas en el repo.
+- **Cifrado de las copias** (decisión del dueño, 2026-12-10; ADR 006 sección 6.7): todo lo que va a `BACKUP_DIR` y al pendrive se cifra con `age` 1.3.2 y una **clave pública post-cuántica** (`BACKUP_AGE_RECIPIENT`). La clave privada la guarda el dueño fuera de la PC, en dos copias; la PC no puede abrir sus copias. Si falta la clave, **no se hace ninguna copia** y se avisa en rojo. Scripts: `set-backup-key.ps1` (escribe la clave pública en el `.env` desde el pendrive del dueño) y `restore-attachments.ps1` (descifra los adjuntos a `uploads` sin pisar nada). Códigos nuevos `BACKUP_KEY_MISSING`, `BACKUP_KEY_INVALID` y `BACKUP_ENCRYPT_FAILED`.
+- **Prueba mensual de restauración** (`npm run backup:test-restore -- --key <archivo>` o `--key-prompt`): abre la copia más nueva con la clave del dueño, la restaura en la base `kiosco_prueba`, revisa productos, ventas y la última venta, descifra hasta 3 adjuntos y compara su SHA-256. Con `--key-prompt` la clave tipeada no se escribe en disco. Queda en la auditoría como `BACKUP_RESTORE_TEST`. Si pasan más de 31 días sin una prueba que salió bien, aviso amarillo **solo para el dueño** (H-87 a).
+- **Cambio de la clave de las copias**: al notar una clave pública distinta, el servicio vuelve a cifrar el espejo de adjuntos y registra `BACKUP_KEY_CHANGED` en la auditoría (el visor muestra "Cambio de la clave de las copias").
+- **Menú "Sistema"** (decisión del dueño, 2026-12-10): agrupa **Copias**, **Auditoría**, **Usuarios** y **Configuración**. Cada opción aparece solo para los roles que la pueden usar: el encargado ve **Copias**; el dueño ve las cuatro.
+- **Scripts nuevos de la etapa 8:**
+  - En `deploy/windows/` (PowerShell 5.1, como administrador): `install-service.ps1` (instala WinSW y `age` 1.3.2 con SHA-256 fijo, pasa el servicio a la cuenta virtual, aplica permisos e inicia el servicio), `apply-permissions.ps1` (permisos de carpetas; se vuelve a correr al actualizar), `update-db.ps1` (migraciones y permisos con el usuario dueño), `firewall.ps1` (una regla por subred y borra las reglas de 5432 y de `node.exe`), `set-backup-key.ps1` (pone la clave pública en el `.env` desde el pendrive del dueño), `restore-attachments.ps1` (descifra los adjuntos sin pisar los existentes), `kiosco-api.xml` (configuración de WinSW) y `sql/setup-database.sql` (base `kiosco`, base `kiosco_prueba` y los tres usuarios sin contraseña).
+  - Comandos de npm: `npm run backup:now` (copia a mano), `npm run backup:test-restore` (prueba de restauración, con `--key`, `--key-prompt` o `--file`), `npm run db:grants` (permisos de la base) y `npm run db:seed:production` (datos iniciales de la PC, sin ejemplos).
+- **En producción la API sirve las pantallas compiladas** (`apps/web/dist`) en el mismo puerto; si no están compiladas, no arranca y lo dice.
+
+### Cambios
+
+- **Parada ordenada**: con `SIGINT`/`SIGTERM` la API deja de aceptar pedidos, termina los que están en curso, corta limpia una copia en curso (borra su temporal) y cierra la base. Al arrancar espera a que PostgreSQL responda (hasta ~1 minuto).
+- **Worker de bcrypt** (deudas B1 y B2): tiempo máximo de 10 segundos por operación (si se pasa, esa operación y las pendientes dan `503 SERVER_BUSY` y el worker se **reinicia**, porque bcrypt no se puede cancelar) y una sola función de "se cayó" (`error`, `exit` y corte por tiempo) que rechaza lo pendiente una sola vez.
+- **Errores `P0001` de los triggers** de la base: `500` genérico y registro con el detalle (es un error del backend, no del usuario).
+- `AUDIT_ACTIONS` suma `PRODUCT_IMPORT`, `CASH_MOVEMENT_IN/OUT`, `SUPPLIER_OPENING_BALANCE` y `SUPPLIER_ACCOUNT_ADJUST` (ya se escribían, faltaban en la lista); `shared` suma `AUDIT_ACTION_LABELS` y `AUDIT_RECORD_SEARCH_TYPES`.
+- `read-excel-file` y `fflate` pasan a `dependencies` de la API (versión exacta).
+- **Cuenta del servicio** (2026-12-11, hallazgo B3 de `seguridad`): ya no hay usuario local con contraseña. El servicio corre con la cuenta virtual `NT SERVICE\kiosco-api`, sin contraseña. `C:\kiosco` no hereda permisos de `C:\` y el script rechaza carpetas que sean enlaces (B4, M2). `tools\winsw` y `tools\age` son de solo lectura para el servicio.
+- **Usuarios de base** (B1 y B2, 2026-12-11): `kiosco_backup` ya no tiene `pg_read_all_data` (solo `SELECT` sobre `public`), y los tres usuarios se crean **sin contraseña**, que se pone con `\password` dentro de `psql`. Ya no hay claves en la línea de comandos.
+- **Actualizar una versión**: después de `update-db.ps1` y antes de iniciar el servicio, `apply-permissions.ps1 -DailyUser <usuario>` vuelve a dejar los permisos de `app` y del `.env` (sin eso el servicio no arranca).
+- **Usuario del mostrador estándar**: el usuario de Windows del día a día tiene que ser estándar, no administrador (los empleados comparten esa sesión).
+- **Auditoría**: dos acciones nuevas, `BACKUP_RESTORE_TEST` y `BACKUP_KEY_CHANGED` (tipo `Backup`), y la lista de tipos de registro para las copias.
+- **CI**: instala `age` 1.3.2 desde el release oficial de Linux, con su SHA-256.
+
+### Documentación
+
+- **Manual de instalación en Windows** (`docs/instalacion/`, guías 01 a 13): preparar la PC (usuario del mostrador estándar, porque los empleados comparten la sesión), PostgreSQL 16, Node 24 y el código (y `age`), base y usuarios con `setup-database.sql` (contraseñas con `\password`), `.env` con las variables de cifrado, migraciones con `update-db.ps1`, datos de producción, servicio con WinSW, firewall e IP fija, **clave de las copias con el dueño** (guía 07), Google Drive y pendrive, comprobación de arranque, tablet y copias cifradas.
+- **Actualizar el sistema** (guía 09): `apply-permissions.ps1 -DailyUser` después de `update-db.ps1` y antes de iniciar el servicio. **Restaurar una copia** (guía 10): descifrar con `age --output`, prueba en otra base, adjuntos con `restore-attachments.ps1`, la **prueba mensual** con `backup:test-restore`, el **cambio de clave** y la prueba de la copia 2 cada 6 meses.
+- **`owner:reset` en la PC** (guía 11), **UPS y corte de luz** (guía 12) y **lista de datos del cliente**, imprimible (guía 13).
+- **Manual de uso**, guías 37 a 39: importar productos desde Excel (con los textos reales de la pantalla), copias de seguridad (menú **Sistema > Copias**, copias cifradas, clave en uso, prueba mensual y todos los avisos) y auditoría (menú **Sistema > Auditoría**, filtros y búsqueda de un registro). Las guías 01, 04, 11 y 19 y el índice pasan "Usuarios" y "Configuración" al menú **Sistema**; las guías 07, 30 y 32 apuntan a **Sistema > Configuración**. La guía 05 apunta al procedimiento de Windows. Índice y roles actualizados.
+- **README raíz**: camino C (la PC del kiosco), los scripts `backup:test-restore`, `db:seed:production`, `db:grants` y `backup:now`, la cuenta del servicio como cuenta virtual, y los ADR 005 a 008 y los contratos de API nuevos en los enlaces.
+- **Pendiente antes de la entrega** (no se probó todavía en Windows):
+  - Comparar el SHA-256 de `age` 1.3.2 (`F48D8F8F…E8C7`, en `install-service.ps1`) con el *digest* de la página del release `v1.3.2` en GitHub. Si no coincide, no se entrega.
+  - Comando para **restaurar** con la clave que está en papel (la prueba mensual ya usa `--key-prompt`). Lo define el desarrollador (ADR 006, sección 7, paso 0).
+  - **ADR 006, sección 6.7.9**: dice que `--key-prompt` escribe la clave en un archivo de `restaurar\`; el código la pasa a `age` por entrada estándar y no la escribe. La guía 07 y el manual siguen el código. El ADR hay que actualizarlo (no lo toca documentación).
+  - Pasos exactos de Google Drive para escritorio, procedimiento de la IP fija según el router del cliente, dónde se publica el `.zip` de cada versión, si la API crea sola `KioscoCopias` en el pendrive, UPS y medición con `bench:login` (hoy necesita `BENCH_USERNAME` y `BENCH_PASSWORD`; falta definir cómo se pasan sin dejar la clave en el historial).
+
+### Seguridad: `npm audit`
+
+- Antes: 5 avisos (1 crítico: `cross-spawn` 7.0.6; 3 altos: `effect` 3.20.0 y, por arrastre, `@prisma/config` y `prisma`; 1 bajo: `minimatch` 11.0.9).
+- Cómo se resolvió, sin `--force` ni cambiar de versión mayor de Prisma: `overrides` en el `package.json` de la raíz (`effect` 3.22.6 y `cross-spawn` 7.1.2) y `npm audit fix` (sin `--force`) para `minimatch`. Se verificó que la CLI de Prisma (`validate`, `migrate status`) y los tests siguen andando con `effect` 3.22.6.
+- Después: `npm audit` y `npm audit --omit=dev` dan **0 vulnerabilidades**. Repetir antes de la entrega.
+
 ## Etapa 7: Reportes y Excel
 
 Aprobada por el dueño el 2026-12-06 con los pasos de "Cómo probarlo" del plan.

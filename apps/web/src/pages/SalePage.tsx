@@ -1,6 +1,6 @@
 // Pantalla de venta: el corazón del sistema. Se usa todo el día con el lector de códigos y el teclado.
 // El foco vive siempre en el buscador y vuelve solo después de cada acción.
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -178,8 +178,11 @@ export function SalePage() {
     clientRequestId.current = newClientRequestId();
   }
 
-  // Atajos de teclado y recuperación del foco para el lector.
-  useEffect(() => {
+  // Atajos de teclado y recuperación del foco para el lector. Se registra en un efecto de layout
+  // (sincrónico con el render): con un efecto común hay una ventana corta, sobre todo con la
+  // máquina cargada, en la que el carrito ya se ve con productos pero el atajo sigue viendo el
+  // carrito viejo (vacío) y F8, F9 o Ctrl+Enter no hacen nada.
+  useLayoutEffect(() => {
     if (!hasCashSession || remote) return;
     function onKeyDown(event: KeyboardEvent) {
       if (dialogOpen) return;

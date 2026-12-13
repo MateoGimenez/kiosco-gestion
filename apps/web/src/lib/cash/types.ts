@@ -21,7 +21,11 @@ export type {
   Shift,
 } from '@kiosco/shared';
 
-import type { CashSessionClosedPublic, CashSessionDetail } from '@kiosco/shared';
+import type {
+  CashSessionClosedPublic,
+  CashSessionDetail,
+  CloseCashSessionBackup,
+} from '@kiosco/shared';
 
 export interface CashListParams {
   page?: number;
@@ -40,5 +44,5 @@ export interface CloseCashBody {
 
 /** Resultado de cerrar: el empleado solo recibe lo suyo; encargado y dueño, el detalle. */
 export type CloseResult =
-  | { kind: 'public'; session: CashSessionClosedPublic }
-  | { kind: 'detail'; session: CashSessionDetail };
+  | { kind: 'public'; session: CashSessionClosedPublic; backup: CloseCashSessionBackup | null }
+  | { kind: 'detail'; session: CashSessionDetail; backup: CloseCashSessionBackup | null };

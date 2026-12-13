@@ -2,6 +2,9 @@
 // Acá se reexportan los enums, esquemas Zod, funciones de dinero y redondeo y el formato es-AR
 // a medida que se agregan (ver docs/decisiones/001 y 002).
 export * from './audit';
+export * from './audit-viewer';
+export * from './backups';
+export * from './imports';
 export * from './decimal';
 export * from './enums';
 export * from './money';

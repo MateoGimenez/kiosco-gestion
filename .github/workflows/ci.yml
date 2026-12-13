@@ -67,6 +67,40 @@ jobs:
       - name: Generar JWT_SECRET temporal
         run: echo "JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
+      # `age` 1.3.2 (cifrado de las copias, ADR 006 6.7) desde el release oficial, con el SHA-256 fijo: si el archivo
+      # cambia, la corrida falla. Los tests usan SIEMPRE esta copia (AGE_BIN_DIR), nunca la del sistema.
+      - name: Instalar age 1.3.2
+        env:
+          AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/age"
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/age"
+          "$RUNNER_TEMP/age/age" --version
+          echo "AGE_BIN_DIR=$RUNNER_TEMP/age" >> "$GITHUB_ENV"
+
+      # Cliente de PostgreSQL 16 (el mismo de la base del servicio `postgres:16`): pg_dump y pg_restore de las copias
+      # tienen que ser de la misma versión mayor que el servidor. El runner puede traer otra (17 o 18); se instala la 16
+      # desde el repositorio oficial PGDG (apt.postgresql.org, con su clave firmada), se pone primero en el PATH y el
+      # paso falla si pg_restore no es 16.
+      - name: Fijar cliente PostgreSQL 16
+        run: |
+          set -euo pipefail
+          echo "Cliente por defecto del runner:"
+          pg_restore --version || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          pg_dump --version
+          pg_restore --version
+          command -v pg_dump pg_restore
+          pg_restore --version | grep -q ' 16\.' || { echo "pg_restore no es de la versión 16"; exit 1; }
+
       - name: Instalar dependencias
         run: npm ci
 

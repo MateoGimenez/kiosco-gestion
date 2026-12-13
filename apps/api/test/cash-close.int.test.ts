@@ -85,6 +85,8 @@ describe('calculo del esperado con ventas reales (ejemplos A a D del contrato)',
         'closedAt',
         'closedBy',
         'countedCash',
+        // Etapa 8: el cierre dice si arrancó la copia de seguridad (copias-y-auditoria.md 2.5).
+        'backup',
       ].sort(),
     );
     expect(res.body).toMatchObject({

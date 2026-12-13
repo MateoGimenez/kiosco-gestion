@@ -25,7 +25,7 @@ Entrá al menú **Reportes**. Hay una tarjeta por cada reporte.
 
 ## Antes de empezar: el día de trabajo
 
-Los reportes no usan el día del calendario, sino el **día de trabajo**. Cada día de trabajo empieza a la **hora de corte** (la que configura el dueño en [Configuración](11-configuracion.md)). Las ventas hechas de madrugada, antes de esa hora, cuentan para el día anterior.
+Los reportes no usan el día del calendario, sino el **día de trabajo**. Cada día de trabajo empieza a la **hora de corte** (la que configura el dueño en **Sistema > Configuración**, [guía 11](11-configuracion.md)). Las ventas hechas de madrugada, antes de esa hora, cuentan para el día anterior.
 
 **Ejemplo:** el martes 03/11 a las 02:30 se vende un queso y un "Varios". Esa venta cuenta en el **lunes 02/11**, porque todavía es la madrugada del día de trabajo del lunes. (En los ejemplos de estas guías, la hora de corte es las 06:00.)
 

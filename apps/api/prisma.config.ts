@@ -10,9 +10,18 @@ import { defineConfig, env } from 'prisma/config';
 const rootEnv = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
-// Para los tests de integración: PRISMA_TARGET=test apunta la CLI a DATABASE_URL_TEST
-// (lo usa el script db:test:prepare). Si no, se usa DATABASE_URL.
-const urlVar = process.env.PRISMA_TARGET === 'test' ? 'DATABASE_URL_TEST' : 'DATABASE_URL';
+// PRISMA_TARGET elige a qué base apunta la CLI:
+//  - test: DATABASE_URL_TEST (lo usa db:test:prepare, para los tests de integración).
+//  - migrate: MIGRATION_DATABASE_URL, la conexión con el usuario DUEÑO de las tablas (kiosco_owner, ADR 006 2.3).
+//    En la PC del kiosco la aplicación corre con un usuario sin permiso para cambiar el esquema, así que las
+//    migraciones y `db:grants` usan este. Esa variable NO va en el .env: la arma el script de actualización
+//    (deploy/windows/update-db.ps1) con la contraseña que se escribe en ese momento.
+//  - sin definir: DATABASE_URL (desarrollo: un solo usuario).
+const urlVars: Record<string, string> = {
+  test: 'DATABASE_URL_TEST',
+  migrate: 'MIGRATION_DATABASE_URL',
+};
+const urlVar = urlVars[process.env.PRISMA_TARGET ?? ''] ?? 'DATABASE_URL';
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',

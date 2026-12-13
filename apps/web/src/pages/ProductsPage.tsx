@@ -141,6 +141,9 @@ export function ProductsPage() {
         <h1>Productos</h1>
         {canEdit && (
           <div className="page__actions">
+            <Link to="/productos/importar" className="btn btn--secondary">
+              Importar desde Excel
+            </Link>
             <Link to="/productos/nuevo" className="btn btn--primary">
               Nuevo producto
             </Link>

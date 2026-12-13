@@ -1,5 +1,5 @@
 // Pedidos de la etapa 4 de caja (docs/api/caja.md) y mapeo por rol.
-import type { UserRole } from '@kiosco/shared';
+import type { CloseCashSessionBackup, UserRole } from '@kiosco/shared';
 import { api } from '../api';
 import { toQuery } from '../catalog/api';
 import type { Paginated } from '../sales/types';
@@ -69,14 +69,19 @@ export const cashApi = {
   detail: (id: number, signal?: AbortSignal) =>
     api.get<CashSessionDetail>(`/api/cash-sessions/${id}`, signal),
   close: async (id: number, body: CloseCashBody, role: UserRole | null): Promise<CloseResult> => {
-    const raw = await api.post<CashSessionDetail | CashSessionClosedPublic>(
-      `/api/cash-sessions/${id}/close`,
-      body,
-    );
+    const raw = await api.post<
+      (CashSessionDetail | CashSessionClosedPublic) & { backup?: CloseCashSessionBackup }
+    >(`/api/cash-sessions/${id}/close`, body);
+    // `backup` (la copia que dispara el cierre) no es parte de la caja: se separa.
+    const { backup, ...session } = raw;
     if (isEmployeeView(role)) {
-      return { kind: 'public', session: toClosedPublic(raw as CashSessionClosedPublic) };
+      return {
+        kind: 'public',
+        session: toClosedPublic(session as CashSessionClosedPublic),
+        backup: backup ?? null,
+      };
     }
-    return { kind: 'detail', session: raw as CashSessionDetail };
+    return { kind: 'detail', session: session as CashSessionDetail, backup: backup ?? null };
   },
   addNote: (id: number, note: string) =>
     api.post<CashSessionNote>(`/api/cash-sessions/${id}/notes`, { note }),

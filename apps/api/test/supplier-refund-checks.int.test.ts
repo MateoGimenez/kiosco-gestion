@@ -52,11 +52,12 @@ function entry(
     hash?: string | null;
     description?: string | null;
   } = {},
+  db: Pick<typeof prisma, '$queryRaw'> = prisma,
 ) {
   const requestId = over.requestId === undefined ? uuid() : over.requestId;
   const hash = over.hash === undefined ? (requestId ? HASH : null) : over.hash;
   const source = over.source === undefined ? 'CASH_REGISTER' : over.source;
-  return prisma.$queryRaw<{ id: number }[]>`
+  return db.$queryRaw<{ id: number }[]>`
     INSERT INTO supplier_account_entries
       (supplier_id, type, amount, entry_date, payment_source, purchase_id, client_request_id, request_hash, description, user_id)
     VALUES (${supplierId}, ${over.type ?? 'REFUND'}::supplier_entry_type, ${over.amount ?? '15000'}::numeric, '2026-11-27',
@@ -65,23 +66,47 @@ function entry(
 }
 
 /** Inserta un movimiento de cuenta válido y devuelve su id (tira error si la base no devolvió la fila). */
-async function entryId(over: Parameters<typeof entry>[0] = {}): Promise<number> {
-  const row = (await entry(over))[0];
+async function entryId(
+  over: Parameters<typeof entry>[0] = {},
+  db: Pick<typeof prisma, '$queryRaw'> = prisma,
+): Promise<number> {
+  const row = (await entry(over, db))[0];
   if (!row) throw new Error('El INSERT no devolvió el id del movimiento de cuenta');
   return row.id;
 }
 
 /** Inserta un movimiento de caja; los valores por defecto forman un SUPPLIER_REFUND válido. */
-function cashMovement(over: { direction?: string; reason?: string; entryId?: number | null }) {
-  return prisma.$executeRaw`
+function cashMovement(
+  over: { direction?: string; reason?: string; entryId?: number | null; amount?: string },
+  db: Pick<typeof prisma, '$executeRaw'> = prisma,
+) {
+  return db.$executeRaw`
     INSERT INTO cash_movements (cash_session_id, direction, reason, description, amount, supplier_account_entry_id, user_id)
     VALUES (${sessionId}, ${over.direction ?? 'IN'}::cash_direction, ${over.reason ?? 'SUPPLIER_REFUND'}::cash_movement_reason,
-            'Devolución', 15000, ${over.entryId ?? null}, ${userId})`;
+            'Devolución', ${over.amount ?? '15000'}::numeric, ${over.entryId ?? null}, ${userId})`;
+}
+
+/**
+ * Un asiento con efectivo de la caja y su movimiento van JUNTOS en una transacción (como lo hace el backend): desde la
+ * etapa 8 un trigger diferido rechaza al confirmar un asiento CASH_REGISTER sin su movimiento de caja.
+ * Si el movimiento falla, la transacción entera se deshace y el error llega acá.
+ */
+async function withEntry(
+  entryOver: Parameters<typeof entry>[0],
+  movement: (
+    entryId: number,
+    tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  ) => Promise<unknown>,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await movement(await entryId(entryOver, tx), tx);
+  });
 }
 
 describe('supplier_account_entries: REFUND', () => {
   it('una devolución válida pasa', async () => {
-    expect(await entryId()).toBeGreaterThan(0);
+    await withEntry({}, (id, tx) => cashMovement({ entryId: id }, tx));
+    expect(await prisma.supplierAccountEntry.count()).toBe(1);
     // Con cualquiera de los 4 orígenes.
     await entry({ source: 'BANK_TRANSFER' });
     await entry({
@@ -112,8 +137,13 @@ describe('supplier_account_entries: REFUND', () => {
   });
 
   it('el pago sigue valiendo: con su id y su huella, o sin ninguno', async () => {
-    await entry({ type: 'PAYMENT', amount: '-100' });
-    await entry({ type: 'PAYMENT', amount: '-100', requestId: null, hash: null });
+    const pay = (id: number, tx: Parameters<typeof cashMovement>[1]) =>
+      cashMovement(
+        { direction: 'OUT', reason: 'SUPPLIER_PAYMENT', entryId: id, amount: '100' },
+        tx,
+      );
+    await withEntry({ type: 'PAYMENT', amount: '-100' }, pay);
+    await withEntry({ type: 'PAYMENT', amount: '-100', requestId: null, hash: null }, pay);
     // Un pago sin origen sigue rechazado.
     await rejects(
       entry({ type: 'PAYMENT', amount: '-100', source: null }),
@@ -153,15 +183,13 @@ describe('supplier_account_entries: REFUND', () => {
 
 describe('cash_movements: SUPPLIER_REFUND', () => {
   it('un SUPPLIER_REFUND válido (ingreso con su devolución) pasa', async () => {
-    const eId = await entryId();
-    await cashMovement({ entryId: eId });
+    await withEntry({}, (id, tx) => cashMovement({ entryId: id }, tx));
     expect(await prisma.cashMovement.count({ where: { reason: 'SUPPLIER_REFUND' } })).toBe(1);
   });
 
   it('como salida (cash_movements_reason_direction_check)', async () => {
-    const eId = await entryId();
     await rejects(
-      cashMovement({ direction: 'OUT', entryId: eId }),
+      withEntry({}, (id, tx) => cashMovement({ direction: 'OUT', entryId: id }, tx)),
       'cash_movements_reason_direction_check',
     );
   });
@@ -171,22 +199,31 @@ describe('cash_movements: SUPPLIER_REFUND', () => {
   });
 
   it('un OTHER con supplier_account_entry_id (cash_movements_supplier_link_check)', async () => {
-    const eId = await entryId();
     await rejects(
-      cashMovement({ reason: 'OTHER', entryId: eId }),
+      withEntry({}, (id, tx) => cashMovement({ reason: 'OTHER', entryId: id }, tx)),
       'cash_movements_supplier_link_check',
     );
     await rejects(
-      cashMovement({ reason: 'CASH_CONTRIBUTION', entryId: eId }),
+      withEntry({}, (id, tx) => cashMovement({ reason: 'CASH_CONTRIBUTION', entryId: id }, tx)),
       'cash_movements_supplier_link_check',
     );
   });
 
   it('el pago a proveedor sigue valiendo: salida con su vínculo; como ingreso o sin vínculo falla', async () => {
-    const eId = await entryId({ type: 'PAYMENT', amount: '-5000' });
-    await cashMovement({ direction: 'OUT', reason: 'SUPPLIER_PAYMENT', entryId: eId });
+    const payment = { type: 'PAYMENT', amount: '-5000' };
+    await withEntry(payment, (id, tx) =>
+      cashMovement(
+        { direction: 'OUT', reason: 'SUPPLIER_PAYMENT', entryId: id, amount: '5000' },
+        tx,
+      ),
+    );
     await rejects(
-      cashMovement({ direction: 'IN', reason: 'SUPPLIER_PAYMENT', entryId: eId }),
+      withEntry(payment, (id, tx) =>
+        cashMovement(
+          { direction: 'IN', reason: 'SUPPLIER_PAYMENT', entryId: id, amount: '5000' },
+          tx,
+        ),
+      ),
       'cash_movements_reason_direction_check',
     );
     await rejects(
@@ -210,8 +247,11 @@ describe('cash_movements: SUPPLIER_REFUND', () => {
   });
 
   it('un solo ingreso por devolución (UNIQUE del vínculo)', async () => {
-    const eId = await entryId();
-    await cashMovement({ entryId: eId });
+    let eId = 0;
+    await withEntry({}, (id, tx) => {
+      eId = id;
+      return cashMovement({ entryId: id }, tx);
+    });
     await rejects(cashMovement({ entryId: eId }), 'supplier_account_entry_id');
   });
 });

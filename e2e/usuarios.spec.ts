@@ -10,10 +10,12 @@ test.describe('gestión de usuarios (dueño)', () => {
   }) => {
     const password = randomPassword();
     await loginAs(page, users.owner());
+    // "Usuarios" está en el menú "Sistema" (etapa 8).
     await page
       .getByRole('navigation', { name: 'Principal' })
-      .getByRole('link', { name: 'Usuarios' })
+      .getByRole('button', { name: /Sistema/ })
       .click();
+    await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible();
 
     await page.getByRole('link', { name: 'Nuevo usuario' }).click();
@@ -61,6 +63,13 @@ test.describe('gestión de usuarios (dueño)', () => {
     await expect(
       other.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Usuarios' }),
     ).toHaveCount(0);
+    // El encargado ve el menú "Sistema" (solo con Copias), pero no la opción "Usuarios".
+    await other
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('button', { name: /Sistema/ })
+      .click();
+    await expect(other.getByRole('link', { name: 'Copias', exact: true })).toBeVisible();
+    await expect(other.getByRole('link', { name: 'Usuarios', exact: true })).toHaveCount(0);
   });
 
   test('resetear la contraseña corta la sesión que el usuario tenía abierta en otro navegador', async ({

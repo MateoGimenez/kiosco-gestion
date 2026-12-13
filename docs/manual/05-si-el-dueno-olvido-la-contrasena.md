@@ -5,7 +5,7 @@ Para: el dueño, o la persona que administra la PC del kiosco.
 Si nadie puede entrar como dueño, no se puede resetear la contraseña desde la aplicación. Por eso existe un comando que se corre **en la PC del kiosco**, desde su consola. Solo sirve desde esa PC: no hay forma de hacerlo desde un celular ni desde afuera del local.
 
 > [!NOTE]
-> Este procedimiento describe cómo funciona hoy el comando `npm run owner:reset`. El procedimiento final para la PC del kiosco (con Windows y el sistema instalado como servicio) se documenta en la etapa 8, en el manual de instalación.
+> Esta guía explica las preguntas del comando `npm run owner:reset`. En la PC del kiosco (Windows, con el sistema instalado como servicio) hay que correrlo como administrador, desde `C:\kiosco\app`, y los pasos de Windows están en la [guía 11 del manual de instalación](../instalacion/11-owner-reset-en-la-pc.md).
 
 ## Qué necesitás
 

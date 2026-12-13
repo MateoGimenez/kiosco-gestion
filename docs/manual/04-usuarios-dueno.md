@@ -2,11 +2,11 @@
 
 Para: el dueño.
 
-El menú **Usuarios** aparece solo si entrás como dueño. Encargados y empleados no lo ven.
+La opción **Usuarios** está dentro del menú **Sistema** y aparece solo si entrás como dueño. Encargados y empleados no la ven.
 
 ## La lista de usuarios
 
-Al abrir **Usuarios** ves una fila por persona, con:
+Al abrir **Sistema > Usuarios** ves una fila por persona, con:
 
 - El nombre. Al lado del tuyo aparece **(vos)**.
 - El usuario (por ejemplo, `juan.p`).
@@ -17,7 +17,7 @@ Al abrir **Usuarios** ves una fila por persona, con:
 
 ## Crear un usuario
 
-1. Entrá a **Usuarios** y tocá **Nuevo usuario**.
+1. Entrá al menú **Sistema**, elegí **Usuarios** y tocá **Nuevo usuario**.
 2. Completá el formulario:
    - **Usuario**: de 3 a 30 letras sin acento, números, punto, guion o guion bajo. Por ejemplo, `juan.p`.
    - **Nombre**: el nombre completo, por ejemplo "Juan Pérez".
@@ -65,7 +65,7 @@ Si te desactivás a vos mismo, aparece: "Es tu propio usuario: se te cierra la s
 
 Se usa cuando alguien olvidó su contraseña, o cuando sospechás que otra persona la conoce.
 
-1. Entrá a **Usuarios** y tocá **Editar** en la fila de la persona.
+1. Entrá a **Sistema > Usuarios** y tocá **Editar** en la fila de la persona.
 2. Bajá hasta la sección **Resetear contraseña**.
 3. Escribí la **Contraseña nueva** (mínimo 8 caracteres) y tocá **Resetear contraseña**.
 4. Aparece la pregunta **¿Resetear la contraseña de Juan Pérez?** con el texto: "Se le cierran todas las sesiones abiertas (por ejemplo, la del celular) y tiene que entrar con la contraseña nueva."

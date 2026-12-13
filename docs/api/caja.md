@@ -18,7 +18,7 @@
 | | **Notas** agregadas a un cierre (sección 12). |
 | | **Qué ve cada rol** antes y después de cerrar (sección 2.1). |
 
-Queda para la **etapa 5**: el pago a proveedor con efectivo de la caja (`SUPPLIER_PAYMENT`, sección 11.2) y, desde el cierre de la etapa 5 (H-65 a), la **devolución del proveedor** que entra a la caja (`SUPPLIER_REFUND`, sección 11.4). Para la **etapa 8**: la copia de seguridad después de cada cierre (la respuesta del cierre suma un campo `backup`).
+Queda para la **etapa 5**: el pago a proveedor con efectivo de la caja (`SUPPLIER_PAYMENT`, sección 11.2) y, desde el cierre de la etapa 5 (H-65 a), la **devolución del proveedor** que entra a la caja (`SUPPLIER_REFUND`, sección 11.4). Para la **etapa 8**: la copia de seguridad después de cada cierre (la respuesta del cierre suma un campo `backup`: contrato en `docs/api/copias-y-auditoria.md` 2.5).
 
 ## 1. Resumen de rutas
 
@@ -406,7 +406,7 @@ Medios del seed: `1` Efectivo, `2` Débito, `3` Crédito (10 %).
 | 5 | Calcular con dos consultas de suma (no se traen las ventas una por una): `cashSales` (pagos `CASH` de las ventas de esta caja, todas), `cashIn` y `cashOut` (movimientos de esta caja). `expectedCash = calculateExpectedCash(...)`; `difference = cashDifference(countedCash, expectedCash)`. | — |
 | 6 | `UPDATE cash_sessions SET status = 'CLOSED', closed_at = ahora (reloj del servidor), closed_by_id, counted_cash, expected_cash, difference, closing_note`. | Un `CHECK` roto → `500` (es un error del backend, no del usuario) |
 | 7 | Auditar `CASH_SESSION_CLOSE`. | — |
-| 8 | Después de confirmar (fuera de la transacción, **etapa 8**): copia de seguridad (modelo sección 6). Si falla, el cierre **igual** queda hecho. | — |
+| 8 | Después de confirmar (fuera de la transacción, **etapa 8**): copia de seguridad (modelo sección 6, ADR 006). La respuesta no la espera: trae `backup: { status, requestedAt }` (`copias-y-auditoria.md` 2.5). Si falla, el cierre **igual** queda hecho. | — |
 
 - Dos cierres a la vez (dos dispositivos, o el empleado y el encargado): el segundo espera en el paso 2 y choca en el paso 4 (`409`). **Nunca** se cierra dos veces ni se pisan los números.
 - **Contado $0:** se permite (`CHECK counted_cash >= 0` del modelo aprobado; H-50).

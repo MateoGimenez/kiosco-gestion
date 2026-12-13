@@ -4,15 +4,17 @@ import type { Request } from 'express';
 import type { Logger } from 'pino';
 import {
   calculateExpectedCash,
-  CashSessionClosedPublicSchema,
+  CloseCashSessionDetailResponseSchema,
+  CloseCashSessionPublicResponseSchema,
   cashDifference,
   CurrentCashSessionResponseSchema,
   ERROR_CODES,
   getBusinessDate,
   type CashMovement,
   type CashSession,
-  type CashSessionClosedPublic,
-  type CashSessionDetail,
+  type CloseCashSessionBackup,
+  type CloseCashSessionDetailResponse,
+  type CloseCashSessionPublicResponse,
   type CashSessionNote,
   type CashSessionPublic,
   type CloseCashSessionRequest,
@@ -185,7 +187,7 @@ export async function closeCashSession(
   req: Request,
   id: number,
   input: CloseCashSessionRequest,
-): Promise<CashSessionClosedPublic | CashSessionDetail> {
+): Promise<CloseCashSessionPublicResponse | CloseCashSessionDetailResponse> {
   const user = req.user!;
   const audit = auditContext(req);
   try {
@@ -275,21 +277,37 @@ export async function closeCashSession(
     throw err;
   }
 
-  // Etapa 8: acá va la copia de seguridad (fuera de la transacción; si falla, el cierre queda hecho).
+  // Etapa 8: la copia de seguridad arranca DESPUÉS de confirmar el cierre y la respuesta no la espera. Si falla
+  // (o no está configurada), el cierre igual quedó hecho: nunca se lanza un error desde acá.
+  const backup = requestCloseBackup(ctx, id);
   const row = await ctx.prisma.cashSession.findUniqueOrThrow({
     where: { id },
     include: CASH_INCLUDE,
   });
   if (user.role === 'EMPLOYEE') {
     // Se arma SOLO con los campos públicos del cierre: nunca el detalle recortado (caja.md 2.1).
-    return parseResponse(CashSessionClosedPublicSchema, {
+    return parseResponse(CloseCashSessionPublicResponseSchema, {
       ...toCashSessionPublic(row),
       closedAt: row.closedAt!.toISOString(),
       closedBy: { id: row.closedBy!.id, fullName: row.closedBy!.fullName },
       countedCash: money(row.countedCash!),
+      backup,
     });
   }
-  return buildCashSessionDetail(ctx.prisma, id);
+  return parseResponse(CloseCashSessionDetailResponseSchema, {
+    ...(await buildCashSessionDetail(ctx.prisma, id)),
+    backup,
+  });
+}
+
+/** Pide la copia del cierre sin esperar ni lanzar: un error de copias no puede deshacer ni frenar el cierre. */
+function requestCloseBackup(ctx: AppContext, cashSessionId: number): CloseCashSessionBackup {
+  try {
+    return ctx.backups.requestBackup('CASH_CLOSE', cashSessionId);
+  } catch (err) {
+    ctx.logger.error({ err }, 'No se pudo pedir la copia de seguridad del cierre');
+    return { status: 'NOT_CONFIGURED', requestedAt: new Date().toISOString() };
+  }
 }
 
 // --- Movimientos a mano (sección 11) -----------------------------------------------------------------

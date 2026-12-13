@@ -481,23 +481,33 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 **Frenar y preguntar (antes de empezar):**
 - **Importación de Excel y stock de productos que ya existen.** H-14 dice que los productos existentes se actualizan, pero no define qué pasa con el **stock** si la planilla lo trae. Opciones: a) se ignora (el stock solo cambia con movimientos del sistema); b) se reemplaza con un ajuste "corrección por conteo"; c) se elige en la pantalla de importación. Recomendación: a), y para corregir stock se usa el ajuste.
 - **Datos que hay que pedirle al cliente para la instalación:** cuenta de Google Drive que se usa en la PC, lista de categorías y márgenes, % exacto de recargo de crédito, hora de corte, nombre del negocio, usuarios y la planilla de productos.
+  **Lista completa** (16 datos, con para qué y cuándo hace falta cada uno): ADR 006 sección 13.
+- **Resuelto por el dueño (2026-11-18):** el stock de productos que ya existen **se ignora** al importar (sección 5).
+- **Resueltos por el dueño (2026-12-06), H-82 a H-86 (`requisitos.md` 7.12, `relevamiento.md` "Etapa 8"):** en un producto existente la planilla cambia todo menos el stock, cada cambio de costo o precio queda en el historial como "Importación" y las bajas de precio se ven en la vista previa (H-82 a); el margen de cada categoría nueva se escribe en la vista previa, también el encargado (H-83 a); sin código, se busca por nombre igual sin mayúsculas ni acentos (H-84 b); se importan las filas sin errores (H-85 a); el visor de auditoría filtra por fechas, persona, acción, puerta y registro puntual (H-86 b). También aceptó las tres decisiones prudentes: no se reactivan desactivados, producto repetido en la planilla = error en todas sus filas, celda vacía nunca borra.
+- **Decididos por el dueño (2026-12-10), después de la revisión de `seguridad` (hallazgo A1):** los empleados usan **la misma sesión de Windows** donde corre Google Drive (A1 queda en Alto) y **se cifran las copias** con clave pública (`age`): la PC solo tiene la clave pública; la privada la guarda el dueño fuera de la PC en dos lugares; prueba de restauración cada mes. Sin clave pública no se hacen copias (nunca en claro). Diseño: **ADR 006 6.7**; contrato: `copias-y-auditoria.md` (2.2, 2.3, 5, 6.2 casos 19 a 30, 8.1). **Resueltos el mismo día: H-87 a)** banda amarilla solo para el dueño si pasaron más de 31 días sin una prueba exitosa o la última falló; **H-88 b)** la segunda copia de la clave se prueba cada 6 meses (`requisitos.md` 7.12). Además, menú **"Sistema"** con Copias, Auditoría, Usuarios y Configuración (interfaz).
 
 **Tareas:**
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | arquitecto | ADR `005-instalacion-windows-y-backups` (el 004 se usó en la etapa 3 para bcrypt): cómo se instalan PostgreSQL (directo en Windows, misma versión mayor que en Docker) y Node; cómo se registra el backend como **servicio de Windows con inicio automático** (por ejemplo, con NSSM o `node-windows`); cómo el backend sirve también la web compilada (un solo puerto); firewall para el WiFi local; formato del backup; plantilla de Excel. Usa `engineering:deploy-checklist`. |
-| 2 | backend | Backups (sección 6 de `modelo-datos.md`): después de cada cierre de caja y al arrancar si la última copia tiene más de 12 h; `pg_dump` + adjuntos; nombre temporal y renombrado; retención H-18 (todas las de 7 días + una por día hasta 30 días); aviso en pantalla si falla. Importación de Excel con vista previa, errores por fila y confirmación (H-14). |
-| 3 | frontend (`/impeccable`) | Pantalla de importación (subir, vista previa, errores, confirmar), estado de la última copia de seguridad (encargado y dueño), aviso de caja abierta al arrancar. |
-| 4 | documentacion | **Manual de instalación** paso a paso para Windows, **cómo restaurar un backup**, procedimiento `owner:reset`, configuración de Google Drive para escritorio y recomendación de UPS. |
+| 1 | arquitecto | ADR `006-instalacion-windows-y-backups` (el 004 se usó para bcrypt y el 005 para los adjuntos): cómo se instalan PostgreSQL (directo en Windows, misma versión mayor que en Docker) y Node; cómo se registra el backend como **servicio de Windows con inicio automático**; cómo el backend sirve también la web compilada (un solo puerto); firewall para el WiFi local; formato del backup; plantilla de Excel. Usa `engineering:deploy-checklist`. **Hecho (2026-12-06):** ADR 006 (PostgreSQL 16 con tres usuarios de base, Node 24, servicio con **WinSW** en la cuenta `kiosco-svc` sin permisos de administrador, firewall, copias con `pg_dump` + espejo incremental de adjuntos, retención H-18 b, restauración por consola, lista de control de actualización, quién hace cada deuda técnica, datos a pedir al cliente) y contratos `docs/api/importacion-productos.md` y `docs/api/copias-y-auditoria.md` (estado de copias, campo `backup` en el cierre, visor de auditoría solo dueño). H-82 a H-86 resueltas (2026-12-06) y volcadas en los dos contratos. |
+| 2 | backend | Backups (sección 6 de `modelo-datos.md`): después de cada cierre de caja y al arrancar si la última copia tiene más de 12 h; `pg_dump` + adjuntos; nombre temporal y renombrado; retención H-18 (todas las de 7 días + una por día hasta 30 días); aviso en pantalla si falla. Importación de Excel con vista previa, errores por fila y confirmación (H-14; `importacion-productos.md`, con H-82 a H-85: `PriceChange` `IMPORT`, aviso de baja de precio, márgenes de categorías nuevas, búsqueda por nombre de los productos sin código, filas con error salteadas). Visor de auditoría con los filtros de H-86 b (`copias-y-auditoria.md` 4). |
+| 3 | frontend (`/impeccable`) | Pantalla de importación (subir, vista previa con bajas de precio a la vista y márgenes de categorías nuevas, errores, confirmar), estado de la última copia de seguridad (encargado y dueño), resultado de la copia en el cierre de caja, visor de auditoría (solo dueño; filtros de fechas, persona, acción, puerta y registro puntual). El aviso de caja abierta al arrancar ya existe desde la etapa 4 (`caja.md` 14): solo se prueba en Windows. |
+| 4 | documentacion | **Manual de instalación** paso a paso para Windows, **cómo restaurar un backup**, procedimiento `owner:reset`, configuración de Google Drive para escritorio y recomendación de UPS. Guías de uso "Importar productos desde Excel" (con H-82 a H-85) y "Auditoría" (filtros de H-86 b). |
 | 5 | qa | Tests (abajo) y prueba de instalación en una PC o máquina virtual con Windows. |
 | 6 | seguridad | Revisión (abajo). |
+| 7 | arquitecto | **Copias cifradas (decisión del dueño del 2026-12-10).** **Hecho (2026-12-10):** ADR 006 6.7 (`age` 1.3.2 con clave post-cuántica, orden verificar → cifrar → mover, espejo cifrado por archivo, claves en la instalación, cambio de clave, sin clave no hay copias, carpeta temporal, restauración con descifrado, prueba mensual con `kiosco_prueba`), contrato `copias-y-auditoria.md` y H-87/H-88. |
+| 8 | backend | Cifrado de las copias según ADR 006 6.7 y la lista de `copias-y-auditoria.md` 9: `BACKUP_AGE_RECIPIENT` y `AGE_BIN_DIR` (`config.ts` y `.env.example`), orden de 6.7.4, espejo y pendrive cifrados, cambio de clave, códigos `BACKUP_KEY_MISSING` / `BACKUP_KEY_INVALID` / `BACKUP_ENCRYPT_FAILED`, `encryption` y `lastRestoreTest` en el estado, `npm run backup:test-restore`, `set-backup-key.ps1`, `restore-attachments.ps1`, `age` verificado en el script de instalación, acciones de auditoría nuevas, `age` en CI. |
+| 9 | base-datos | Base `kiosco_prueba` en `setup-database.sql` (dueña `kiosco_owner`, `CONNECT` solo para ella). |
+| 10 | frontend (`/impeccable`) | Textos nuevos de la pantalla de copias y del aviso (clave que falta, cifrado, última prueba); banda amarilla del dueño con `restoreTestDue` (H-87 a); menú **"Sistema"** con Copias, Auditoría, Usuarios y Configuración (cada ítem solo para los roles que ya lo veían). |
+| 11 | documentacion | Guías de instalación 01/06/07 (`age`, permisos, clave con el dueño), 10 (restaurar con descifrado y prueba mensual), 09 y 13 (datos 17 y 18); manual 38 (copias cifradas, última prueba). |
+| 12 | qa y seguridad | Casos 19 a 30 de `copias-y-auditoria.md` 6.2 y ADR 006 sección 10 en Windows; `seguridad` revisa el diseño del cifrado y los riesgos que quedan (6.7.1). |
 
 **Tests de QA:**
-- Integración: cálculo de qué copias borrar (retención); "copia vieja al arrancar" sí y no; un backup interrumpido no deja un archivo con nombre válido; importación con filas válidas, repetidas, sin categoría (se crea) y con errores.
+- Integración: cálculo de qué copias borrar (retención); "copia vieja al arrancar" sí y no; un backup interrumpido no deja un archivo con nombre válido; importación con filas válidas, repetidas, sin categoría (se crea) y con errores; las decisiones del dueño H-82 a H-85 (`importacion-productos.md` 13.3, casos 23 a 34: baja de precio, `PriceChange` `IMPORT`, margen de categoría nueva, búsqueda por nombre); visor de auditoría con cada filtro de H-86 b (`copias-y-auditoria.md` 6.3).
 - Prueba manual en Windows: instalar desde cero con el manual, reiniciar la PC y ver que todo arranca solo; **apagar de golpe durante una venta** y verificar que al volver no hay datos a medias; restaurar un backup en otra base y comprobar que tiene las ventas; entrar desde una tablet por WiFi; medir el tiempo de lectura de un código (menos de 1 segundo).
 
-**Seguridad revisa en especial:** cuenta con la que corre el servicio (sin permisos de administrador), permisos del archivo `.env` en Windows, PostgreSQL escuchando solo en la PC, contraseña fuerte del usuario de base, puerto abierto solo en la red local, que los backups (contienen todo) quedan en una cuenta de Google con verificación en dos pasos (evaluar si conviene cifrarlos) y la subida de archivos de la importación.
+**Seguridad revisa en especial:** cuenta con la que corre el servicio (sin permisos de administrador), permisos del archivo `.env` en Windows, PostgreSQL escuchando solo en la PC, contraseña fuerte del usuario de base, puerto abierto solo en la red local, que los backups (contienen todo) quedan en una cuenta de Google con verificación en dos pasos (evaluar si conviene cifrarlos: **decidido por el dueño el 2026-12-10, se cifran**, ADR 006 6.7), la subida de archivos de la importación (y que el encargado no pueda poner margen propio por la planilla, H-05; sí el margen inicial de una categoría nueva, H-83 a) y que el visor de auditoría sea solo del dueño y no muestre secretos.
 
 **Deuda de seguridad de la etapa 3 (worker de bcrypt, ADR 004):**
 - **B1: tiempo máximo por operación del worker de bcrypt, y reinicio.** Hoy una operación del worker no tiene tiempo máximo: si se cuelga, el login queda esperando sin límite (la cola de 16 solo corta cuando se llena). Hay que poner un tiempo máximo por operación que responda `503 SERVER_BUSY`, y decidir si el worker se reinicia después de un corte por tiempo. Medirlo en la PC del kiosco junto con el script `bench:login`.
@@ -507,10 +517,14 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 1. Seguir el manual de instalación en una PC o máquina virtual con Windows.
 2. Reiniciar la PC: el sistema queda disponible sin tocar nada.
 3. Desde un celular en el mismo WiFi, entrar con la dirección que indica el manual.
-4. Cerrar una caja y ver aparecer la copia en la carpeta de Google Drive.
-5. Importar una planilla de ejemplo con productos y ver la vista previa y los errores.
-6. Desenchufar la PC en medio de una venta, prenderla y comprobar que todo está bien.
-7. Restaurar una copia siguiendo el manual.
+4. Cerrar una caja y ver aparecer la copia en la carpeta de Google Drive (un archivo `.dump.age`: abierto con el Bloc de notas, no se lee nada).
+5. **Importar productos:** descargar la plantilla, completarla con unos productos nuevos (uno de una categoría que no existe), uno que ya existe con el precio **más alto**, otro con el precio **más bajo**, un producto sin código que ya esté cargado (por ejemplo "pan de campo" escrito en minúsculas) y una fila con un error a propósito (por ejemplo, unidad "Paquete").
+6. Subir la planilla y revisar la **vista previa**: el resumen (nuevos, cambian, sin cambios, con errores); la línea "1 producto baja de precio" y su filtro; el antes → después de los que cambian; el producto sin código "encontrado por nombre"; la fila con error y su mensaje; escribir el **margen de la categoría nueva**.
+7. Importar: se crean y cambian los productos sin error y la fila con error queda listada. Abrir el producto al que se le bajó el precio: en su historial de precios aparece **"Importación"** con el antes → después; su **stock no cambió**. Corregir la fila en Excel y volver a importar la misma planilla: lo ya importado aparece "sin cambios" y solo entra la fila corregida.
+8. **Visor de auditoría** (como dueño): filtrar por fechas (últimos 7 días), por una persona, por "Anulación de venta" y por puerta "Remota"; buscar "Venta" + el número de una venta anulada y ver todo su historial; abrir la importación del paso 7 y ver qué cambió. Entrar como encargado: no ve el menú "Auditoría".
+9. Desenchufar la PC en medio de una venta, prenderla y comprobar que todo está bien.
+10. Restaurar una copia siguiendo el manual (con la clave privada del dueño).
+11. **Prueba mensual:** con el pendrive de la clave, `npm run backup:test-restore` termina en "Prueba OK" y la pantalla "Copias" (menú "Sistema") muestra la fecha de la prueba; con el reloj adelantado 32 días, el dueño ve la banda amarilla y el encargado no. Con la clave pública borrada del `.env`, la pantalla avisa en rojo y no aparece ninguna copia nueva.
 
 **Terminada cuando:** se cumple la Definición de terminado y otra persona puede instalar el sistema desde cero solo con el manual.
 
@@ -570,6 +584,13 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 ---
 
+**Pendiente de la etapa 8 para antes de la entrega (aprobada el 2026-12-13 sin la prueba en Windows):**
+- Hacer en una PC o máquina virtual con Windows toda la lista de verificación del ADR 006 §10 (instalación desde cero con el manual, arranque solo al reiniciar, tablet por WiFi, apagón en medio de una venta y de una copia, Google Drive, pendrive, restauración con `restore-attachments.ps1` y con la clave en papel, `apply-permissions.ps1` al actualizar, transcripción de PowerShell apagada, permisos de la carpeta de descargas).
+- Confirmar el SHA-256 de `age` 1.3.2 contra el *digest* de la página oficial del release (ADR 006 §10). Si no coincide, no se entrega.
+- Volver a medir los reportes de 366 días y la lectura de código (NF-12) en la PC real.
+- Mejora anotada (bajo): restaurar conectado como `kiosco_owner` en lugar de `postgres` (ADR 006 §6.7.1 y §11).
+- Pregunta abierta para el dueño: qué hacer con la tercera copia de la clave si se restaura con la vía B (ADR 006, preguntas abiertas; recomendación: destruirla).
+
 ### Entrega final (no es una etapa de desarrollo)
 
 1. **qa:** corrida completa de todos los tests y un **ensayo general**: un día simulado con tres turnos, compras, pagos, ventas, anulaciones y reportes.
@@ -619,7 +640,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | `docs/decisiones/003-acceso-local-remoto-y-https.md` (H-01 y PA-39) | 1 (antes del login) |
 | `docs/decisiones/004-bcrypt-fuera-del-hilo-principal.md` (deuda de seguridad de la etapa 1) | 3 |
 | `docs/decisiones/005-adjuntos-de-compras.md` | 5 |
-| `docs/decisiones/006-instalacion-windows-y-backups.md` (número reservado) | 8 |
+| `docs/decisiones/006-instalacion-windows-y-backups.md` | 8 |
 | `docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md` | 6 |
+| `docs/decisiones/008-reportes-consultas-y-exportacion-excel.md` | 7 |
 | `docs/api/README.md` (reglas comunes) y `docs/api/<modulo>.md` | 1 a 9 |
 | Manual de uso, de instalación y de backups (`documentacion`) | Se completa etapa por etapa |

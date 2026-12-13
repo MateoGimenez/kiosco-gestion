@@ -43,6 +43,10 @@ import { SalesReportPage } from './pages/SalesReportPage';
 import { StockValuationPage } from './pages/StockValuationPage';
 import { SupplierDebtPage } from './pages/SupplierDebtPage';
 import { TopProductsPage } from './pages/TopProductsPage';
+import { AuditDetailPage } from './pages/AuditDetailPage';
+import { AuditPage } from './pages/AuditPage';
+import { BackupsPage } from './pages/BackupsPage';
+import { ImportProductsPage } from './pages/ImportProductsPage';
 import { PASSWORD_ROUTE } from './lib/routes';
 
 const MANAGER_ROLES = ['OWNER', 'MANAGER'] as const;
@@ -73,6 +77,9 @@ export const appRoutes: RouteObject[] = [
               { path: '/ventas', element: <SalesListPage /> },
               { path: '/ventas/:id', element: <SaleDetailPage /> },
               { path: '/productos/nuevo', element: <ProductFormPage /> },
+              { path: '/productos/importar', element: <ImportProductsPage /> },
+              // Copias de seguridad (etapa 8): solo lectura, encargado y dueño.
+              { path: '/copias', element: <BackupsPage /> },
               { path: '/productos/:id/editar', element: <ProductFormPage /> },
               { path: '/productos/:id/ajustar', element: <StockAdjustPage /> },
               { path: '/productos/:id/movimientos', element: <StockMovementsPage /> },
@@ -108,6 +115,15 @@ export const appRoutes: RouteObject[] = [
             children: [
               { path: '/reportes/ganancia', element: <ProfitReportPage /> },
               { path: '/reportes/stock-valorizado', element: <StockValuationPage /> },
+            ],
+          },
+          {
+            // Auditoría: solo el dueño. El servidor igual responde 403.
+            path: '/auditoria',
+            element: <RequireRole roles={['OWNER']} />,
+            children: [
+              { index: true, element: <AuditPage /> },
+              { path: ':id', element: <AuditDetailPage /> },
             ],
           },
           {

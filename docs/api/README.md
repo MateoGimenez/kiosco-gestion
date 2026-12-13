@@ -7,7 +7,7 @@
 ## 1. Generalidades
 
 - Todas las rutas empiezan con **`/api`**. Lo demás lo sirve el frontend (mismo origen, ADR 001 punto 4).
-- **JSON** en request y response (`Content-Type: application/json; charset=utf-8`). Excepciones (etapa 5): la ruta de **subida de adjuntos**, que recibe `multipart/form-data` (`POST /api/purchases/:id/attachments`), y la que **devuelve el archivo** de un adjunto (`GET /api/purchases/:id/attachments/:attachmentId`, con el tipo del archivo). Detalle en `compras.md` 8 y ADR 005.
+- **JSON** en request y response (`Content-Type: application/json; charset=utf-8`). Excepciones (etapa 5): la ruta de **subida de adjuntos**, que recibe `multipart/form-data` (`POST /api/purchases/:id/attachments`), y la que **devuelve el archivo** de un adjunto (`GET /api/purchases/:id/attachments/:attachmentId`, con el tipo del archivo). Detalle en `compras.md` 8 y ADR 005. **Etapa 8:** también reciben `multipart/form-data` la vista previa y la confirmación de la importación de productos (`POST /api/product-imports/preview` y `POST /api/product-imports`), y devuelven un `.xlsx` la plantilla (`GET /api/product-imports/template`) y las exportaciones de reportes (etapa 7). Detalle en `importacion-productos.md`.
 - Encabezados obligatorios y controles de cada pedido: punto 1.1.
 - **Sin versión en la ruta** (`/api/v1`): la API y las pantallas se instalan siempre juntas, desde el mismo repo. Los cambios se hacen agregando campos, no cambiando ni quitando los existentes.
 - Nombres en **inglés**, en `camelCase` (campos y parámetros) y recursos en **plural** (`/api/users`, `/api/products`). Los mensajes para el usuario, en **español**.
@@ -202,4 +202,6 @@ Cada `docs/api/<modulo>.md` describe cada ruta así:
 | [`compras.md`](compras.md) — cargar compras (unidad o bulto, neto + IVA, otros cargos, "pagar ahora"), anular, adjuntos | 5 |
 | [`precios.md`](precios.md) — aumentos masivos (vista previa y confirmación con huella, ADR 007), precios después de una compra, historial de precios | 6 |
 | [`reportes.md`](reportes.md) — reportes por día de trabajo (ventas, más vendidos, sin movimiento, ganancia, stock valorizado, diferencias de caja, deuda con proveedores, para reponer, "Varios") y exportación a Excel (ADR 008) | 7 |
-| (los demás se agregan en cada etapa) | 8 y 9 |
+| [`importacion-productos.md`](importacion-productos.md) — plantilla, vista previa y confirmación de la importación de productos desde Excel (H-14, ADR 006 y 007) | 8 |
+| [`copias-y-auditoria.md`](copias-y-auditoria.md) — estado de las copias de seguridad, campo `backup` del cierre de caja, visor de auditoría solo para el dueño (ADR 006) | 8 |
+| (el que falta se agrega en su etapa) | 9 |

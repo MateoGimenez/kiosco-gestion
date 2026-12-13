@@ -121,6 +121,10 @@ export default async function globalSetup(): Promise<() => void> {
     if (process.env.E2E_UPLOADS_DIR?.includes('kiosco-e2e-uploads-')) {
       rmSync(process.env.E2E_UPLOADS_DIR, { recursive: true, force: true });
     }
+    // Copias de prueba (carpeta temporal con la clave privada de prueba).
+    if (process.env.E2E_BACKUP_ROOT?.includes('kiosco-e2e-backup-')) {
+      rmSync(process.env.E2E_BACKUP_ROOT, { recursive: true, force: true });
+    }
     release();
   };
 }
