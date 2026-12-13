@@ -2,9 +2,9 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
-## Etapa 8: Instalación, copias de seguridad, importación y auditoría (en curso)
+## Etapa 8: Instalación, copias de seguridad, importación y auditoría
 
-Backend, scripts de instalación para Windows, pantallas del menú **Sistema** y manual. Falta la verificación en Windows (ADR 006 sección 10) y la revisión de `seguridad` al cerrar la etapa.
+Aprobada por el dueño el 2026-12-13 (importación y auditoría probadas; la verificación en una PC con Windows, ADR 006 sección 10, queda para antes de la entrega). Revisión final de `seguridad` sin críticos ni altos.
 
 ### Agregado
 

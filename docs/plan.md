@@ -584,6 +584,13 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 ---
 
+**Pendiente de la etapa 8 para antes de la entrega (aprobada el 2026-12-13 sin la prueba en Windows):**
+- Hacer en una PC o máquina virtual con Windows toda la lista de verificación del ADR 006 §10 (instalación desde cero con el manual, arranque solo al reiniciar, tablet por WiFi, apagón en medio de una venta y de una copia, Google Drive, pendrive, restauración con `restore-attachments.ps1` y con la clave en papel, `apply-permissions.ps1` al actualizar, transcripción de PowerShell apagada, permisos de la carpeta de descargas).
+- Confirmar el SHA-256 de `age` 1.3.2 contra el *digest* de la página oficial del release (ADR 006 §10). Si no coincide, no se entrega.
+- Volver a medir los reportes de 366 días y la lectura de código (NF-12) en la PC real.
+- Mejora anotada (bajo): restaurar conectado como `kiosco_owner` en lugar de `postgres` (ADR 006 §6.7.1 y §11).
+- Pregunta abierta para el dueño: qué hacer con la tercera copia de la clave si se restaura con la vía B (ADR 006, preguntas abiertas; recomendación: destruirla).
+
 ### Entrega final (no es una etapa de desarrollo)
 
 1. **qa:** corrida completa de todos los tests y un **ensayo general**: un día simulado con tres turnos, compras, pagos, ventas, anulaciones y reportes.

@@ -11,10 +11,10 @@ Copiá este texto como primer mensaje de la sesión nueva (con el repo `MateoGim
 ```text
 Sos el Orquestador del proyecto kiosco-gestion (sistema de gestión para un kiosco argentino).
 Antes de hacer nada:
-1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 7; la próxima rama es `etapa-8-instalacion`).
-2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 8 en adelante) y docs/relevamiento.md.
+1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 8; la próxima rama es `etapa-9-acceso-remoto`).
+2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 9 en adelante) y docs/relevamiento.md.
 3. Prendé PostgreSQL si está apagado y verificá que lint, typecheck y `npm test` den verde (ver sección 6 del archivo de contexto).
-4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 8 (instalación en Windows, backups e importación de Excel).
+4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 9 (acceso remoto con Tailscale).
 Seguí las mismas reglas de trabajo que figuran en el archivo de contexto (sección 3): preguntar siempre las reglas de negocio, coordinar a los agentes de .claude/agents/, commits chicos que hacés vos, y explicarme todo en español simple.
 ```
 
@@ -48,7 +48,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 6. **Verificar siempre** lo que reportan los agentes corriendo los tests uno mismo antes de commitear y de informar al dueño. Revisar a ojo las capturas (`/tmp/.../scratchpad/etapaN/`) y mandarlas al dueño.
 7. Si un agente se corta por **límite de uso**, revisar su diff parcial (buscar cosas sospechosas), commitearlo como `wip` y retomarlo con un mensaje (o lanzar uno nuevo con el contexto).
 
-## 4. Estado actual (2026-12-06, Etapa 7 cerrada)
+## 4. Estado actual (2026-12-13, Etapa 8 cerrada)
 
 | # | Etapa | Estado |
 |---|---|---|
@@ -59,7 +59,7 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 | 5 | Proveedores y compras | ✅ en `main` (aprobada 2026-11-27) |
 | 6 | Precios (aumentos masivos, aviso de cambio de costo, historial) | ✅ en `main` (aprobada 2026-11-30) |
 | 7 | Reportes y Excel | ✅ en `main` (aprobada 2026-12-06) |
-| 8 | Instalación Windows, servicios, backups a Google Drive, importación Excel | ⏳ |
+| 8 | Instalación Windows, servicios, backups a Google Drive, importación Excel | ✅ en `main` (aprobada 2026-12-13; falta la verificación en Windows) |
 | 9 | Acceso remoto con Tailscale | ⏳ |
 | — | Entrega final | ⏳ |
 
@@ -87,6 +87,12 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 - Verificado al cierre: api 853, web 272, shared 335 tests y 66 e2e en verde; CI verde. Seguridad sin críticos ni altos (el medio —reportes simultáneos— se arregló: hasta 2 a la vez, pool de 10). Manual: guías 32 a 36.
 - Seed con usuarios de ejemplo Ana, Beto (empleados) y Lucía (encargada) con clave al azar: para entrar, resetearla desde Usuarios. Script `npm run db:volume:load` / `db:volume:drop` para medir con un año de datos (base aparte).
 - Para la etapa 8: volver a medir los reportes en la PC real del kiosco; `npm audit` sigue con las 4 previas (`cross-spawn`, `effect`, `@prisma/config`, `prisma`).
+
+### Etapa 8: cómo se cerró (2026-12-13)
+- ADR 006 (instalación en Windows y copias) y contratos `docs/api/importacion-productos.md` y `docs/api/copias-y-auditoria.md`. Decisiones H-82 a H-88 (todas las recomendadas) y del 2026-12-10: los empleados comparten la sesión de Windows → **copias cifradas con `age` 1.3.2** (clave pública en la PC, privada del dueño en dos lugares), aviso de prueba de restauración solo al dueño, llave de respaldo cada 6 meses, menú **Sistema**.
+- Servicio con la cuenta virtual `NT SERVICE\kiosco-api`; usuarios de base `kiosco_owner`/`kiosco_app`/`kiosco_backup` con `\password`; triggers de caja abierta y coherencia con la cuenta corriente; `npm audit` en 0 (overrides de `effect` y `cross-spawn`).
+- Verificado al cierre: api 1167, web 327, shared 354 tests y 76 e2e en verde; CI verde (la CI instala `postgresql-client-16` desde PGDG: el runner trae la 18 y su `pg_restore` no sirve para un servidor 16). Para los tests de copias hace falta `AGE_BIN_DIR` apuntando a `age` 1.3.2 (el de `/usr/bin` del contenedor es viejo).
+- **Pendiente antes de la entrega:** la lista de `docs/plan.md` (verificación en Windows, hash de `age`, mediciones en la PC real).
 
 ## 5. Decisiones importantes ya tomadas (resumen)
 
