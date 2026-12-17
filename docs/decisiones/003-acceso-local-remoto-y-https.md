@@ -3,6 +3,7 @@
 - **Estado:** aceptado
 - **Fecha:** 2026-11-18
 - **Etapa:** 1 (Base y login), paso 1.1. Se revisa con la instalación real en la etapa 9.
+- **Revisión de la etapa 9 (2026-12-17):** el diseño no cambia. La configuración real de Tailscale (cuenta, política del tailnet, `tailscale serve` en Windows, celular perdido, sin internet) está en el **ADR 009**; el contrato de la etapa, en `docs/api/acceso-remoto.md`. Acá solo se cerraron los pendientes de `Host` y `X-Forwarded-For` (puntos 5 y 8), se completó la tabla del punto 6 y el punto 12 pasa a apuntar al ADR 009.
 - **Cierra:** **H-01** (cómo sabe el servidor que un pedido viene de afuera) y **PA-39** (HTTPS dentro del local y cookie de sesión).
 - **Autores:** `seguridad` (análisis) y `arquitecto` (redacción y contrato).
 - **Relacionado:** `requisitos.md` sección 3, USR-07, NF-08 y NF-14 a NF-17; `relevamiento.md` ("Etapa 1: decisiones de acceso local/remoto"); ADR 001 (mismo origen, sin CORS); `docs/api/README.md`; `docs/api/auth-usuarios.md`.
@@ -123,7 +124,7 @@ Sin token CSRF de doble envío; alcanzan cuatro capas, todas obligatorias:
 
 **Control de `Host` (contra "DNS rebinding")**, en **todos** los pedidos, `GET` incluidos, y antes que cualquier otra cosa salvo la clasificación de puerta:
 - Puerta local: el nombre del `Host` (sin el puerto) tiene que estar en `LOCAL_ALLOWED_HOSTS`. Las IPv6 se comparan sin corchetes.
-- Puerta remota: el `Host` tiene que ser `REMOTE_HOST`. **A verificar en la etapa 9** qué `Host` reenvía `tailscale serve`; si lo reescribe, se ajusta solo esta comparación (el `Origin` del navegador no cambia y sigue protegiendo).
+- Puerta remota: el `Host` tiene que ser `REMOTE_HOST`. **Verificado en la etapa 9** (código de `tailscale serve`, ADR 009 sección 1): Tailscale **conserva** el `Host` que manda el navegador, así que la comparación queda como está (a confirmar con la versión instalada, ADR 009 sección 12).
 - Si no coincide → `403 HOST_NOT_ALLOWED`.
 
 **Sin CORS:** no se instala `cors` ni se responde nunca `Access-Control-Allow-*`. Un test lo verifica (un `OPTIONS` con `Origin` ajeno no recibe esos encabezados).
@@ -171,6 +172,8 @@ El rol va antes que la puerta: a quien nunca puede hacer algo se le dice `FORBID
 | Ingresos y salidas de caja | ✅ | ❌ | `access: 'local'` |
 | Pago a proveedor **con efectivo de la caja** (`CASH_REGISTER`) | ✅ | ❌ | La ruta es `access: 'any'` y **el servicio** rechaza `source = CASH_REGISTER` desde afuera con `403 LOCAL_ONLY`. Vale también para el "pagar ahora" de una compra (PA-07). Tiene test propio. |
 | Pago a proveedor con otro origen (efectivo de afuera, transferencia, otro) | ✅ | ✅ | — |
+| **Devolución del proveedor** que entra **a la caja** (`CASH_REGISTER`, PRV-07) | ✅ | ❌ | La ruta es `access: 'any'` y **el servicio** la rechaza con `403 LOCAL_ONLY` (H-67 b). Con los otros orígenes, ✅. (Agregado en la revisión de la etapa 9: ya estaba implementado.) |
+| Anular una **compra** (H-55 i) | ✅ | ✅ | — (no mueve la caja). (Agregado en la revisión de la etapa 9.) |
 | Agregar notas a un cierre de caja | ✅ | ✅ | — (no mueve plata) |
 | **Crear usuarios** | ✅ | ❌ | `access: 'local'` |
 | **Resetear contraseñas** | ✅ | ❌ | `access: 'local'` |
@@ -199,8 +202,8 @@ Todo, además, según lo que permita el rol (`requisitos.md` sección 3). Los m�
 ## 8. Auditoría de accesos
 
 - `AuditLog` suma el campo **`channel`** (`LOCAL`, `REMOTE` o `SCRIPT`): por qué puerta se hizo cada acción (`SCRIPT` = `owner:reset` en la consola). Ver `modelo-datos.md` 2.21.
-- `ipAddress`: en la puerta local, la IP real del socket ya normalizada. En la remota, el **último** valor de `X-Forwarded-For` (el que agrega `tailscale serve`), si es una IP válida; si no, la del socket. Es **informativa**: nunca se usa para decidir. Se verifica en la etapa 9.
-- En los eventos de login por la puerta remota, si llega `Tailscale-User-Login`, se guarda en `details.tailscaleUser` (informativo).
+- `ipAddress`: en la puerta local, la IP real del socket ya normalizada. En la remota, el **último** valor de `X-Forwarded-For`, si es una IP válida; si no, la del socket. Es **informativa**: nunca se usa para decidir. **Verificado en la etapa 9** (ADR 009 sección 1): `tailscale serve` **reemplaza** ese encabezado por la IP de Tailscale del celular (`100.x` o `fd7a:115c:a1e0:…`), la misma que muestra la consola de Tailscale; la IP pública del celular no llega a la API.
+- En los eventos de login por la puerta remota, si llega `Tailscale-User-Login`, se guarda en `details.tailscaleUser` (informativo). Desde la etapa 9, también en los `ACCESS_DENIED` de la remota (ADR 009 sección 7). `tailscale serve` borra cualquier copia de ese encabezado que mande el cliente.
 - Se auditan: `LOGIN`, `LOGIN_FAILED` (con el motivo), `LOGIN_LOCKED` (una vez, al empezar el bloqueo; como máximo 1 por minuto por usuario o IP), `LOGOUT` y `ACCESS_DENIED` (como máximo 1 por minuto por usuario o IP; puerta local con IP fuera de `LOCAL_CIDRS`, y cada `403 LOCAL_ONLY`: sirve para ver si alguien intentó vender o manejar la caja desde un celular, por ejemplo uno perdido). El `403 LOCAL_ONLY` del login de un empleado se audita como `LOGIN_FAILED` (motivo `REMOTE_ROLE_NOT_ALLOWED`).
 - Los rechazos por `Host` y por CSRF van **solo al log** del servidor (no los genera un usuario del sistema y podrían llenar la tabla).
 
@@ -252,13 +255,15 @@ Si la IP de la PC cambia (sin reserva en el router), las tablets reciben `HOST_N
 
 ## 12. Tailscale (etapa 9): reglas y prohibiciones
 
-- Cuenta de Tailscale **a nombre del dueño del kiosco**, con verificación en dos pasos. El desarrollador, como administrador solo durante la instalación.
-- Aprobación manual de dispositivos; los celulares con vencimiento de clave.
-- Reglas de acceso (ACL): solo los usuarios dueño y encargado llegan a `tag:kiosco:443`. La PC con `tag:kiosco` y **sin** vencimiento de clave.
-- **Prohibido:** usar la PC como *subnet router* de la red del kiosco, como *exit node*, Tailscale **Funnel** (publicaría el sistema en internet), Tailscale SSH y la auto-aprobación de rutas.
-- Tailscale en Windows en modo "unattended"; verificar que `tailscale serve --bg` sobrevive al reinicio.
+**Detalle y configuración real en el ADR 009.** Lo que se fijó acá en la etapa 1 sigue valiendo y el ADR 009 lo concreta:
+
+- Cuenta de Tailscale **a nombre del dueño del kiosco** (decisión del dueño, 2026-11-18), con verificación en dos pasos. El desarrollador, como administrador solo durante la instalación (preferido: sin usuario propio; el dueño entra y el desarrollador lo guía).
+- Dispositivos: **el celular del dueño y el del encargado**, más la PC (decisión del dueño, 2026-11-18). Aprobación manual de dispositivos; los celulares con vencimiento de clave (180 días).
+- Reglas de acceso: solo esos usuarios llegan a `tag:kiosco` en `tcp:443`; la PC con `tag:kiosco` y **sin** vencimiento de clave, y sin ninguna regla que le permita iniciar conexiones. Política lista para pegar: ADR 009 sección 3.
+- **Prohibido:** usar la PC como *subnet router* o *exit node*, Tailscale **Funnel** (publicaría el sistema en internet), Tailscale SSH y la auto-aprobación de rutas. Además, la API rechaza los pedidos que lleguen por Funnel (ADR 009 sección 7).
+- Tailscale en Windows en modo desatendido, prendido por el **administrador de Windows** (los empleados no lo pueden cambiar); `tailscale serve --bg --https=443 http://127.0.0.1:3001` sobrevive al reinicio (ADR 009 sección 4).
 - MagicDNS + HTTPS con un nombre **neutro** para la PC (los nombres de los certificados son públicos).
-- Firewall de Windows: el puerto 3000 solo desde la subred del local; PostgreSQL con `listen_addresses = 'localhost'`; router sin puertos abiertos y UPnP revisado.
+- Firewall de Windows: el puerto 3000 solo desde la subred del local (sin reglas nuevas para Tailscale); PostgreSQL con `listen_addresses = 'localhost'`; router sin puertos abiertos y UPnP revisado.
 
 ## Consecuencias
 
@@ -279,14 +284,14 @@ Si la IP de la PC cambia (sin reserva en el router), las tablets reciben `HOST_N
 | Riesgo | Mitigación |
 |---|---|
 | Cookie sin `Secure` en el WiFi: alguien en esa red puede espiarla. | WiFi solo del personal, WPA2/WPA3 con clave fuerte que se cambia cuando se va alguien; tareas sensibles desde la PC; opción b) a futuro. |
-| La IP real de afuera depende de los encabezados de `tailscale serve`. | Solo es informativa; se verifica en la etapa 9. |
-| Celular perdido con sesión remota abierta. | Sesión de 4 h; quitar el celular de Tailscale y resetear la contraseña (sube `tokenVersion` y corta la sesión). Procedimiento en el manual de la etapa 9. |
+| La IP real de afuera depende de los encabezados de `tailscale serve`. | Solo es informativa. Verificado en el código de Tailscale (etapa 9): es la IP de Tailscale del celular; se confirma en la prueba real (ADR 009 sección 12). |
+| Celular perdido con sesión remota abierta. | Sesión de 4 h; quitar el celular de Tailscale y resetear la contraseña (sube `tokenVersion` y corta la sesión). Procedimiento completo: ADR 009 sección 9 (y el manual de la etapa 9). |
 | Probar muchas contraseñas rotando nombres de usuario (el límite es por usuario). | Desde afuera solo llegan los dispositivos aprobados en Tailscale; adentro, solo el personal. Si hiciera falta, se agrega un tope total por puerta (cambio chico). |
 | El contador de intentos se pierde al reiniciar la API. | Aceptado: nadie de afuera puede reiniciarla. |
 | Dentro del local, quien entra por `*.ts.net` queda como remoto. | Esperado; el manual indica entrar por la IP de la PC. |
 
 ## Pendientes
 
-- **Etapa 9:** verificar con `tailscale serve` real el `Host` que reenvía y los encabezados `X-Forwarded-For` y `Tailscale-User-Login`; ajustar solo la configuración si hace falta (riesgo R5 del plan).
+- **Etapa 9:** ~~verificar con `tailscale serve` real el `Host` que reenvía y los encabezados `X-Forwarded-For` y `Tailscale-User-Login`~~ verificado en el código de Tailscale (2026-12-17, ADR 009 sección 1): no hace falta cambiar nada. Queda confirmarlo con la versión instalada (ADR 009 sección 12).
 - **Etapa 5:** `UPLOAD_MAX_MB` y la primera ruta `body: 'multipart'`.
 - **Etapa 8:** medir `BCRYPT_COST` en la PC real; cargar `LOCAL_CIDRS` y `LOCAL_ALLOWED_HOSTS` reales; reserva de IP en el router; firewall de Windows.

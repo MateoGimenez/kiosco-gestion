@@ -272,3 +272,12 @@ Después de la revisión de `seguridad` de la etapa 8 (hallazgo **A1**: un emple
 | Menú "Sistema" (2026-12-10, interfaz) | Un ítem **"Sistema"** agrupa **Copias, Auditoría, Usuarios y Configuración**; cada uno lo sigue viendo solo quien ya lo veía. |
 
 H-87 y H-88 aparecieron al diseñar el cifrado (`requisitos.md` 7.12, `docs/api/copias-y-auditoria.md` 8.1); el dueño eligió a) en H-87 (la recomendada) y b) en H-88 (cada 6 meses, más seguido que la recomendación de una vez por año). Para la instalación hay que pedirle al dueño quién guarda cada copia de la clave y dónde (ADR 006 sección 13, datos 17 y 18).
+
+## Etapa 9: acceso remoto con Tailscale (decisión del dueño, 2026-11-18)
+
+| Tema | Decisión |
+|---|---|
+| Titular de la cuenta de Tailscale | **El dueño del kiosco** (no el desarrollador). |
+| Dispositivos autorizados | **El celular del dueño y el del encargado**, más la PC del kiosco. |
+
+Se aceptó la recomendación del plan (`plan.md` 5). Configuración en el ADR 009. Quedan pendientes **H-89** (usuario de Tailscale del encargado) y **H-90** (plan de Tailscale), `requisitos.md` 7.13.

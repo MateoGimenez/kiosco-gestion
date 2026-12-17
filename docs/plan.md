@@ -551,27 +551,30 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 **Requisitos:** NF-14, NF-15, NF-16 (verificación con acceso real), sección 3 de `requisitos.md` (acceso desde afuera), H-01 y PA-39 (según el ADR 003).
 
+**Diseño y contrato (tarea 1, 2026-12-17):** **ADR 009** (cuenta y política del tailnet lista para pegar, `tailscale serve` en Windows en modo desatendido, cookies y cabeceras, auditoría con la IP de Tailscale, celular perdido, sin internet, verificación en la PC real) y **`docs/api/acceso-remoto.md`** (tabla de las 90 rutas por puerta, cambios de backend y frontend, tests). Ajustes chicos en el ADR 003 (pendientes de `Host` y `X-Forwarded-For` cerrados; tabla del punto 6 completa). **Resultado de la revisión: ninguna ruta está mal restringida.**
+
 **Tablas:** ninguna.
 
 **Frenar y preguntar (antes de empezar):**
-- **Cuenta de Tailscale:** quién es el titular (recomendado: el dueño del kiosco, no el desarrollador) y qué celulares se autorizan (el del dueño y el del encargado).
+- ~~**Cuenta de Tailscale:** quién es el titular y qué celulares se autorizan.~~ **Resuelto por el dueño (2026-11-18, sección 5):** titular **el dueño del kiosco**; se autorizan **el celular del dueño y el del encargado** (más la PC del kiosco). Registrado en el ADR 009.
+- **Pendientes del dueño (aparecieron en la tarea 1):** **H-89** (con qué usuario de Tailscale entra el celular del encargado) y **H-90** (qué plan de Tailscale: el gratuito es solo para uso no comercial). Detalle en `requisitos.md` 7.13. **No frenan** las tareas 2, 3 y 5 (no cambian la API ni la pantalla); sí hay que tenerlas antes de configurar el tailnet real.
 
 **Tareas:**
 
 | Orden | Agente | Tarea |
 |---|---|---|
-| 1 | seguridad + arquitecto | Revisar el ADR 003 con la instalación real y definir las reglas de acceso de Tailscale (solo los dispositivos del dueño y del encargado llegan a la PC del kiosco). |
-| 2 | backend | Ajustes de cookie y HTTPS según el ADR; verificar que el middleware local/remoto funciona con direcciones reales de Tailscale; el login de un empleado desde afuera se rechaza. |
-| 3 | frontend (`/impeccable`) | Desde afuera, ocultar venta y caja y mostrar un aviso claro de "acceso remoto". |
-| 4 | documentacion | Manual: instalar Tailscale en la PC y en los celulares, entrar desde afuera, qué se puede y qué no, qué hacer si se pierde un celular (sacarlo de Tailscale y resetear la contraseña). |
+| 1 | seguridad + arquitecto | Revisar el ADR 003 con la instalación real y definir las reglas de acceso de Tailscale (solo los dispositivos del dueño y del encargado llegan a la PC del kiosco). **Parte del arquitecto hecha (2026-12-17):** ADR 009, `docs/api/acceso-remoto.md`, ajustes al ADR 003, H-89 y H-90. Falta la revisión de `seguridad`. |
+| 2 | backend | `docs/api/acceso-remoto.md` sección 5: **B1** rechazar en la puerta remota los pedidos con `Tailscale-Funnel-Request` (`403 NETWORK_NOT_ALLOWED`, auditado); **B2** campo `access` en `GET /api/health`; **B3** `tailscaleUser` en los `ACCESS_DENIED` de la remota; **B4** `deploy/windows/tailscale-setup.ps1`; **B5** comentarios de `REMOTE_*` en `.env.example`. Cookies, HTTPS, middleware local/remoto y rechazo del empleado **ya están** y no cambian. |
+| 3 | frontend (`/impeccable`) | `docs/api/acceso-remoto.md` sección 6: ocultar "Vender" en el menú y en Inicio (F1, F2), texto nuevo del aviso de acceso remoto (F3), aviso en el login con `access` de `/api/health` (F4), no aterrizar en `/vender` (F5), mensajes de `LOCAL_ONLY` y `LOGIN_LOCKED` según la puerta (F6, F7); verificar las pantallas que ya apagan acciones (V) y que todo se use bien en el celular. |
+| 4 | documentacion | Manual: instalar Tailscale en la PC y en los celulares (guía de instalación nueva a partir del ADR 009 secciones 2 a 5, con el script `tailscale-setup.ps1`), entrar desde afuera, qué se puede y qué no, qué hacer si se pierde un celular (ADR 009 sección 9: sacarlo de Tailscale, resetear o cambiar la contraseña, cambiar la clave del WiFi si la tenía guardada). |
 | 5 | qa | Tests (abajo). |
 | 6 | seguridad | Revisión (abajo). |
 
 **Tests de QA:**
-- Integración: pedidos por la **puerta remota** (ADR 003) → venta, caja, pagos con efectivo de la caja, anulaciones, crear usuarios y resetear contraseñas dan `403 LOCAL_ONLY`; reportes, precios, compras, configuración, aumentos masivos, importación y notas de cierre funcionan; un empleado desde afuera → 403; un equipo de Tailscale que apunta directo a la puerta local → `403 NETWORK_NOT_ALLOWED`.
-- Prueba manual: desde un celular con datos móviles (sin el WiFi del local), entrar, ver un reporte, cambiar un precio e intentar abrir la caja (rechazado). Cortar internet en el local: se sigue vendiendo en la PC del mostrador.
+- Integración: pedidos por la **puerta remota** (ADR 003) → venta, caja, pagos con efectivo de la caja, anulaciones, crear usuarios y resetear contraseñas dan `403 LOCAL_ONLY`; reportes, precios, compras, configuración, aumentos masivos, importación y notas de cierre funcionan; un empleado desde afuera → 403; un equipo de Tailscale que apunta directo a la puerta local → `403 NETWORK_NOT_ALLOWED`. Lista completa (I-1 a I-17, con cuáles ya existen y cuáles son nuevos), cómo se simula la puerta remota sin Tailscale y los tests de pantalla: `docs/api/acceso-remoto.md` sección 7.
+- Prueba manual: desde un celular con datos móviles (sin el WiFi del local), entrar, ver un reporte, cambiar un precio e intentar abrir la caja (rechazado). Cortar internet en el local: se sigue vendiendo en la PC del mostrador. Con Tailscale real, además, la lista del ADR 009 sección 12.
 
-**Seguridad revisa en especial:** que no haya puertos abiertos en el router, reglas de acceso de Tailscale, HTTPS de punta a punta, cookies, límite de intentos de login desde afuera, auditoría con IP remota y el procedimiento ante un celular perdido.
+**Seguridad revisa en especial:** que no haya puertos abiertos en el router, reglas de acceso de Tailscale (ADR 009 sección 3), HTTPS de punta a punta, cookies, límite de intentos de login desde afuera, auditoría con IP remota y el procedimiento ante un celular perdido (ADR 009 sección 9). Además: que los empleados no puedan cambiar Tailscale en la PC compartida (modo desatendido del administrador) y el rechazo de Funnel.
 
 **Cómo probarlo (dueño):**
 1. Instalar Tailscale en la PC de prueba y en el celular siguiendo el manual.
@@ -609,7 +612,7 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | 5 | Saldo inicial con proveedores y correcciones manuales de la cuenta corriente (¿se permiten?, ¿quién?). | Un movimiento de saldo inicial al instalar y correcciones con motivo, solo el dueño. |
 | 8 | Stock de productos que ya existen al importar desde Excel. | Ignorarlo; el stock se corrige con un ajuste. |
 | 8 | Datos para la instalación (cuenta de Google Drive, categorías y márgenes, % de recargo, hora de corte, usuarios, planilla de productos). | Pedirlos al cliente antes de la entrega final. |
-| 9 | Titular de la cuenta de Tailscale y celulares autorizados. | El dueño del kiosco como titular; celulares del dueño y del encargado. |
+| 9 | Titular de la cuenta de Tailscale y celulares autorizados. | El dueño del kiosco como titular; celulares del dueño y del encargado. **Aceptada (2026-11-18); registrada en el ADR 009.** |
 
 ---
 

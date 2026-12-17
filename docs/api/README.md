@@ -168,10 +168,10 @@ Las acciones sensibles (NF-08) guardan un registro en `AuditLog` con quién, cu�
 
 | Situación | Respuesta |
 |---|---|
-| API y base de datos andando | `200` `{ "status": "ok" }` |
+| API y base de datos andando | `200` `{ "status": "ok", "access": "LOCAL" }` (o `"REMOTE"`: la puerta por la que entró el pedido; campo agregado en la etapa 9, `acceso-remoto.md` 2) |
 | La base no responde | `503` `{ "error": { "code": "DATABASE_UNAVAILABLE", "message": "No se puede conectar con la base de datos." } }` |
 
-No devuelve versiones, nombres de servidor ni otros datos internos.
+No devuelve versiones, nombres de servidor ni otros datos internos (`access` no lo es: quien pregunta ya sabe por dónde entró).
 
 ## 10. Plantilla para los documentos de cada módulo
 
