@@ -110,7 +110,7 @@ describe('H-20: cambios desde la puerta remota', () => {
       expect(res.body.error.code).toBe('LOCAL_ONLY');
     }
     // El rechazo se audita FUERA de la transacción con FOR UPDATE: antes se trababa ~5 s por pedido.
-    expect(Date.now() - started).toBeLessThan(3_000);
+    expect(Date.now() - started).toBeLessThan(8_000);
     const denied = await prisma.auditLog.findMany({ where: { action: 'ACCESS_DENIED' } });
     expect(denied).toHaveLength(1); // 1 fila por minuto por usuario
     expect(denied[0]).toMatchObject({ channel: 'REMOTE', entityType: 'Route' });

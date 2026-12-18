@@ -200,6 +200,19 @@ describe('I-13: usuario de Tailscale en ACCESS_DENIED', () => {
     });
   });
 
+  it('también toma Tailscale_User_Login (guion bajo), solo para anotar', async () => {
+    const { door, cookie } = await ownerOnRemote();
+    await door
+      .post(
+        '/api/users',
+        { username: 'n', fullName: 'N', role: 'MANAGER', password: 'clave-inicial-1' },
+        cookie,
+      )
+      .set('Tailscale_User_Login', 'dueno@example.com');
+    const [row] = await denied();
+    expect(row!.details).toEqual({ reason: 'LOCAL_ONLY', tailscaleUser: 'dueno@example.com' });
+  });
+
   it('sin el encabezado, no hay tailscaleUser', async () => {
     const { door, cookie } = await ownerOnRemote();
     await door.post(

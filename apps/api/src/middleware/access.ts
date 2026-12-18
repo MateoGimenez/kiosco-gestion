@@ -4,15 +4,10 @@ import { ERROR_CODES } from '@kiosco/shared';
 import { auditContext, writeAuditThrottled } from '../audit';
 import type { AppContext } from '../context';
 import { AppError } from '../errors';
-import { auditIp, hostnameOf, isLocalAddress, parseCidrs } from '../network';
+import { auditIp, hostnameOf, isLocalAddress, normalizeHeaderName, parseCidrs } from '../network';
 
 /** Encabezados que agrega un proxy (`tailscale serve`): una pantalla o tablet del local nunca los manda. */
 const PROXY_HEADERS = ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'forwarded'];
-
-/** Nombre de encabezado normalizado: minúsculas y `_` como `-` (así lo trata Tailscale). */
-function normalizedName(name: string): string {
-  return name.toLowerCase().replaceAll('_', '-');
-}
 
 /**
  * Nombres (saneados y acotados, para la auditoría) de los encabezados de proxy o de Tailscale
@@ -21,7 +16,7 @@ function normalizedName(name: string): string {
 function proxyHeadersOf(req: Request): string[] {
   const found: string[] = [];
   for (const raw of Object.keys(req.headers)) {
-    const name = normalizedName(raw);
+    const name = normalizeHeaderName(raw);
     if (PROXY_HEADERS.includes(name) || name.startsWith('tailscale-')) {
       found.push(name.replace(/[^a-z0-9-]/g, '?').slice(0, 40));
     }
@@ -31,7 +26,9 @@ function proxyHeadersOf(req: Request): string[] {
 
 /** ¿El pedido viene marcado como Funnel (internet)? Cualquier valor; `_` vale como `-`. */
 function isFunnelRequest(req: Request): boolean {
-  return Object.keys(req.headers).some((raw) => normalizedName(raw) === 'tailscale-funnel-request');
+  return Object.keys(req.headers).some(
+    (raw) => normalizeHeaderName(raw) === 'tailscale-funnel-request',
+  );
 }
 
 /**

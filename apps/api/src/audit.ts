@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import type { Request } from 'express';
 import type { Logger } from 'pino';
 import type { AccessChannel, Prisma, PrismaClient } from './generated/client';
-import { auditIp } from './network';
+import { auditIp, normalizeHeaderName } from './network';
 
 /** Cliente de Prisma o transacción: así se puede auditar dentro de la misma transacción. */
 export type Db = PrismaClient | Prisma.TransactionClient;
@@ -39,7 +39,11 @@ export function auditContext(req: Request): {
   tailscaleUser?: string;
 } {
   const forwarded = req.headers['x-forwarded-for'];
-  const tailscale = req.headers['tailscale-user-login'];
+  // Solo para anotar: acepta también `Tailscale_User_Login` (Tailscale trata `_` como `-`).
+  const tailscale = Object.entries(req.headers)
+    .filter(([name]) => normalizeHeaderName(name) === 'tailscale-user-login')
+    .map(([, value]) => value)
+    .find((value): value is string => typeof value === 'string' && value !== '');
   return {
     channel: req.access === 'remote' ? 'REMOTE' : 'LOCAL',
     ipAddress: auditIp(
@@ -47,9 +51,7 @@ export function auditContext(req: Request): {
       req.socketAddress,
       Array.isArray(forwarded) ? forwarded.join(',') : forwarded,
     ),
-    ...(req.access === 'remote' && typeof tailscale === 'string' && tailscale
-      ? { tailscaleUser: tailscale.slice(0, 100) }
-      : {}),
+    ...(req.access === 'remote' && tailscale ? { tailscaleUser: tailscale.slice(0, 100) } : {}),
   };
 }
 

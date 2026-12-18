@@ -65,3 +65,8 @@ export function auditIp(
   }
   return normalizeIp(socketAddress);
 }
+
+/** Nombre de encabezado normalizado: minúsculas y `_` como `-` (así lo trata Tailscale). */
+export function normalizeHeaderName(name: string): string {
+  return name.toLowerCase().replaceAll('_', '-');
+}
