@@ -13,6 +13,7 @@ Necesitás:
 
 - Otro dispositivo para entrar a Tailscale: una computadora o **otro celular** tuyo, desde cualquier navegador. No hace falta estar en el WiFi del local.
 - La **cuenta de Tailscale** (Google, Microsoft o Apple) que tenía el celular.
+- Los **códigos de recuperación** de la verificación en dos pasos de esa cuenta. Si la app de códigos estaba en el celular perdido, **sin los códigos no se puede entrar a la consola** y no se puede hacer el paso 1. Por eso conviene tenerlos guardados fuera del celular (en papel, por ejemplo).
 - Tu **contraseña del sistema**, o la de la PC del mostrador.
 
 ## Paso 1: sacar el celular de Tailscale
@@ -85,7 +86,7 @@ Solo el **dueño** puede ver la auditoría (guía 39).
    - **Ingreso fallido** o **Acceso rechazado**: intentos que no fueron del dueño o del encargado.
    - **Cambio de contraseña**: que no lo haya hecho alguien que no sea vos.
    - **Acceso rechazado**: alguien intentó hacer algo que solo se hace en el local (vender, abrir la caja, ajustar stock, crear un usuario). Esos intentos aparecen resaltados.
-5. Para saber **qué celular** fue, mirá la **IP** de la fila: la de Tailscale empieza con `100.`. Es la misma que aparece en **Machines** de la consola. Si la IP coincide con el celular perdido, esas filas son de ese celular.
+5. La **IP** de la fila (la de Tailscale empieza con `100.`) y el usuario de Tailscale de los datos técnicos son **datos informativos, no prueba**: un programa que corra en la PC del kiosco puede mandar datos inventados. No alcanzan por sí solos para culpar a alguien. Lo que sí es seguro: una fila con IP `127.0.0.1` y **sin** usuario de Tailscale vino de la propia PC.
 
 Si encontrás acciones que no reconocés, anotá la fecha y la hora, y avisá al técnico.
 

@@ -32,7 +32,7 @@ Pedile al dueño lo siguiente. Los campos están en la [lista de datos del clien
 3. Pegar la política de acceso.
 4. Invitar al encargado como Miembro.
 5. Dar de alta la PC del kiosco, con su etiqueta, como administrador de Windows.
-6. Prender el acceso en el `.env` y correr el script `tailscale-setup.ps1`.
+6. Escribir el `.env` (primero) y después correr el script `tailscale-setup.ps1`. El script se niega si el `.env` no está listo.
 7. Revisar el firewall de Windows (no filtra lo que entra por Tailscale).
 8. Apagar UPnP en el router, si se tiene acceso.
 9. Aprobar los celulares del dueño y del encargado.
@@ -102,11 +102,14 @@ Todo esto se hace con la **sesión del administrador de Windows**, nunca con el 
 > [!TIP]
 > **Alternativa sin abrir la cuenta del dueño en la PC:** el dueño genera desde su celular una **clave de un solo uso**, ya etiquetada con `tag:kiosco` y de vencimiento corto, y con esa clave se da de alta la PC. (comprobar en la PC)
 
-## Paso 5: prender el modo seguro y el acceso (script)
+## Paso 5: prender el modo seguro y el acceso (`.env` y después script)
 
 Hay un script que hace todo lo de la PC: `deploy\windows\tailscale-setup.ps1`. Se corre **como el mismo administrador de Windows que instaló Tailscale**.
 
-### 5.1. Poner los valores en el `.env`
+> [!IMPORTANT]
+> **El `.env` va antes que el script.** El script no arranca si el `.env` no existe, si `REMOTE_ENABLED` no es `true` o si `REMOTE_HOST` no es igual al nombre de Tailscale de la PC. Se niega y no cambia nada.
+
+### 5.1. Poner los valores en el `.env` (primero)
 
 En `C:\kiosco\app\.env`, solo estas cuatro variables (las demás no se tocan acá):
 
@@ -122,24 +125,29 @@ REMOTE_PORT=3001
 
 ### 5.2. Correr el script
 
-Abrí PowerShell **como administrador** (guía 06, paso 2), parado en `C:\kiosco\app`:
+Abrí PowerShell **como administrador** (guía 06, paso 2), parado en `C:\kiosco\app`, y con el `.env` ya escrito (paso 5.1):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\windows\tailscale-setup.ps1
 ```
 
-Lo que hace el script:
+Lo que hace el script, **en este orden**:
 
-1. Aplica la configuración de la PC con todo lo prohibido apagado: sin SSH, sin salida por otro equipo (exit node), sin rutas anunciadas, sin interfaz web, sin informe de la PC a la consola. Prende el **modo desatendido**, así Tailscale sigue andando aunque nadie inicie sesión, y solo el administrador puede cambiarlo.
-2. Publica la puerta **remota** de la API en el puerto 443 con HTTPS: `tailscale serve --bg --https=443 http://127.0.0.1:3001`. Nunca la puerta local (3000), nunca `funnel`.
-3. **Verifica** lo que quedó. Si algo no es exacto, sale con error y no deja nada a medias. Lo que controla:
+1. **Revisa antes de tocar nada.** Si algo no está bien, se niega y no cambia nada:
+   - Usa **solo** `C:\Program Files\Tailscale\tailscale.exe`, y solo si su firma es válida y de **Tailscale Inc.**
+   - Exige el `.env` con `REMOTE_ENABLED=true` y con `REMOTE_HOST` igual al nombre de Tailscale de la PC.
+   - Si ya hay algo publicado con `tailscale serve` distinto de lo esperado, se niega. **No lo borra**: hay que revisarlo y correr `tailscale serve reset` a mano (paso 9), y después volver a correr el script.
+2. **Aplica la configuración de la PC**, con todo lo prohibido apagado: sin SSH, sin salida por otro equipo (exit node), sin rutas anunciadas, sin interfaz web, sin informe de la PC a la consola. Prende el **modo desatendido**, así Tailscale sigue andando aunque nadie inicie sesión, y solo el administrador puede cambiarlo.
+   - `--auto-update=true`: Tailscale se actualiza solo, porque es lo único de la PC conectado a internet.
+   - `--remote-config=false`: **requisito**. La configuración de la PC no se puede cambiar desde la consola de Tailscale.
+   - `--accept-dns=false` **no** se aplica. Solo se agrega si la prueba de la máquina virtual (ADR 009, sección 12) lo aprueba.
+3. **Publica** la puerta **remota** de la API en el puerto 443 con HTTPS: `tailscale serve --bg --https=443 http://127.0.0.1:3001`. Nunca la puerta local (3000), nunca `funnel`.
+4. **Valida** lo que quedó. Si la validación final falla, **apaga lo publicado** y sale con error: no deja nada a medias. Lo que controla:
    - Que el 443 sea el **único** puerto publicado, con la ruta `/` y nada más.
    - Que no haya reenvío de TCP ni Funnel.
    - Que las preferencias de Tailscale estén como tienen que estar.
    - Que el nombre de la PC sea igual a `REMOTE_HOST`, y que `REMOTE_ENABLED` sea `true`.
-4. Del `.env` solo lee las variables `REMOTE_*`. No muestra nada más.
-
-Si la PC ya tenía **otra cosa publicada** con `tailscale serve`, el script **no la borra**: avisa, y se corrige a mano con `tailscale serve reset` (paso 9).
+5. Del `.env` solo lee las variables `REMOTE_*`. No muestra nada más.
 
 Después, reiniciar el servicio para que la API tome el `.env`:
 
@@ -173,7 +181,7 @@ En `tailscale debug prefs` tienen que estar estos valores:
 | `RunWebClient` | `false` |
 | `ShieldsUp` | `false` |
 
-(comprobar en la PC)
+Y `remote-config` en `false`: la configuración de la PC no se cambia desde la consola de Tailscale. (comprobar en la PC)
 
 Y con el **usuario del día a día** (no administrador), estos comandos tienen que **fallar** (la PC está en modo desatendido): `tailscale down`, `tailscale logout`, `tailscale funnel 443`, `tailscale serve reset`. El acceso remoto tiene que seguir andando después. (comprobar en la PC)
 

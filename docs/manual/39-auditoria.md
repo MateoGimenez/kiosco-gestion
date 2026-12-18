@@ -88,8 +88,11 @@ Cuando alguien entra desde afuera, la fila tiene **Puerta: Remota**. Las accione
 
 Para saber de **dónde** vino:
 
-- **IP que empieza con `100.`**: es un **celular** (la dirección de Tailscale). Es la misma que aparece en la consola de Tailscale, en **Machines**. Si no la reconocés, seguí la [guía 41](41-si-se-pierde-un-celular.md).
+- **IP que empieza con `100.`**: es la dirección de Tailscale del celular. Es la misma que aparece en la consola de Tailscale, en **Machines**.
 - **IP `127.0.0.1`**: vino de **la propia PC del kiosco**, no de un celular.
+
+> [!WARNING]
+> **La IP `100.` y el usuario de Tailscale que muestra la auditoría son datos informativos, no prueba.** Un programa que corra en la propia PC del kiosco puede mandar una IP o un usuario inventados. Por eso **no alcanzan por sí solos para culpar a alguien**. Lo que sí es seguro: si la fila tiene IP `127.0.0.1` y **no** tiene usuario de Tailscale, vino de la PC. Si no reconocés un acceso, seguí la [guía 41](41-si-se-pierde-un-celular.md) y avisá al técnico.
 
 > [!IMPORTANT]
 > **Un "Ingreso fallido" de la Puerta Remota con IP `127.0.0.1`, y sin usuario de Tailscale en los datos técnicos, vino de la propia PC del kiosco, no de un celular.** Puede ser un programa de la PC que intentó entrar. Esto puede bloquear por 15 minutos el ingreso remoto del dueño o del encargado, pero no les da ningún permiso, y en el local siguen entrando. Si no sabés por qué pasó, avisá al técnico. (comprobar en la PC)
