@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
 
 // Ruta explícita a la raíz: los scripts corren dentro de apps/api. No pisa variables ya definidas.
 const rootEnv = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../.env');
@@ -30,6 +30,10 @@ export default defineConfig({
     seed: 'tsx prisma/seed.ts',
   },
   datasource: {
-    url: env(urlVar),
+    // No se usa `env()` de prisma/config: lanza un error si la variable no existe, y `prisma generate` (que corre en el
+    // `postinstall` de `npm ci`) no se conecta y no la necesita. Con '' (vacío), `generate` funciona sin .env; los
+    // comandos que sí se conectan (migrate, db seed, db execute) fallan con un error claro de Prisma por URL vacía.
+    // En runtime la aplicación no usa este archivo: se conecta con el adapter de pg y DATABASE_URL (src/db/prisma.ts).
+    url: process.env[urlVar] ?? '',
   },
 });

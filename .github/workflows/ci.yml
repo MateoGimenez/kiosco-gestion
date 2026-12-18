@@ -104,6 +104,16 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # Regresión del error 1 del ADR 009: `prisma generate` (lo corre el postinstall de `npm ci`) no debe pedir
+      # DATABASE_URL ni .env. Se sacan las variables del entorno de ESTE paso y se comprueba que no haya .env en la raíz.
+      - name: Prisma generate sin DATABASE_URL ni .env
+        run: |
+          set -euo pipefail
+          test ! -e .env || { echo "No debe existir .env en la raíz para esta prueba"; exit 1; }
+          rm -rf apps/api/src/generated
+          env -u DATABASE_URL -u DATABASE_URL_TEST -u MIGRATION_DATABASE_URL -u PRISMA_TARGET npm run db:generate -w @kiosco/api
+          test -f apps/api/src/generated/client.ts
+
       - name: Lint
         run: npm run lint
 
