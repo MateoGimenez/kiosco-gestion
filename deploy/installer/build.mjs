@@ -1,5 +1,11 @@
 // Armado de KioscoSetup.exe (ADR 009, secciones 1 y 6).
 // Uso: npm run instalador   (opciones: --skip-install, --skip-build, --skip-iscc)
+// Variantes para probar la actualización (reusan el staging del armado normal y solo recompilan Inno):
+//   --solo-inno            no baja piezas ni rearma el staging: usa build/instalador/staging ya armado
+//   --version <x.y.z>      pisa la versión del instalador y de instalacion.json (la de la app sale de package.json)
+//   --migracion-rota       agrega, SOLO en este armado, una migración al final cuyo SQL falla (SELECT 1/0)
+//   --salida <nombre.exe>  nombre del archivo final (por defecto KioscoSetup.exe)
+// KIOSCO_DOCKER_OPTS (opcional): opciones extra para `docker run` de Inno, separadas por espacios.
 // Un solo comando: baja y verifica las piezas, compila el monorepo, arma la carpeta de la app
 // de producción para Windows x64 y compila kiosco.iss con Inno Setup 7.
 import { createHash } from 'node:crypto';
@@ -41,7 +47,29 @@ const args = new Set(process.argv.slice(2));
 const ES_WINDOWS = platform() === 'win32';
 const versions = JSON.parse(readFileSync(join(AQUI, 'versions.json'), 'utf8'));
 const pkg = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8'));
-const VERSION = pkg.version;
+function argValue(name) {
+  const a = process.argv.slice(2);
+  const i = a.indexOf(name);
+  if (i < 0) return null;
+  if (i + 1 >= a.length || a[i + 1].startsWith('--')) {
+    console.error(`ERROR: ${name} necesita un valor`);
+    process.exit(1);
+  }
+  return a[i + 1];
+}
+const VERSION_APP = pkg.version;
+const VERSION = argValue('--version') || pkg.version;
+const SALIDA_EXE = argValue('--salida') || 'KioscoSetup.exe';
+const SOLO_INNO = args.has('--solo-inno');
+const MIGRACION_ROTA = args.has('--migracion-rota');
+if (!/^\d+\.\d+\.\d+$/.test(VERSION)) {
+  console.error(`ERROR: versión inválida: ${VERSION}`);
+  process.exit(1);
+}
+if (!/^[\w.-]+\.exe$/.test(SALIDA_EXE)) {
+  console.error(`ERROR: --salida tiene que ser un nombre de archivo .exe: ${SALIDA_EXE}`);
+  process.exit(1);
+}
 
 const t0 = Date.now();
 const lap = (txt) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s] ${txt}`);
@@ -313,7 +341,17 @@ function buildProdModules() {
 }
 
 async function main() {
-  console.log(`Armando KioscoSetup ${VERSION} (${ES_WINDOWS ? 'Windows' : 'Linux/macOS'})\n`);
+  console.log(
+    `Armando ${SALIDA_EXE} ${VERSION} (${ES_WINDOWS ? 'Windows' : 'Linux/macOS'})${SOLO_INNO ? ' [solo Inno]' : ''}${MIGRACION_ROTA ? ' [migración rota]' : ''}\n`,
+  );
+  if (SOLO_INNO) {
+    if (!existsSync(join(STAGING, 'app')) || !existsSync(join(STAGING, 'scripts')))
+      fail(
+        '--solo-inno necesita el staging del armado normal (build/instalador/staging). Corré primero npm run instalador.',
+      );
+    await compilarInno();
+    return;
+  }
   // (a) piezas
   const p = {};
   p.node = await fetchPiece('Node.js', versions.node.url, versions.node.sha256);
@@ -430,6 +468,7 @@ async function main() {
     JSON.stringify(
       {
         version: VERSION,
+        versionApp: VERSION_APP,
         node: versions.node.version,
         postgresql: versions.postgresql.version,
         pgMajor: Number(versions.postgresql.version.split('.')[0]),
@@ -442,52 +481,86 @@ async function main() {
   );
   lap('staging: listo');
   if (args.has('--skip-iscc')) return;
+  await compilarInno();
+}
 
-  // (d) Inno Setup
-  mkdirSync(join(SALIDA, 'out'), { recursive: true });
-  copyFileSync(join(AQUI, 'kiosco.iss'), join(SALIDA, 'kiosco.iss'));
-  rmrf(join(SALIDA, 'assets'));
-  cpSync(join(AQUI, 'assets'), join(SALIDA, 'assets'), { recursive: true });
-  const defs = [`/DKioscoVersion=${VERSION}`, '/DStagingDir=staging', '/DOutDir=out'];
-  lap('compilando con Inno Setup (puede tardar varios minutos)');
-  if (ES_WINDOWS) {
-    const candidatos = [
-      process.env.ISCC,
-      'C:\\Program Files (x86)\\Inno Setup 7\\ISCC.exe',
-      'C:\\Program Files\\Inno Setup 7\\ISCC.exe',
-      process.env.LOCALAPPDATA &&
-        join(process.env.LOCALAPPDATA, 'Programs', 'Inno Setup 7', 'ISCC.exe'),
-    ].filter(Boolean);
-    const iscc = candidatos.find((c) => existsSync(c));
-    if (!iscc)
-      fail(
-        'No encontré ISCC.exe de Inno Setup 7. Instalalo o definí la variable ISCC con su ruta.',
-      );
-    run(iscc, [...defs, 'kiosco.iss'], { cwd: SALIDA });
-  } else {
-    // La carpeta montada la escribe el usuario del contenedor: se abre a todos.
-    chmodSync(SALIDA, 0o777);
-    chmodSync(join(SALIDA, 'out'), 0o777);
-    run('docker', [
-      'run',
-      '--rm',
-      '-v',
-      `${SALIDA}:/work`,
-      versions.innoSetup.dockerImage,
-      ...defs,
-      'kiosco.iss',
-    ]);
-  }
-  const exe = join(SALIDA, 'out', 'KioscoSetup.exe');
-  if (!existsSync(exe)) fail('ISCC terminó pero no generó KioscoSetup.exe');
-  const final = join(SALIDA, 'KioscoSetup.exe');
-  renameSync(exe, final);
-  const hash = await sha256File(final);
-  writeFileSync(join(SALIDA, 'KioscoSetup.sha256'), `${hash}  KioscoSetup.exe\n`);
-  lap(`LISTO: ${final}`);
-  console.log(
-    `Tamaño: ${(statSync(final).size / 1048576).toFixed(1)} MB\nSHA-256: ${hash}\nTiempo total: ${((Date.now() - t0) / 60000).toFixed(1)} min`,
+// Compila kiosco.iss con lo que haya en el staging. Con --version y --migracion-rota ajusta el staging solo para este
+// armado y lo deja como estaba al terminar.
+async function compilarInno() {
+  const piezasPath = join(STAGING, 'scripts/piezas.json');
+  const piezasOriginal = existsSync(piezasPath) ? readFileSync(piezasPath, 'utf8') : null;
+  const rotaDir = join(
+    STAGING,
+    'app/apps/api/prisma/migrations/20991231000000_migracion_rota_de_prueba',
   );
+  rmrf(rotaDir); // por si un armado anterior se cortó con la migración rota puesta
+  try {
+    if (piezasOriginal) {
+      const j = JSON.parse(piezasOriginal);
+      j.version = VERSION;
+      writeFileSync(piezasPath, JSON.stringify(j, null, 2));
+    }
+    if (MIGRACION_ROTA) {
+      mkdirSync(rotaDir, { recursive: true });
+      writeFileSync(
+        join(rotaDir, 'migration.sql'),
+        '-- Migración de PRUEBA que falla a propósito (solo en KioscoSetup-rota.exe): división por cero.\nSELECT 1/0;\n',
+      );
+      lap('migración rota agregada al staging (solo para este armado)');
+    }
+    // (d) Inno Setup
+    mkdirSync(join(SALIDA, 'out'), { recursive: true });
+    copyFileSync(join(AQUI, 'kiosco.iss'), join(SALIDA, 'kiosco.iss'));
+    rmrf(join(SALIDA, 'assets'));
+    cpSync(join(AQUI, 'assets'), join(SALIDA, 'assets'), { recursive: true });
+    const defs = [`/DKioscoVersion=${VERSION}`, '/DStagingDir=staging', '/DOutDir=out'];
+    lap('compilando con Inno Setup (puede tardar varios minutos)');
+    if (ES_WINDOWS) {
+      const candidatos = [
+        process.env.ISCC,
+        'C:\\Program Files (x86)\\Inno Setup 7\\ISCC.exe',
+        'C:\\Program Files\\Inno Setup 7\\ISCC.exe',
+        process.env.LOCALAPPDATA &&
+          join(process.env.LOCALAPPDATA, 'Programs', 'Inno Setup 7', 'ISCC.exe'),
+      ].filter(Boolean);
+      const iscc = candidatos.find((c) => existsSync(c));
+      if (!iscc)
+        fail(
+          'No encontré ISCC.exe de Inno Setup 7. Instalalo o definí la variable ISCC con su ruta.',
+        );
+      run(iscc, [...defs, 'kiosco.iss'], { cwd: SALIDA });
+    } else {
+      // La carpeta montada la escribe el usuario del contenedor: se abre a todos.
+      chmodSync(SALIDA, 0o777);
+      chmodSync(join(SALIDA, 'out'), 0o777);
+      run('docker', [
+        'run',
+        '--rm',
+        ...(process.env.KIOSCO_DOCKER_OPTS || '').split(/\s+/).filter(Boolean),
+        '-v',
+        `${SALIDA}:/work`,
+        versions.innoSetup.dockerImage,
+        ...defs,
+        'kiosco.iss',
+      ]);
+    }
+    const exe = join(SALIDA, 'out', 'KioscoSetup.exe');
+    if (!existsSync(exe)) fail('ISCC terminó pero no generó KioscoSetup.exe');
+    const final = join(SALIDA, SALIDA_EXE);
+    renameSync(exe, final);
+    const hash = await sha256File(final);
+    writeFileSync(
+      join(SALIDA, SALIDA_EXE.replace(/\.exe$/, '.sha256')),
+      `${hash}  ${SALIDA_EXE}\n`,
+    );
+    lap(`LISTO: ${final}`);
+    console.log(
+      `Tamaño: ${(statSync(final).size / 1048576).toFixed(1)} MB\nSHA-256: ${hash}\nTiempo total: ${((Date.now() - t0) / 60000).toFixed(1)} min`,
+    );
+  } finally {
+    rmrf(rotaDir);
+    if (piezasOriginal) writeFileSync(piezasPath, piezasOriginal);
+  }
 }
 
 main().catch((e) => fail(e.stack || String(e)));

@@ -31,6 +31,9 @@ jobs:
     name: Armar KioscoSetup.exe
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # El Wine de la imagen de Inno Setup necesita llamadas que el perfil seccomp por defecto de Docker bloquea en el runner.
+      KIOSCO_DOCKER_OPTS: --security-opt seccomp=unconfined
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,12 +58,24 @@ jobs:
       - name: Armar el instalador
         run: npm run instalador
 
+      # Variantes para probar la actualización (reusan el staging y solo recompilan Inno):
+      #   nueva = versión mayor; rota = versión aún mayor + una migración que falla a propósito.
+      - name: Armar las variantes para probar la actualización
+        run: |
+          V=$(node -p "require('./package.json').version")
+          NUEVA=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number);console.log([a,b,c+1].join('.'))" "$V")
+          ROTA=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number);console.log([a,b,c+2].join('.'))" "$V")
+          node deploy/installer/build.mjs --solo-inno --version "$NUEVA" --salida KioscoSetup-nueva.exe
+          node deploy/installer/build.mjs --solo-inno --version "$ROTA" --migracion-rota --salida KioscoSetup-rota.exe
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KioscoSetup
           path: |
             build/instalador/KioscoSetup.exe
             build/instalador/KioscoSetup.sha256
+            build/instalador/KioscoSetup-nueva.exe
+            build/instalador/KioscoSetup-rota.exe
           retention-days: 14
 
   probar:
@@ -88,6 +103,7 @@ jobs:
 
       - name: Escenarios de instalación
         shell: powershell
+        timeout-minutes: 68
         run: |
           $ErrorActionPreference = 'Continue'
           $out = "$env:RUNNER_TEMP\resultados"
