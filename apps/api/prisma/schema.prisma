@@ -325,6 +325,15 @@ model Setting {
   priceRoundingStep        Decimal  @default(10.00) @map("price_rounding_step") @db.Decimal(14, 2)
   /// Hora de corte del día de trabajo, en minutos desde las 00:00 (360 = 06:00) (PA-32).
   businessDayCutoffMinutes Int      @default(360) @map("business_day_cutoff_minutes")
+  /// Carpeta de las copias (ADR 009 sección 11). NULL = BACKUP_DIR del .env.
+  backupDir                String?  @map("backup_dir") @db.VarChar(260)
+  /// Segunda carpeta (pendrive). NULL = BACKUP_EXTRA_DIR del .env.
+  backupExtraDir           String?  @map("backup_extra_dir") @db.VarChar(260)
+  /// Clave pública age (age1pq1...) de las copias. CHECK de formato y trigger BACKUP_KEY_LOCKED (migración
+  /// installer_settings): una vez puesta, solo el dueño de la tabla puede cambiarla o borrarla.
+  backupAgeRecipient       String?  @map("backup_age_recipient")
+  /// Acceso desde otros dispositivos del local (solo con NETWORK_ACCESS_MODE=settings).
+  networkAccessEnabled     Boolean  @default(false) @map("network_access_enabled")
   updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   /// Quién la cambió por última vez.
   updatedById              Int?     @map("updated_by_id")

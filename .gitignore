@@ -43,3 +43,6 @@ playwright/.auth/
 !.vscode/extensions.json
 .idea/
 Thumbs.db
+
+# Lanzador compilado (se arma con deploy/installer/launcher/build.sh o build.ps1)
+deploy/installer/launcher/bin/
