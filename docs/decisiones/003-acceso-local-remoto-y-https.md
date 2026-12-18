@@ -258,12 +258,13 @@ Si la IP de la PC cambia (sin reserva en el router), las tablets reciben `HOST_N
 **Detalle y configuración real en el ADR 009.** Lo que se fijó acá en la etapa 1 sigue valiendo y el ADR 009 lo concreta:
 
 - Cuenta de Tailscale **a nombre del dueño del kiosco** (decisión del dueño, 2026-11-18), con verificación en dos pasos. El desarrollador, como administrador solo durante la instalación (preferido: sin usuario propio; el dueño entra y el desarrollador lo guía).
-- Dispositivos: **el celular del dueño y el del encargado**, más la PC (decisión del dueño, 2026-11-18). Aprobación manual de dispositivos; los celulares con vencimiento de clave (180 días).
+- Dispositivos: **el celular del dueño y el del encargado**, más la PC (decisión del dueño, 2026-11-18). El encargado con **su propia cuenta**, rol Miembro (H-89 a, 2026-12-18). Aprobación manual de dispositivos; los celulares con vencimiento de clave (180 días).
+- **El acceso remoto queda apagado en el kiosco** (`REMOTE_ENABLED=false`) hasta que el dueño elija el plan de Tailscale (H-90 c, 2026-12-18; ADR 009 sección 14).
 - Reglas de acceso: solo esos usuarios llegan a `tag:kiosco` en `tcp:443`; la PC con `tag:kiosco` y **sin** vencimiento de clave, y sin ninguna regla que le permita iniciar conexiones. Política lista para pegar: ADR 009 sección 3.
-- **Prohibido:** usar la PC como *subnet router* o *exit node*, Tailscale **Funnel** (publicaría el sistema en internet), Tailscale SSH y la auto-aprobación de rutas. Además, la API rechaza los pedidos que lleguen por Funnel (ADR 009 sección 7).
+- **Prohibido:** usar la PC como *subnet router* o *exit node*, Tailscale **Funnel** (publicaría el sistema en internet), Tailscale SSH y la auto-aprobación de rutas. Además, la API rechaza los pedidos que lleguen por Funnel (ADR 009 sección 7) y la **puerta local rechaza los encabezados de proxy** (`X-Forwarded-*`, `Forwarded`, `Tailscale-*`), así un `tailscale serve` apuntado por error a la 3000 no se vuelve "local" (hallazgo M1 de `seguridad`, ADR 009 sección 6).
 - Tailscale en Windows en modo desatendido, prendido por el **administrador de Windows** (los empleados no lo pueden cambiar); `tailscale serve --bg --https=443 http://127.0.0.1:3001` sobrevive al reinicio (ADR 009 sección 4).
 - MagicDNS + HTTPS con un nombre **neutro** para la PC (los nombres de los certificados son públicos).
-- Firewall de Windows: el puerto 3000 solo desde la subred del local (sin reglas nuevas para Tailscale); PostgreSQL con `listen_addresses = 'localhost'`; router sin puertos abiertos y UPnP revisado.
+- Firewall de Windows: el puerto 3000 solo desde la subred del local; **no frena lo que entra por Tailscale** (Tailscale crea la regla `Tailscale-In`, que permite toda entrada a su IP; hallazgo M2 de `seguridad`). Para Tailscale, las barreras son la política del tailnet, lo que escucha solo en `localhost` (puerta remota y PostgreSQL con `listen_addresses = 'localhost'`) y la API. Router sin puertos abiertos y UPnP apagado si se puede (ADR 009 sección 2).
 
 ## Consecuencias
 

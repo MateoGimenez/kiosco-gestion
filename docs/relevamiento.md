@@ -273,11 +273,13 @@ Después de la revisión de `seguridad` de la etapa 8 (hallazgo **A1**: un emple
 
 H-87 y H-88 aparecieron al diseñar el cifrado (`requisitos.md` 7.12, `docs/api/copias-y-auditoria.md` 8.1); el dueño eligió a) en H-87 (la recomendada) y b) en H-88 (cada 6 meses, más seguido que la recomendación de una vez por año). Para la instalación hay que pedirle al dueño quién guarda cada copia de la clave y dónde (ADR 006 sección 13, datos 17 y 18).
 
-## Etapa 9: acceso remoto con Tailscale (decisión del dueño, 2026-11-18)
+## Etapa 9: acceso remoto con Tailscale (decisiones del dueño, 2026-11-18 y 2026-12-18)
 
 | Tema | Decisión |
 |---|---|
 | Titular de la cuenta de Tailscale | **El dueño del kiosco** (no el desarrollador). |
 | Dispositivos autorizados | **El celular del dueño y el del encargado**, más la PC del kiosco. |
+| H-89 Usuario de Tailscale del encargado (2026-12-18) | **Su propia cuenta**, con verificación en dos pasos por **app autenticadora o passkey (no SMS)**, y rol **Miembro** en el tailnet (no Administrador). Se descartaron: entrar con la cuenta del dueño y el celular como equipo con etiqueta. |
+| H-90 Plan de Tailscale (2026-12-18) | **Postergar.** La etapa 9 se termina y se prueba, pero en el kiosco el acceso remoto queda **apagado** (`REMOTE_ENABLED=false`, sin instalar Tailscale) hasta que el dueño elija el plan. Se descartaron por ahora: el plan pago más chico (la recomendada) y el plan gratuito (según Tailscale, solo para uso no comercial). |
 
-Se aceptó la recomendación del plan (`plan.md` 5). Configuración en el ADR 009. Quedan pendientes **H-89** (usuario de Tailscale del encargado) y **H-90** (plan de Tailscale), `requisitos.md` 7.13.
+La primera decisión aceptó la recomendación del plan (`plan.md` 5). En H-89 el dueño eligió la recomendada (a); en H-90 eligió c) en lugar de la recomendada a). Configuración y cómo se prende el día que elija el plan: ADR 009 (sección 14). `seguridad` pidió confirmar, antes de elegir el plan, que tenga aprobación manual de dispositivos y de usuarios (`requisitos.md` 7.13).
