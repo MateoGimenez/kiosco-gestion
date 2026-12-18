@@ -81,7 +81,11 @@ export async function updateSettings(
       action: 'ACCESS_DENIED',
       entityType: 'Route',
       entityId: 'PATCH /api/settings',
-      details: { reason: 'LOCAL_ONLY', change: 'BUSINESS_DAY_CUTOFF' },
+      details: {
+        reason: 'LOCAL_ONLY',
+        change: 'BUSINESS_DAY_CUTOFF',
+        ...(audit.tailscaleUser ? { tailscaleUser: audit.tailscaleUser } : {}),
+      },
       channel: audit.channel,
       ipAddress: audit.ipAddress,
     });

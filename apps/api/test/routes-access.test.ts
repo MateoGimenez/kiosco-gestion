@@ -89,6 +89,22 @@ describe('declaración de `access` en cada ruta', () => {
     expect(access['GET /api/users']).toBe('any');
   });
 
+  it('I-1: las rutas "local" son exactamente las 8 de docs/api/acceso-remoto.md (sección 4)', () => {
+    const local = routes.filter((r) => r.spec?.access === 'local').map((r) => r.label);
+    expect(local.sort()).toEqual(
+      [
+        'POST /api/users',
+        'POST /api/users/:id/reset-password',
+        'POST /api/products/:id/stock-adjustments',
+        'POST /api/cash-sessions',
+        'POST /api/cash-sessions/:id/close',
+        'POST /api/cash-movements',
+        'POST /api/sales',
+        'POST /api/sales/:id/void',
+      ].sort(),
+    );
+  });
+
   it('un handler montado con app.use sobre una ruta, sin defineRoute, sería detectado', () => {
     const app = buildTestApp();
     app.use('/api/archivos', (_req, res) => void res.end());

@@ -41,6 +41,14 @@ export function toUserDto(u: DbUser): User {
 const ROLE_RANK = { EMPLOYEE: 0, MANAGER: 1, OWNER: 2 } as const;
 type Role = keyof typeof ROLE_RANK;
 
+/** Marca interna: la transacción de `updateUser` cortó un cambio que solo se hace desde el local (H-20). */
+class RemoteChangeDenied extends Error {
+  constructor(public readonly change: 'ROLE_UP' | 'REACTIVATE') {
+    super('Cambio solo desde el local.');
+    this.name = 'RemoteChangeDenied';
+  }
+}
+
 function isUniqueViolation(err: unknown): boolean {
   return (err as { code?: unknown } | null)?.code === 'P2002';
 }
@@ -154,21 +162,10 @@ export async function updateUser(
           after.role !== undefined && ROLE_RANK[after.role as Role] > ROLE_RANK[current.role];
         const reactivates = after.isActive === true && !current.isActive;
         if (raisesRole || reactivates) {
-          const who = auditContext(req);
-          await writeAuditThrottled(ctx, `user:${req.user?.id ?? 'sin-sesion'}`, {
-            userId: req.user?.id ?? null,
-            action: 'ACCESS_DENIED',
-            entityType: 'Route',
-            entityId: `${req.method} /api/users/:id`,
-            details: { reason: 'LOCAL_ONLY', change: raisesRole ? 'ROLE_UP' : 'REACTIVATE' },
-            channel: who.channel,
-            ipAddress: who.ipAddress,
-          });
-          throw new AppError(
-            403,
-            ERROR_CODES.LOCAL_ONLY,
-            'Subir de rol o reactivar un usuario solo se puede hacer desde el local.',
-          );
+          // Se corta acá, pero la AUDITORÍA se escribe después de la transacción (ver el `catch`):
+          // adentro, otra conexión necesitaría FOR KEY SHARE sobre la fila de un dueño que esta
+          // transacción tiene con FOR UPDATE, y el pedido se trababa varios segundos.
+          throw new RemoteChangeDenied(raisesRole ? 'ROLE_UP' : 'REACTIVATE');
         }
       }
 
@@ -219,6 +216,27 @@ export async function updateUser(
     return result;
   } catch (err) {
     if (isUniqueViolation(err)) throw usernameTaken();
+    if (err instanceof RemoteChangeDenied) {
+      // La transacción ya terminó (y soltó los bloqueos): ahora sí se audita el rechazo.
+      await writeAuditThrottled(ctx, `user:${req.user?.id ?? 'sin-sesion'}`, {
+        userId: req.user?.id ?? null,
+        action: 'ACCESS_DENIED',
+        entityType: 'Route',
+        entityId: `${req.method} /api/users/:id`,
+        details: {
+          reason: 'LOCAL_ONLY',
+          change: err.change,
+          ...(audit.tailscaleUser ? { tailscaleUser: audit.tailscaleUser } : {}),
+        },
+        channel: audit.channel,
+        ipAddress: audit.ipAddress,
+      });
+      throw new AppError(
+        403,
+        ERROR_CODES.LOCAL_ONLY,
+        'Subir de rol o reactivar un usuario solo se puede hacer desde el local.',
+      );
+    }
     throw err;
   }
 }

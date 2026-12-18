@@ -7,14 +7,15 @@ import { defineRoute } from '../../middleware/route';
 export function createHealthRouter(ctx: AppContext): Router {
   const router = Router();
 
-  // Sin sesión. No expone versión, entorno ni datos internos.
+  // Sin sesión. No expone versión, entorno ni datos internos. `access` es la puerta por la que entró
+  // este pedido (la pantalla de login lo usa para avisar "acceso desde afuera").
   defineRoute(
     ctx,
     router,
     'get',
     '/api/health',
     { auth: 'public', access: 'any' },
-    async (_req, res) => {
+    async (req, res) => {
       try {
         await ctx.prisma.$queryRaw`SELECT 1`;
       } catch (err) {
@@ -25,7 +26,9 @@ export function createHealthRouter(ctx: AppContext): Router {
           'No se puede conectar con la base de datos.',
         );
       }
-      res.set('Cache-Control', 'no-store').json({ status: 'ok' });
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ status: 'ok', access: req.access === 'remote' ? 'REMOTE' : 'LOCAL' });
     },
   );
 

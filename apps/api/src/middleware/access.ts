@@ -1,15 +1,49 @@
 // Primeros controles de cada pedido (ADR 003, punto 5): puerta + red, y Host.
 import type { Request, RequestHandler } from 'express';
 import { ERROR_CODES } from '@kiosco/shared';
-import { writeAuditThrottled } from '../audit';
+import { auditContext, writeAuditThrottled } from '../audit';
 import type { AppContext } from '../context';
 import { AppError } from '../errors';
 import { auditIp, hostnameOf, isLocalAddress, parseCidrs } from '../network';
+
+/** Encabezados que agrega un proxy (`tailscale serve`): una pantalla o tablet del local nunca los manda. */
+const PROXY_HEADERS = ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'forwarded'];
+
+/** Nombre de encabezado normalizado: minúsculas y `_` como `-` (así lo trata Tailscale). */
+function normalizedName(name: string): string {
+  return name.toLowerCase().replaceAll('_', '-');
+}
+
+/**
+ * Nombres (saneados y acotados, para la auditoría) de los encabezados de proxy o de Tailscale
+ * que trae el pedido. Se usan SOLO para rechazar, nunca para dar permisos (ADR 009, hallazgo M1).
+ */
+function proxyHeadersOf(req: Request): string[] {
+  const found: string[] = [];
+  for (const raw of Object.keys(req.headers)) {
+    const name = normalizedName(raw);
+    if (PROXY_HEADERS.includes(name) || name.startsWith('tailscale-')) {
+      found.push(name.replace(/[^a-z0-9-]/g, '?').slice(0, 40));
+    }
+  }
+  return found.slice(0, 10);
+}
+
+/** ¿El pedido viene marcado como Funnel (internet)? Cualquier valor; `_` vale como `-`. */
+function isFunnelRequest(req: Request): boolean {
+  return Object.keys(req.headers).some((raw) => normalizedName(raw) === 'tailscale-funnel-request');
+}
 
 /**
  * Fija `req.access` según la PUERTA (nunca por encabezados). En la puerta local, además,
  * la IP real del socket tiene que estar en LOCAL_CIDRS: si no, 403 NETWORK_NOT_ALLOWED y
  * se audita como ACCESS_DENIED. No se "degrada" a remoto.
+ *
+ * Los encabezados solo sirven para RECHAZAR:
+ * - Remota: `Tailscale-Funnel-Request` (pedido llegado desde internet por Funnel) -> 403.
+ * - Local: cualquier `X-Forwarded-*`, `Forwarded` o `Tailscale-*` -> 403. El mostrador, las tablets
+ *   y el proxy de desarrollo no los mandan; `tailscale serve` apuntado por error a la puerta local
+ *   sí, y un cliente que no es navegador podría poner `Host: localhost` y pasar como local.
  */
 export function classifyAccess(ctx: AppContext): RequestHandler {
   const ranges = parseCidrs(ctx.config.network.localCidrs);
@@ -19,8 +53,52 @@ export function classifyAccess(ctx: AppContext): RequestHandler {
       ? ctx.remoteAddressOverride(req)
       : req.socket.remoteAddress;
 
-    if (ctx.channel === 'remote' || isLocalAddress(req.socketAddress, ranges)) {
-      next();
+    if (ctx.channel === 'remote') {
+      if (!isFunnelRequest(req)) {
+        next();
+        return;
+      }
+      const audit = auditContext(req);
+      await writeAuditThrottled(ctx, 'funnel', {
+        action: 'ACCESS_DENIED',
+        entityType: 'Route',
+        entityId: `${req.method} ${req.path}`,
+        details: { reason: 'FUNNEL' },
+        channel: 'REMOTE',
+        ipAddress: audit.ipAddress,
+      });
+      next(
+        new AppError(
+          403,
+          ERROR_CODES.NETWORK_NOT_ALLOWED,
+          'El acceso desde internet no está permitido.',
+        ),
+      );
+      return;
+    }
+
+    if (isLocalAddress(req.socketAddress, ranges)) {
+      const proxied = proxyHeadersOf(req);
+      if (proxied.length === 0) {
+        next();
+        return;
+      }
+      const ipAddress = auditIp('local', req.socketAddress, undefined);
+      await writeAuditThrottled(ctx, `proxy-headers:${ipAddress ?? 'desconocida'}`, {
+        action: 'ACCESS_DENIED',
+        entityType: 'Route',
+        entityId: `${req.method} ${req.path}`,
+        details: { reason: 'PROXY_HEADERS', headers: proxied },
+        channel: 'LOCAL',
+        ipAddress,
+      });
+      next(
+        new AppError(
+          403,
+          ERROR_CODES.NETWORK_NOT_ALLOWED,
+          'Este pedido no parece venir directo desde la red del local.',
+        ),
+      );
       return;
     }
     // Fuera de las redes del local. Se audita como máximo 1 vez por minuto por IP (el resto, al log).

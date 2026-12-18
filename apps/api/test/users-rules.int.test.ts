@@ -98,6 +98,7 @@ describe('H-20: cambios desde la puerta remota', () => {
     const off = await seedUser('baja', 'EMPLOYEE', { isActive: false });
     const cookie = await login(remote, 'dueno');
 
+    const started = Date.now();
     for (const [id, body] of [
       [manager.id, { role: 'OWNER' }],
       [employee.id, { role: 'MANAGER' }],
@@ -108,6 +109,12 @@ describe('H-20: cambios desde la puerta remota', () => {
       expect(res.status, JSON.stringify(body)).toBe(403);
       expect(res.body.error.code).toBe('LOCAL_ONLY');
     }
+    // El rechazo se audita FUERA de la transacción con FOR UPDATE: antes se trababa ~5 s por pedido.
+    expect(Date.now() - started).toBeLessThan(3_000);
+    const denied = await prisma.auditLog.findMany({ where: { action: 'ACCESS_DENIED' } });
+    expect(denied).toHaveLength(1); // 1 fila por minuto por usuario
+    expect(denied[0]).toMatchObject({ channel: 'REMOTE', entityType: 'Route' });
+    expect(denied[0]!.details).toMatchObject({ reason: 'LOCAL_ONLY', change: 'ROLE_UP' });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: employee.id } })).role).toBe(
       'EMPLOYEE',
     );

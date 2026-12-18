@@ -75,7 +75,10 @@ export async function denyRemote(ctx: AppContext, req: Request, message?: string
     action: 'ACCESS_DENIED',
     entityType: 'Route',
     entityId: `${req.method} ${req.route?.path ?? req.path}`,
-    details: { reason: 'LOCAL_ONLY' },
+    details: {
+      reason: 'LOCAL_ONLY',
+      ...(audit.tailscaleUser ? { tailscaleUser: audit.tailscaleUser } : {}),
+    },
     channel: audit.channel,
     ipAddress: audit.ipAddress,
   });

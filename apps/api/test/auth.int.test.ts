@@ -711,6 +711,9 @@ describe('puertas y red con base de datos', () => {
 
 describe('salud', () => {
   it('GET /api/health con la base real responde 200', async () => {
-    expect((await doors.local.get('/api/health')).body).toEqual({ status: 'ok' });
+    expect((await doors.local.get('/api/health')).body).toEqual({
+      status: 'ok',
+      access: 'LOCAL',
+    });
   });
 });

@@ -6,8 +6,13 @@ describe('GET /api/health', () => {
   it('responde 200 { status: "ok" } sin sesión y sin datos internos', async () => {
     const res = await clientFor(buildTestApp(), 'local').get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', access: 'LOCAL' });
     expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('informa la puerta: LOCAL por la local y REMOTE por la remota (I-12)', async () => {
+    const remote = await clientFor(buildTestApp('remote'), 'remote').get('/api/health');
+    expect(remote.body).toEqual({ status: 'ok', access: 'REMOTE' });
   });
 
   it('503 DATABASE_UNAVAILABLE si la base no responde', async () => {
@@ -15,6 +20,7 @@ describe('GET /api/health', () => {
     const res = await clientFor(buildTestApp('local', { prisma }), 'local').get('/api/health');
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('DATABASE_UNAVAILABLE');
+    expect(res.body.access).toBeUndefined();
     expect(JSON.stringify(res.body)).not.toMatch(/conexión caída/);
   });
 });
