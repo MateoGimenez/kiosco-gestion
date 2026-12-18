@@ -72,6 +72,8 @@ describe('B6: encabezados de proxy o de Tailscale en la puerta local', () => {
     ['X-Forwarded-Proto', 'https'],
     ['X-Forwarded-For', '100.101.102.103'],
     ['Forwarded', 'for=100.101.102.103;proto=https'],
+    ['X-Forwarded-Port', '443'],
+    ['X_Forwarded_Server', 'serve'],
     ['Tailscale-User-Login', 'dueno@example.com'],
     ['tailscale-funnel-request', '?1'],
     ['Tailscale_Funnel_Request', '?1'],

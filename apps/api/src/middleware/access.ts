@@ -6,9 +6,6 @@ import type { AppContext } from '../context';
 import { AppError } from '../errors';
 import { auditIp, hostnameOf, isLocalAddress, normalizeHeaderName, parseCidrs } from '../network';
 
-/** Encabezados que agrega un proxy (`tailscale serve`): una pantalla o tablet del local nunca los manda. */
-const PROXY_HEADERS = ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'forwarded'];
-
 /**
  * Nombres (saneados y acotados, para la auditoría) de los encabezados de proxy o de Tailscale
  * que trae el pedido. Se usan SOLO para rechazar, nunca para dar permisos (ADR 009, hallazgo M1).
@@ -17,7 +14,7 @@ function proxyHeadersOf(req: Request): string[] {
   const found: string[] = [];
   for (const raw of Object.keys(req.headers)) {
     const name = normalizeHeaderName(raw);
-    if (PROXY_HEADERS.includes(name) || name.startsWith('tailscale-')) {
+    if (name === 'forwarded' || name.startsWith('x-forwarded-') || name.startsWith('tailscale-')) {
       found.push(name.replace(/[^a-z0-9-]/g, '?').slice(0, 40));
     }
   }

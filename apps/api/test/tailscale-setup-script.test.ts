@@ -31,13 +31,49 @@ describe('tailscale-setup.ps1', () => {
       '--advertise-connector=false',
       '--relay-server-port=',
       '--report-posture=false',
-      '--accept-dns=false',
+      '--auto-update=true',
+      '--remote-config=false',
       '--exit-node=',
       '--shields-up=false',
       '--webclient=false',
     ]) {
       expect(code, flag).toContain(`'${flag}'`);
     }
+  });
+
+  it('no aplica --accept-dns=false (solo si la prueba del ADR 009, sección 12, lo aprueba)', () => {
+    expect(code).not.toContain('accept-dns');
+    expect(script).toMatch(/accept-dns=false/); // queda el comentario que explica por qué
+  });
+
+  it('usa solo el tailscale.exe de Program Files y exige la firma de Tailscale Inc.', () => {
+    expect(code).toMatch(/\$\{env:ProgramFiles\}/);
+    expect(code).not.toMatch(/Get-Command/);
+    expect(code).toContain('Get-AuthenticodeSignature');
+    expect(code).toMatch(/Status -ne 'Valid'/);
+    expect(code).toContain('*Tailscale Inc.*');
+  });
+
+  it('falla cerrado: se niega con algo publicado distinto y apaga serve si la validación falla', () => {
+    expect(code).toMatch(/tailscale serve reset/);
+    expect(code).toContain('serve --https=443 off');
+    expect(code).toMatch(/& \$script:Tailscale serve reset/);
+    expect(code).toMatch(/\$serveTouched/);
+    expect(code).toMatch(/\} catch \{[\s\S]*\r?\n {2}throw\r?\n\}/);
+  });
+
+  it('se niega (no solo avisa) si falta el .env, REMOTE_ENABLED no es true o REMOTE_HOST no coincide', () => {
+    expect(code).not.toMatch(/Write-Warning/);
+    expect(code).toMatch(/if \(-not \(Test-Path -LiteralPath \$envPath\)\) \{\s*throw/);
+    expect(code).toMatch(/REMOTE_ENABLED'\] -ne 'true'\) \{\s*throw/);
+    expect(code).toMatch(/\$configuredHost -ne \$dnsName\) \{\s*throw/);
+  });
+
+  it('valida lo estricto: AutoUpdate, RemoteConfig, PostureChecking y AppConnector con -ne', () => {
+    for (const field of ['RemoteConfig', 'PostureChecking', 'Advertise', 'Apply', 'Check']) {
+      expect(code, field).toMatch(new RegExp(`'${field}'\\) -ne \\$(true|false)`));
+    }
+    expect(code).not.toContain("'CorpDNS'");
   });
 
   it('configura serve solo en el 443 hacia el loopback, y nunca usa funnel ni tcp', () => {

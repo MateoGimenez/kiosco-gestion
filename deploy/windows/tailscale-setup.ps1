@@ -4,14 +4,15 @@
 
   Qué hace:
     1. Aplica `tailscale set` con todo lo prohibido apagado: sin SSH, sin exit node, sin rutas anunciadas ni aceptadas, sin
-       conector de aplicaciones, sin servidor de relay, sin informe de postura, sin DNS de Tailscale, sin interfaz web. Modo
-       desatendido prendido. "Shields up" apagado (si no, `tailscale serve` no recibiría nada).
+       conector de aplicaciones, sin servidor de relay, sin informe de postura, sin control remoto total (remote-config), sin interfaz web; actualización
+       automática prendida. Modo desatendido prendido. "Shields up" apagado (si no, `tailscale serve` no recibiría nada).
     2. Configura `tailscale serve --bg --yes --https=443 http://127.0.0.1:<REMOTE_PORT>` (HTTPS en el 443 hacia la puerta
        REMOTA de la API; nunca hacia la local). NUNCA usa `tailscale funnel`.
     3. VERIFICA que quedó exactamente así (`tailscale serve status --json` y `tailscale debug prefs`). Si algo no coincide,
-       falla con un mensaje y sale con código 1. Si ya había otra cosa publicada, NO la borra: dice cómo hacerlo
-       (`tailscale serve reset`).
-    4. Compara el nombre de Tailscale de la PC con REMOTE_HOST del .env y avisa si REMOTE_ENABLED no es true.
+       APAGA lo publicado, falla con un mensaje y sale con código 1 (nunca queda serve prendido sin validar).
+    Falla cerrado: si antes ya había algo publicado que no es la configuración esperada, no toca nada (se revisa y se corre
+    a mano `tailscale serve reset`). Se niega si no existe el .env, si REMOTE_ENABLED no es true o si REMOTE_HOST no es el
+    nombre de Tailscale de la PC. Solo usa el tailscale.exe de Program Files, con firma válida de Tailscale Inc.
 
   Del .env solo lee REMOTE_ENABLED, REMOTE_HOST, REMOTE_PORT y REMOTE_BIND (el resto tiene contraseñas y no se lee ni se muestra).
   No toca el firewall de Windows (ADR 009, sección 4, paso 6).
@@ -35,13 +36,18 @@ function Assert-Admin {
   }
 }
 
-# Ruta de tailscale.exe: primero el PATH, después la carpeta de instalación por defecto.
+# Ruta de tailscale.exe: SOLO la carpeta de instalación (no el PATH: un tailscale.exe puesto en otro lado correría como
+# administrador) y con firma digital válida de Tailscale Inc.
 function Get-TailscaleExe {
-  $cmd = Get-Command 'tailscale.exe' -ErrorAction SilentlyContinue
-  if ($cmd) { return $cmd.Source }
-  $default = Join-Path ${env:ProgramFiles} 'Tailscale\tailscale.exe'
-  if (Test-Path -LiteralPath $default) { return $default }
-  throw 'No se encontró tailscale.exe. Instalá Tailscale (ADR 009, sección 4, pasos 1 y 2) y volvé a correr este script.'
+  $exe = Join-Path ${env:ProgramFiles} 'Tailscale\tailscale.exe'
+  if (-not (Test-Path -LiteralPath $exe)) {
+    throw "No se encontró $exe. Instalá Tailscale con el instalador oficial (ADR 009, sección 4, pasos 1 y 2) y volvé a correr este script."
+  }
+  $signature = Get-AuthenticodeSignature -LiteralPath $exe
+  if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate -or $signature.SignerCertificate.Subject -notlike '*Tailscale Inc.*') {
+    throw "$exe no tiene la firma digital válida de Tailscale Inc. No se sigue: reinstalá Tailscale con el instalador oficial."
+  }
+  return $exe
 }
 
 # Corre tailscale.exe y devuelve lo que escribió (texto). Si termina con error, corta.
@@ -161,19 +167,28 @@ function Test-Prefs {
   if ((Get-Prop $Prefs 'RunWebClient') -ne $false) { $problems.Add('RunWebClient tiene que ser false (interfaz web apagada).') }
   if ($null -ne (Get-Prop $Prefs 'RelayServerPort')) { $problems.Add('RelayServerPort tiene que estar vacío (sin servidor de relay).') }
   if ((Get-Prop $Prefs 'ShieldsUp') -ne $false) { $problems.Add('ShieldsUp tiene que ser false (si no, tailscale serve no recibe pedidos).') }
-  if ((Get-Prop $Prefs 'PostureChecking') -eq $true) { $problems.Add('PostureChecking tiene que ser false (sin informe de postura).') }
-  if ((Get-Prop $Prefs 'CorpDNS') -eq $true) { $problems.Add('CorpDNS tiene que ser false (sin DNS de Tailscale).') }
+  if ((Get-Prop $Prefs 'PostureChecking') -ne $false) { $problems.Add('PostureChecking tiene que ser false (sin informe de postura).') }
+  if ((Get-Prop $Prefs 'RemoteConfig') -ne $false) { $problems.Add('RemoteConfig tiene que ser false (sin control remoto total desde la consola).') }
+  $autoUpdate = Get-Prop $Prefs 'AutoUpdate'
+  if ((Get-Prop $autoUpdate 'Apply') -ne $true) { $problems.Add('AutoUpdate.Apply tiene que ser true (actualización automática).') }
+  if ((Get-Prop $autoUpdate 'Check') -ne $true) { $problems.Add('AutoUpdate.Check tiene que ser true (la actualización automática lo necesita).') }
   if (-not (Test-EmptyList (Get-Prop $Prefs 'AdvertiseServices'))) { $problems.Add('AdvertiseServices tiene que estar vacío.') }
-  if ((Get-Prop (Get-Prop $Prefs 'AppConnector') 'Advertise') -eq $true) { $problems.Add('AppConnector.Advertise tiene que ser false (sin conector de aplicaciones).') }
+  if ((Get-Prop (Get-Prop $Prefs 'AppConnector') 'Advertise') -ne $false) { $problems.Add('AppConnector.Advertise tiene que ser false (sin conector de aplicaciones).') }
   return , $problems
 }
 
 Assert-Admin
 $script:Tailscale = Get-TailscaleExe
 
-# --- .env: solo REMOTE_* ---
+# --- .env: solo REMOTE_*. El .env se prepara ANTES de correr este script (ADR 009, sección 4, paso 5) ---
 $envPath = Join-Path $AppDir '.env'
+if (-not (Test-Path -LiteralPath $envPath)) {
+  throw "No se encontró $envPath. Primero se crea el .env con REMOTE_ENABLED=true y REMOTE_HOST=<nombre de Tailscale de la PC> y después se corre este script."
+}
 $remote = Read-RemoteEnv -Path $envPath
+if (-not $remote.ContainsKey('REMOTE_ENABLED') -or $remote['REMOTE_ENABLED'] -ne 'true') {
+  throw 'REMOTE_ENABLED tiene que ser true en el .env (la puerta remota está apagada). Corregilo y volvé a correr este script.'
+}
 $port = 3001
 if ($remote.ContainsKey('REMOTE_PORT') -and $remote['REMOTE_PORT'] -ne '') {
   if ($remote['REMOTE_PORT'] -notmatch '^\d{1,5}$' -or [int]$remote['REMOTE_PORT'] -lt 1 -or [int]$remote['REMOTE_PORT'] -gt 65535) {
@@ -196,63 +211,77 @@ $dnsName = ([string](Get-Prop $self 'DNSName')).TrimEnd('.').ToLowerInvariant()
 if ($dnsName -eq '') {
   throw 'Tailscale no informa el nombre de esta PC (DNSName). Prendé MagicDNS y HTTPS en la consola de Tailscale.'
 }
+$configuredHost = if ($remote.ContainsKey('REMOTE_HOST')) { $remote['REMOTE_HOST'].TrimEnd('.').ToLowerInvariant() } else { '' }
+if ($configuredHost -ne $dnsName) {
+  throw "REMOTE_HOST del .env ('$configuredHost') no coincide con el nombre de Tailscale de esta PC ('$dnsName'). Desde afuera se vería HOST_NOT_ALLOWED. Corregilo y volvé a correr este script."
+}
 
-# --- Antes de tocar nada: si hay algo publicado en internet (Funnel), se corta ---
+# --- Falla CERRADO: si ya hay algo publicado y no es exactamente lo esperado, no se mezcla ---
 $before = ConvertFrom-JsonText -Text (Invoke-Tailscale @('serve', 'status', '--json')) -What 'tailscale serve status'
-foreach ($name in (Get-Names (Get-Prop $before 'AllowFunnel'))) {
-  if ((Get-Prop (Get-Prop $before 'AllowFunnel') $name) -eq $true) {
-    throw "HAY ALGO PUBLICADO EN INTERNET con Funnel ($name). Sacalo con: tailscale serve reset  (y avisale al dueño). Después volvé a correr este script."
+$beforeEmpty = $true
+foreach ($section in 'TCP', 'Web', 'Services', 'Foreground', 'AllowFunnel') {
+  if (@(Get-Names (Get-Prop $before $section)).Count -gt 0) { $beforeEmpty = $false }
+}
+if (-not $beforeEmpty) {
+  $existing = Test-ServeConfig -Config $before -DnsName $dnsName -ExpectedProxy $proxy
+  if ($existing.Count -gt 0) {
+    foreach ($p in $existing) { Write-Host "  - $p" -ForegroundColor Red }
+    throw 'Ya hay algo publicado con tailscale serve/funnel que no es la configuración esperada (ver arriba). No se toca nada. Revisalo y, si corresponde, corré a mano: tailscale serve reset  y después volvé a correr este script.'
   }
 }
 
-# --- 1. tailscale set ---
-Write-Host '1/3 Configuración de Tailscale (tailscale set)...'
-Invoke-Tailscale @(
-  'set',
-  '--unattended=true',
-  '--accept-routes=false',
-  '--ssh=false',
-  '--advertise-exit-node=false',
-  '--advertise-routes=',
-  '--advertise-connector=false',
-  '--relay-server-port=',
-  '--report-posture=false',
-  '--accept-dns=false',
-  '--exit-node=',
-  '--shields-up=false',
-  '--webclient=false'
-) | Out-Null
+# A partir de acá, si algo falla, lo publicado se apaga antes de salir: nunca queda serve prendido sin validar.
+$serveTouched = $false
+try {
+  # --- 1. tailscale set ---
+  Write-Host '1/3 Configuración de Tailscale (tailscale set)...'
+  # NO se aplica --accept-dns=false: el ADR 009 dice que se agrega solo si la prueba en la máquina virtual (sección 12) lo
+  # aprueba, porque puede impedir que serve consiga el certificado de *.ts.net.
+  Invoke-Tailscale @(
+    'set',
+    '--unattended=true',
+    '--accept-routes=false',
+    '--ssh=false',
+    '--advertise-exit-node=false',
+    '--advertise-routes=',
+    '--advertise-connector=false',
+    '--relay-server-port=',
+    '--report-posture=false',
+    '--exit-node=',
+    '--shields-up=false',
+    '--webclient=false',
+    '--auto-update=true',
+    '--remote-config=false'
+  ) | Out-Null
 
-# --- 2. tailscale serve ---
-Write-Host "2/3 HTTPS en el 443 hacia $proxy (tailscale serve)..."
-Invoke-Tailscale @('serve', '--bg', '--yes', '--https=443', $proxy) | Out-Null
+  # --- 2. tailscale serve ---
+  Write-Host "2/3 HTTPS en el 443 hacia $proxy (tailscale serve)..."
+  $serveTouched = $true
+  Invoke-Tailscale @('serve', '--bg', '--yes', '--https=443', $proxy) | Out-Null
 
-# --- 3. Verificación ---
-Write-Host '3/3 Verificación...'
-$serveNow = ConvertFrom-JsonText -Text (Invoke-Tailscale @('serve', 'status', '--json')) -What 'tailscale serve status'
-$prefsNow = ConvertFrom-JsonText -Text (Invoke-Tailscale @('debug', 'prefs')) -What 'tailscale debug prefs'
-$problems = New-Object System.Collections.Generic.List[string]
-foreach ($p in (Test-ServeConfig -Config $serveNow -DnsName $dnsName -ExpectedProxy $proxy)) { $problems.Add("serve: $p") }
-foreach ($p in (Test-Prefs -Prefs $prefsNow)) { $problems.Add("configuración: $p") }
-if ($problems.Count -gt 0) {
-  foreach ($p in $problems) { Write-Host "  - $p" -ForegroundColor Red }
-  throw 'La configuración de Tailscale NO quedó como corresponde (ver arriba). Si hay otras rutas o puertos de serve, se borran con: tailscale serve reset  y se vuelve a correr este script.'
+  # --- 3. Verificación ---
+  Write-Host '3/3 Verificación...'
+  $serveNow = ConvertFrom-JsonText -Text (Invoke-Tailscale @('serve', 'status', '--json')) -What 'tailscale serve status'
+  $prefsNow = ConvertFrom-JsonText -Text (Invoke-Tailscale @('debug', 'prefs')) -What 'tailscale debug prefs'
+  $problems = New-Object System.Collections.Generic.List[string]
+  foreach ($p in (Test-ServeConfig -Config $serveNow -DnsName $dnsName -ExpectedProxy $proxy)) { $problems.Add("serve: $p") }
+  foreach ($p in (Test-Prefs -Prefs $prefsNow)) { $problems.Add("configuración: $p") }
+  if ($problems.Count -gt 0) {
+    foreach ($p in $problems) { Write-Host "  - $p" -ForegroundColor Red }
+    throw 'La configuración de Tailscale NO quedó como corresponde (ver arriba).'
+  }
+} catch {
+  if ($serveTouched) {
+    Write-Host 'Se apaga lo publicado con tailscale serve antes de salir...' -ForegroundColor Yellow
+    try {
+      if ($beforeEmpty) { & $script:Tailscale serve reset } else { & $script:Tailscale serve --https=443 off }
+    } catch {
+      Write-Host 'No se pudo apagar serve. Corré a mano: tailscale serve reset' -ForegroundColor Red
+    }
+  }
+  throw
 }
 Write-Host "Tailscale quedó bien: https://$dnsName -> $proxy (solo para el tailnet, sin Funnel)." -ForegroundColor Green
-
-# --- .env: avisos (no cortan: el orden de la instalación puede ser Tailscale primero y .env después) ---
-if (-not (Test-Path -LiteralPath $envPath)) {
-  Write-Warning "No se encontró $envPath. Hay que crearlo con REMOTE_ENABLED=true y REMOTE_HOST=$dnsName."
-} else {
-  $enabled = if ($remote.ContainsKey('REMOTE_ENABLED')) { $remote['REMOTE_ENABLED'] } else { '' }
-  if ($enabled -ne 'true') {
-    Write-Warning 'REMOTE_ENABLED no es true en el .env: la API no atiende la puerta remota. Ponelo en true y reiniciá el servicio kiosco-api.'
-  }
-  $configuredHost = if ($remote.ContainsKey('REMOTE_HOST')) { $remote['REMOTE_HOST'].TrimEnd('.').ToLowerInvariant() } else { '' }
-  if ($configuredHost -ne $dnsName) {
-    Write-Warning "REMOTE_HOST del .env ('$configuredHost') no coincide con el nombre de Tailscale de esta PC ('$dnsName'). Desde afuera se vería HOST_NOT_ALLOWED. Corregilo y reiniciá el servicio kiosco-api."
-  }
-}
 
 Write-Host ''
 Write-Host 'Estado de tailscale serve:'
