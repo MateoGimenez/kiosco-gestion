@@ -732,9 +732,12 @@ namespace KioscoLauncher
             previous = current;
             current = def;
             SuspendLayout();
+            // Pantallas de espera (sin botones): el bloque va centrado en vertical.
+            int dy = def.Bar ? Px(72) : 0;
+            icon.SetBounds(Px(Pad), Px(28) + dy, Px(48), Px(48));
             title.Font = def.BigTitle ? fTitleBig : fTitle;
             title.Text = def.Title;
-            title.SetBounds(Px(Pad + 48 + 16), Px(28), Px(ClientW - Pad * 2 - 64), Px(48));
+            title.SetBounds(Px(Pad + 48 + 16), Px(28) + dy, Px(ClientW - Pad * 2 - 64), Px(48));
             title.TextAlign = ContentAlignment.MiddleLeft;
 
             foreach (var b in buttons) { Controls.Remove(b); b.Dispose(); }
@@ -744,9 +747,9 @@ namespace KioscoLauncher
             {
                 body.Visible = false;
                 bar.Visible = true;
-                bar.SetBounds(Px(Pad), Px(116), Px(ClientW - Pad * 2), Px(6));
+                bar.SetBounds(Px(Pad), Px(116) + dy, Px(ClientW - Pad * 2), Px(6));
                 detail.Visible = true;
-                detail.SetBounds(Px(Pad), Px(136), Px(ClientW - Pad * 2), Px(90));
+                detail.SetBounds(Px(Pad), Px(136) + dy, Px(ClientW - Pad * 2), Px(60));
                 detail.Text = def.Detail ?? "";
             }
             else
@@ -823,8 +826,8 @@ namespace KioscoLauncher
         ScreenDef ScrNotInstalled()
         {
             var d = new ScreenDef { Title = "Kiosco no está instalado del todo", Body = "Volvé a abrir el instalador para terminarlo." };
-            d.Buttons.Add(new ButtonDef("Guardar informe para soporte", SaveReport));
             d.Buttons.Add(new ButtonDef("Cerrar", delegate { Close(); }));
+            d.Buttons.Add(new ButtonDef("Guardar informe para soporte", SaveReport));
             return d;
         }
         ScreenDef ScrReportSaved(string name)
