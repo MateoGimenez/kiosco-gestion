@@ -188,3 +188,33 @@ jobs:
             e2e/playwright-report/
             test-results/
           retention-days: 7
+
+  # Scripts de Windows (ADR 009 12.1): Pester de deploy/windows en cada push, en un runner de Windows y con Windows PowerShell 5.1
+  # (el mismo que tiene la PC del kiosco). No publica nada: la publicación está en release.yml.
+  windows-scripts:
+    name: Pester (scripts de Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pester
+        env:
+          # Misma versión que release.yml (se instala de PSGallery por versión exacta).
+          PESTER_VERSION: 5.7.1
+        run: |
+          Install-Module -Name Pester -RequiredVersion $env:PESTER_VERSION -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -RequiredVersion $env:PESTER_VERSION
+          $paths = @('deploy/windows/tests')
+          if (Test-Path 'deploy/windows/installer/tests') { $paths += 'deploy/windows/installer/tests' }
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = $paths
+          $cfg.Run.Exit = $true
+          $cfg.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $cfg

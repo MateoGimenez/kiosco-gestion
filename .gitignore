@@ -4,6 +4,8 @@ node_modules/
 # Builds
 dist/
 build/
+# Excepción: los scripts de armado del instalador de Windows (no es una salida de compilación)
+!deploy/windows/installer/build/
 coverage/
 
 # Variables de entorno (nunca subir claves)
