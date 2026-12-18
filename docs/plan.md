@@ -558,7 +558,7 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 **Decidido por el dueño (2026-12-18), ADR 009 sección 14:** sin firma de código, SHA-256 publicado y entrega por pendrive (P-1); versiones en **GitHub Releases** con el SHA-256 enviado además por un canal aparte (P-2); **paquete de la versión precompilado en CI**, la PC no corre `npm ci` ni `build` (P-3); clave de `postgres` con las reglas de las de la base y distinta de las otras tres, clave del dueño con las reglas de la aplicación (P-4); usuario del mostrador `mostrador` con clave elegida por el dueño en el momento (P-5); claves siempre tipeadas, nunca propuestas (P-6); frenar ante otras bases, otra versión de PostgreSQL u otra versión de Node (P-7, P-8, P-9); región del usuario del mostrador existente, a mano (P-10); clave de un solo uso para EDB y recuperación de la clave de `postgres` con SSPI si se confirma en la VM, si no `trust` con controles (P-11); registro en `C:\kiosco\installer\logs` (P-12); sin desinstalador (P-13).
 
 **Frenar y preguntar (antes de empezar):**
-- **Usuario del mostrador: ¿"la clave no vence"?** La recomendación de P-5 lo dejaba en manos del dueño. Si no lo decide antes, el instalador lo pregunta en el momento de crear el usuario (ADR 009 6.6, guía 01).
+- ~~Usuario del mostrador: ¿"la clave no vence"?~~ **Resuelto (2026-12-18): no vence.** También se decidió **frenar** ante una instalación manual en uso en `C:\kiosco`, roles con login ajenos o parámetros desconocidos en `postgresql.auto.conf`.
 
 **Tareas:**
 
@@ -660,7 +660,7 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | 5 | Saldo inicial con proveedores y correcciones manuales de la cuenta corriente (¿se permiten?, ¿quién?). | Un movimiento de saldo inicial al instalar y correcciones con motivo, solo el dueño. |
 | 8 | Stock de productos que ya existen al importar desde Excel. | Ignorarlo; el stock se corrige con un ajuste. |
 | 8 | Datos para la instalación (cuenta de Google Drive, categorías y márgenes, % de recargo, hora de corte, usuarios, planilla de productos). | Pedirlos al cliente antes de la entrega final. |
-| 9 | Preguntas del instalador (ADR 009, P-1 a P-13). | **Resueltas por el dueño el 2026-12-18** (todas con la recomendación; P-2: GitHub Releases + SHA-256 por canal aparte). Queda: si la clave del usuario del mostrador vence (P-5). |
+| 9 | Preguntas del instalador (ADR 009, P-1 a P-13). | **Resueltas por el dueño el 2026-12-18** (todas con la recomendación; P-2: GitHub Releases + SHA-256 por canal aparte). P-5: la clave del mostrador no vence. Frenar ante instalación manual en uso, roles ajenos o `postgresql.auto.conf` desconocido. |
 | 10 | Titular de la cuenta de Tailscale y celulares autorizados. | El dueño del kiosco como titular; celulares del dueño y del encargado. |
 
 ---
