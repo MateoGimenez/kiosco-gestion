@@ -124,6 +124,25 @@ const MESSAGES_BY_CODE: Record<string, string> = {
   IMPORT_NEW_CATEGORY_MARGINS_MISMATCH:
     'Las categorías nuevas cambiaron. Revisá los márgenes en la vista previa nueva.',
   IMPORT_NOTHING_TO_DO: 'No hay nada para importar: ninguna fila nueva ni con cambios.',
+  // Primer uso, acceso por red, carpetas de copias y datos de ejemplo (docs/api/primer-uso.md, sección 8).
+  THIS_PC_ONLY: 'Esto solo se puede hacer desde la computadora del kiosco.',
+  SETUP_RATE_LIMITED:
+    'Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo. No se guardó nada.',
+  SETUP_KEY_NOT_GENERATED:
+    'La clave de las copias venció. Creá una nueva para seguir. No se guardó nada.',
+  SETUP_BACKUP_KEY_ALREADY_SET:
+    'Esta computadora ya tiene una clave de copias guardada. Recargá la página para seguir.',
+  BACKUP_KEYGEN_FAILED:
+    'No se pudo crear la clave de las copias. No se guardó nada. Tocá Reintentar; si vuelve a pasar, llamá a soporte.',
+  BACKUP_TOOL_NOT_FOUND:
+    'Falta una parte del sistema para crear la clave de las copias. No se guardó nada. Llamá a soporte.',
+  BACKUP_FOLDER_INVALID: 'No se puede usar esa carpeta para las copias. No se cambió nada.',
+  USERNAME_TAKEN: 'Ese usuario ya existe. Elegí otro.',
+  NETWORK_ACCESS_NOT_MANAGED:
+    'En esta instalación el acceso desde otros dispositivos no se cambia desde acá.',
+  NETWORK_LISTEN_FAILED: 'No se pudo abrir el acceso para otros equipos. Todo sigue como estaba.',
+  DEMO_NOT_AVAILABLE: 'Los datos de ejemplo no están instalados en esta PC.',
+  DEMO_START_FAILED: 'No se pudieron abrir los datos de ejemplo. Tus datos reales no se tocaron.',
   SERVER_BUSY: 'El sistema está ocupado con otra tarea. Esperá unos segundos y probá de nuevo.',
   FORBIDDEN: 'No tenés permiso para hacer esto. Si lo necesitás, pedíselo al dueño.',
 };

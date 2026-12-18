@@ -106,7 +106,7 @@ describe('Cambio de contraseña obligatorio (H-21)', () => {
     await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
     expect(screen.getByText('No coincide con la contraseña nueva.')).toBeInTheDocument();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1); // solo el /me inicial
+    expect(fetchMock).toHaveBeenCalledTimes(2); // el /me inicial y el estado del primer uso
   });
 
   it('INVALID_CURRENT_PASSWORD se muestra en el campo de la contraseña actual', async () => {
