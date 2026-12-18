@@ -57,7 +57,13 @@ export default defineConfig(
 
   // Código que corre en Node: API, tests e2e y archivos de configuración de la raíz.
   {
-    files: ['apps/api/**/*.{js,ts}', 'e2e/**/*.{js,ts}', '*.{js,ts}', '**/*.config.{js,ts}'],
+    files: [
+      'apps/api/**/*.{js,ts}',
+      'e2e/**/*.{js,ts}',
+      'deploy/**/*.{js,mjs}',
+      '*.{js,ts}',
+      '**/*.config.{js,ts}',
+    ],
     languageOptions: { globals: globals.node },
   },
 

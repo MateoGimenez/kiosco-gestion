@@ -71,7 +71,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022]
+        include:
+          - os: windows-2025
+            grupo: A
+          - os: windows-2022
+            grupo: B
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,7 +90,25 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
-          & deploy\installer\tests\escenarios.ps1 -Setup (Resolve-Path setup\KioscoSetup.exe) -Salida "$env:RUNNER_TEMP\resultados" -Repo (Get-Location)
+          $out = "$env:RUNNER_TEMP\resultados"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $setup = (Resolve-Path setup\KioscoSetup.exe).Path
+          if (Test-Path deploy\installer\tests\run-ci.ps1) {
+            & deploy\installer\tests\run-ci.ps1 -Setup $setup -Salida $out -Grupo '${{ matrix.grupo }}'
+          } else {
+            & deploy\installer\tests\escenarios.ps1 -Setup $setup -Resumen "$out\escenarios-resumen.json" -ConDesinstalar
+            # Registros para diagnosticar (sin secretos: nunca secretos\, config\ ni db\).
+            foreach ($d in @("$env:ProgramData\Kiosco\estado", "$env:ProgramData\Kiosco\logs")) {
+              if (Test-Path $d) { Copy-Item -Recurse -Force $d (Join-Path $out (Split-Path $d -Leaf)) -ErrorAction SilentlyContinue }
+            }
+            Get-ChildItem $env:TEMP -Filter 'kiosco-setup-*.log' -ErrorAction SilentlyContinue | Copy-Item -Destination $out
+            $r = if (Test-Path "$out\escenarios-resumen.json") { Get-Content -Raw "$out\escenarios-resumen.json" | ConvertFrom-Json } else { $null }
+            $esc = @(); $md = "## Instalador en ${{ matrix.os }}`n`n| Escenario | Resultado | Detalle |`n|---|---|---|`n"
+            if ($r) { foreach ($x in $r.resultados) { $res = if ($x.ok) { 'paso' } else { 'fallo' }; $esc += [ordered]@{ nombre = $x.escenario; resultado = $res; detalle = $x.detalle }; $md += "| $($x.escenario) | $res | $($x.detalle -replace '\|','/') |`n" } }
+            else { $esc += [ordered]@{ nombre = 'escenarios.ps1 corrió'; resultado = 'fallo'; detalle = 'sin resumen' } }
+            [ordered]@{ escenarios = $esc } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 "$out\resultados.json"
+            Set-Content -Encoding UTF8 "$out\resumen.md" $md
+          }
           exit 0
 
       - name: Resumen

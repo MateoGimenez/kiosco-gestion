@@ -1,0 +1,31 @@
+<!--
+  Plantilla del servicio "kiosco-api" para WinSW 2.12 (ADR 009 sección 5). El instalador reemplaza los @@...@@
+  y guarda el resultado como tools\winsw\kiosco-api.xml. Sin contraseñas ni cuenta: la cuenta virtual
+  "NT SERVICE\kiosco-api" se asigna con sc.exe ANTES de iniciar el servicio.
+-->
+<service>
+  <id>kiosco-api</id>
+  <name>@@NOMBRE@@</name>
+  <description>API y pantallas de Kiosco. Arranca sola con Windows.</description>
+
+  <executable>@@NODE@@</executable>
+  <arguments>"@@SERVER@@"</arguments>
+  <workingdirectory>@@WORKDIR@@</workingdirectory>
+
+  <env name="NODE_ENV" value="production"/>
+  <env name="KIOSCO_ENV_FILE" value="@@ENVFILE@@"/>
+
+  <startmode>Automatic</startmode>
+  <depend>kiosco-db</depend>
+
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+
+  <logpath>@@LOGS@@</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>
