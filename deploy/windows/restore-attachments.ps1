@@ -29,6 +29,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+Import-Module (Join-Path $PSScriptRoot 'lib\KioscoCommon.psm1') -Force -DisableNameChecking
+
 $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
   throw 'Hay que correr este script como Administrador.'
@@ -43,17 +45,22 @@ if ($PSCmdlet.ParameterSetName -eq 'KeyPrompt' -and -not (Test-Path -LiteralPath
 if (-not (Test-Path -LiteralPath $From -PathType Container)) { throw "No existe la carpeta de origen: $From" }
 
 New-Item -ItemType Directory -Force -Path $To | Out-Null
-# Un enlace (junction) haría que icacls cambie permisos de otro lugar: se rechaza.
+# Un enlace (junction) haría que se cambien permisos de otro lugar: se rechaza.
 if (((Get-Item -LiteralPath $To -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
   throw "La carpeta $To es un enlace (junction o enlace simbólico). Se rechaza."
 }
+# Rutas completas ahora: más abajo se cambia de carpeta de trabajo (error 2).
+$From = (Resolve-Path -LiteralPath $From).ProviderPath
+$To = (Resolve-Path -LiteralPath $To).ProviderPath
+if ($PSCmdlet.ParameterSetName -eq 'KeyFile') { $KeyFile = (Resolve-Path -LiteralPath $KeyFile).ProviderPath }
 
 # Clave en papel: solo en memoria. Nunca se escribe $k en un archivo, ni en Write-Verbose/Write-Host, ni en un mensaje
 # de error, ni en un transcript (no usar Start-Transcript en esta ventana).
 $k = $null
 $bstr = [IntPtr]::Zero
-$oldEncoding = $OutputEncoding
 $exitCode = 0
+# No depender de la carpeta donde está parada la consola (error 2).
+Push-Location $env:SystemRoot
 try {
   if ($PSCmdlet.ParameterSetName -eq 'KeyPrompt') {
     $secure = Read-Host 'Clave privada del papel (AGE-SECRET-KEY-PQ-1...; no se ve al tipear)' -AsSecureString
@@ -68,13 +75,13 @@ try {
     if ($k -cnotmatch '^AGE-SECRET-KEY-PQ-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]+$') {
       throw 'La clave no tiene el formato esperado (AGE-SECRET-KEY-PQ-1 seguido de letras y números). Revisá lo tipeado contra el papel y volvé a correr el script.'
     }
-    # Windows PowerShell 5.1 le pasa el texto a los programas con $OutputEncoding: en ASCII no lleva BOM y age la reconoce.
-    $OutputEncoding = [Text.Encoding]::ASCII
-    $pub = $k | & $keygen -y -
-    if ($LASTEXITCODE -ne 0 -or -not $pub) {
+    # La clave va por la entrada estándar en UTF-8 sin BOM (Invoke-NativeCommand): nunca por la línea de comandos. Si apareciera
+    # en alguna salida o error, se tapa.
+    $pub = Invoke-NativeCommand -FilePath $keygen -ArgumentList @('-y', '-') -StdIn "$k`n" -SecretValue @($k)
+    if ($pub.ExitCode -ne 0 -or -not $pub.Output.Trim()) {
       throw 'age-keygen no aceptó la clave (probablemente hay una letra mal tipeada). No se descifró nada.'
     }
-    $pubText = (@($pub) -join '').Trim()
+    $pubText = (($pub.Output -split "\r?\n" | Where-Object { $_ -ne '' }) -join '').Trim()
     Write-Host ("Clave pública que corresponde a la clave tipeada: termina en {0}" -f $pubText.Substring($pubText.Length - 8))
     Write-Host 'Compará esos 8 caracteres con la hoja de la clave (y con CLAVE-PUBLICA.txt). Si no coinciden, cortá con Ctrl+C.'
   }
@@ -93,11 +100,13 @@ try {
     Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
     if ($PSCmdlet.ParameterSetName -eq 'KeyPrompt') {
       # La clave va por la entrada estándar (--identity -): no pasa por la línea de comandos ni por ningún archivo.
-      $k | & $age --decrypt --identity - --output $tmp $file.FullName
+      $dec = Invoke-NativeCommand -FilePath $age -StdIn "$k`n" -SecretValue @($k) `
+        -ArgumentList @('--decrypt', '--identity', '-', '--output', $tmp, $file.FullName)
     } else {
-      & $age --decrypt --identity $KeyFile --output $tmp $file.FullName
+      $dec = Invoke-NativeCommand -FilePath $age `
+        -ArgumentList @('--decrypt', '--identity', $KeyFile, '--output', $tmp, $file.FullName)
     }
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $tmp)) {
+    if ($dec.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $tmp)) {
       Write-Warning "No se pudo descifrar $($file.Name)."
       Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
       $failed++
@@ -108,10 +117,11 @@ try {
   }
 
   # Permisos de la carpeta de adjuntos (ADR 006 3.3): el servicio modifica; el usuario de Windows del kiosco, nada.
-  & icacls.exe $To /inheritance:r | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'icacls falló al sacar la herencia.' }
-  & icacls.exe $To /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "${ServiceAccount}:(OI)(CI)M" | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'icacls falló al dar permisos.' }
+  # Armados desde cero (sin icacls): quedan exactamente estas tres cuentas, sin herencia.
+  Set-FolderAcl -Path $To -Rule @(
+    (New-AclRule -Identity 'S-1-5-32-544' -Rights FullControl),
+    (New-AclRule -Identity 'S-1-5-18' -Rights FullControl),
+    (New-AclRule -Identity $ServiceAccount -Rights Modify))
 
   Write-Host "Adjuntos: $restored restaurados, $skipped sin tocar (ya estaban o no son adjuntos), $failed con error."
 
@@ -119,7 +129,7 @@ try {
 } finally {
   # Borrar la clave de la memoria en cuanto se puede.
   if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-  $OutputEncoding = $oldEncoding
+  Pop-Location
   Remove-Variable -Name k, pub, pubText -ErrorAction SilentlyContinue
 }
 exit $exitCode
