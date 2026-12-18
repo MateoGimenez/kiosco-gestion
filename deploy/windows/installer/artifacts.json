@@ -10,7 +10,7 @@
       "version": "16.16",
       "fileName": "postgresql-16.16-4-windows-x64.exe",
       "url": "https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64.exe",
-      "sha256": "499B2596036FDD5303114F46A76B14BDC8C24F6F6AAF1474038DDBE02D200F43",
+      "sha256": "499B2596036FDD5303114F46A76B14BDC8C24F6F6AAE1474038DDBE02D200F43",
       "hashSource": "Archivo .sha256 publicado por EDB junto al instalador (https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64.exe.sha256) y SHA-256 recalculado sobre la descarga completa (408830504 bytes), 2026-12-18. Build -4 es el que lista la página de descargas de EDB (las -1 a -3 son anteriores).",
       "authenticodeSubject": "CN=EnterpriseDB Corporation, O=EnterpriseDB Corporation, L=Wilmington, S=Delaware, C=US"
     },

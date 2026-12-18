@@ -210,8 +210,11 @@ jobs:
         env:
           # Misma versión que release.yml (se instala de PSGallery por versión exacta).
           PESTER_VERSION: 5.7.1
+          # PSScriptAnalyzer (ADR 009 12.1, lint M5): lo usa deploy/windows/tests/Analyzer.Tests.ps1 con la regla propia.
+          PSSA_VERSION: 1.24.0
         run: |
           Install-Module -Name Pester -RequiredVersion $env:PESTER_VERSION -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module -Name PSScriptAnalyzer -RequiredVersion $env:PSSA_VERSION -Force -SkipPublisherCheck -Scope CurrentUser
           Import-Module Pester -RequiredVersion $env:PESTER_VERSION
           $paths = @('deploy/windows/tests')
           if (Test-Path 'deploy/windows/installer/tests') { $paths += 'deploy/windows/installer/tests' }
