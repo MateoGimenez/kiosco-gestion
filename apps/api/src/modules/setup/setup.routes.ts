@@ -77,7 +77,7 @@ export function createSetupRouter(ctx: AppContext): Router {
     { auth: 'session', access: 'local', roles: ['OWNER'], thisPc: 'deny', notInDemo: true },
     async (req, res) => {
       const input = NetworkAccessUpdateSchema.parse(req.body);
-      const body = await updateNetworkAccess(ctx, req, input.enabled);
+      const body = await updateNetworkAccess(ctx, req, input.enabled, input.cidrs);
       // Al apagar el acceso, las conexiones de otros equipos se cortan (la de esta respuesta es de la propia PC).
       if (!input.enabled) {
         res.once('finish', () => ctx.listenerHolder.listener?.cutNonLoopbackConnections());

@@ -34,6 +34,8 @@ export class LocalListener {
     private readonly handler: RequestListener,
     private readonly port: number,
     private readonly logger: Logger,
+    /** Si no se puede abrir ni la escucha nueva ni la anterior, la API queda sin atender: se sale (WinSW reinicia). */
+    private readonly onFatal: () => void = () => process.exit(1),
   ) {}
 
   get bind(): string | null {
@@ -67,7 +69,11 @@ export class LocalListener {
         } catch (err2) {
           this.server = null;
           this.currentBind = null;
-          this.logger.error({ err: err2 }, 'No se pudo volver a la escucha anterior');
+          this.logger.error(
+            { err: err2 },
+            'No se pudo abrir la nueva escucha ni volver a la anterior: se reinicia la API',
+          );
+          this.onFatal();
         }
       }
       throw new ListenError();

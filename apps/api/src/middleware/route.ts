@@ -36,6 +36,11 @@ export interface RouteSpec {
   thisPc?: 'hide' | 'deny';
   /** En el modo de ejemplo (KIOSCO_DEMO) la ruta responde 404. */
   notInDemo?: boolean;
+  /**
+   * La ruta lee o escribe archivos del disco (adjuntos). En el modo de ejemplo responde 404 DEMO_NOT_AVAILABLE, igual
+   * que las rutas `multipart`: el proceso de ejemplo corre con la misma cuenta que puede leer `kiosco.env`.
+   */
+  files?: boolean;
 }
 
 /** Marca que lleva el primer middleware de cada ruta; el test la busca. */
@@ -175,7 +180,17 @@ export function defineRoute(
   if (spec.access === 'local') chain.push(requireLocal(ctx, spec.localOnlyMessage));
   if (spec.thisPc === 'deny') chain.push(requireThisPc(ctx, 'deny'));
   // Modo de ejemplo: la ruta no existe (se controla antes que todo lo demás).
-  if (spec.notInDemo && ctx.config.demo) {
+  if (ctx.config.demo && (spec.body === 'multipart' || spec.files)) {
+    chain.unshift((_req, _res, next) => {
+      next(
+        new AppError(
+          404,
+          ERROR_CODES.DEMO_NOT_AVAILABLE,
+          'En el modo de prueba no se pueden subir archivos. Probalo en tu kiosco de verdad.',
+        ),
+      );
+    });
+  } else if (spec.notInDemo && ctx.config.demo) {
     chain.unshift((_req, _res, next) => {
       next(new AppError(404, ERROR_CODES.NOT_FOUND, 'La ruta no existe.'));
     });

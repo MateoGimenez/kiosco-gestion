@@ -22,7 +22,7 @@
 
 ## 2. "Desde esta PC"
 
-Un pedido es **desde esta PC** si llega por la **puerta local** **y** la IP del socket, normalizada (`normalizeIp`, ADR 003 punto 2), es `127.0.0.0/8` o `::1`. **Nunca** se mira un encabezado, y la puerta remota nunca cuenta (`tailscale serve` también llega desde `127.0.0.1`, pero por la otra puerta).
+Un pedido es **desde esta PC** si llega por la **puerta local** **y** la IP del socket, normalizada (`normalizeIp`, ADR 003 punto 2), es `127.0.0.0/8` o `::1`, **y** el pedido no trae `X-Forwarded-*`, `Forwarded`, `X-Real-IP` ni ningún `Tailscale-*` (los pone un proxy: no es quien está frente a la PC). Nunca se usa un encabezado para *dar* permiso, y la puerta remota nunca cuenta (`tailscale serve` también llega desde `127.0.0.1`, pero por la otra puerta).
 
 - `backend`: un campo nuevo en `RouteSpec`, `thisPc?: 'hide' | 'deny'`. `hide` → `404 NOT_FOUND` (rutas de primer uso: no se revela que existen); `deny` → `403 THIS_PC_ONLY` "Esto solo se puede hacer desde la PC del kiosco." Va **después** del rol y de la puerta de la ruta (README 1.1, orden de los controles). El `403 THIS_PC_ONLY` se audita como `ACCESS_DENIED` con `details.reason = 'THIS_PC_ONLY'` (con el mismo límite de 1 por minuto).
 - El test de rutas de ADR 003 sigue valiendo; suma un caso: toda ruta con `thisPc` es también `access: 'local'`.
@@ -63,11 +63,14 @@ NetworkAccessSchema = {
   managed: boolean;              // false con NETWORK_ACCESS_MODE=env (desarrollo): no se puede cambiar desde acá
   enabled: boolean | null;       // null si managed es false
   addresses: string[];           // direcciones para las tablets, ej. ["http://192.168.1.34:3700"]; [] si está apagado
-  networks: string[];            // redes que cuentan como "el local" ahora, ej. ["192.168.1.0/24"] (sin loopback)
+  networks: string[];            // redes CONFIRMADAS por el dueño, que hoy cuentan como "el local", ej. ["192.168.1.0/24"] (sin loopback); [] si está apagado
+  pendingNetworks: string[];     // redes detectadas ahora que el dueño todavía no confirmó: NO cuentan hasta que las confirme (PUT con `cidrs`)
   ignoredNetworks: string[];     // redes de la PC que no se aceptan (muy grandes o no privadas), para el aviso
   canChange: boolean;            // managed && fromThisPc
 }
-NetworkAccessUpdateSchema = { enabled: boolean }
+NetworkAccessUpdateSchema = { enabled: boolean; cidrs?: string[] }
+// cidrs (solo con enabled: true): las redes que el dueño vio en pantalla y confirma; tienen que ser de las detectadas ahora
+// (networks + pendingNetworks). Sin cidrs se confirman todas las detectadas. Con enabled: false no se manda.
 
 BackupFoldersSchema = {
   backupDir: string;             // la vigente (settings o, si está vacía, la de la instalación)
@@ -130,10 +133,10 @@ DemoStartResponseSchema = { url: string; startedNow: boolean } // url: "http://l
 ### 4.5 `PUT /api/settings/network-access` — Prender o apagar
 
 - **Sesión:** sí. **Acceso:** `local`, `thisPc: 'deny'`. **Roles:** OWNER. **Request:** `NetworkAccessUpdateSchema`.
-- **Qué hace:** si `NETWORK_ACCESS_MODE` no es `settings` → `409 NETWORK_ACCESS_NOT_MANAGED`. Si el valor no cambia → `200` sin auditar. Si cambia: cambia la escucha (ADR 009 sección 12: cierra, abre la nueva, si falla vuelve a la anterior) y, en una transacción, guarda `network_access_enabled` y audita; si la transacción falla, vuelve a la escucha anterior.
+- **Qué hace:** si `NETWORK_ACCESS_MODE` no es `settings` → `409 NETWORK_ACCESS_NOT_MANAGED`. Si alguna red de `cidrs` no está entre las detectadas ahora (o se manda `cidrs` con `enabled: false`) → `422 NETWORK_CIDRS_NOT_DETECTED`. **Solo cuentan las redes confirmadas** (se guardan en `settings.network_access_cidrs`): una placa nueva (VPN, WSL, Hyper-V) que aparece después queda en `pendingNetworks` y no entra hasta que el dueño la confirme con otro `PUT { enabled: true, cidrs: [...] }` (si el acceso ya estaba prendido, solo cambia la lista; la escucha no se toca). Al apagar se borra la lista. Los hosts permitidos son el loopback y las IP propias que caen en redes confirmadas. Si ni el valor ni la lista cambian → `200` sin auditar. Si cambia: cambia la escucha (ADR 009 sección 12: cierra, abre la nueva, si falla vuelve a la anterior) y, en una transacción, guarda `network_access_enabled` y audita; si la transacción falla, vuelve a la escucha anterior.
 - **Response 200:** `NetworkAccessSchema` con el estado nuevo.
-- **Errores:** `403 THIS_PC_ONLY`; `409 NETWORK_ACCESS_NOT_MANAGED`; `503 NETWORK_LISTEN_FAILED` ("No se pudo abrir el acceso para otros equipos. Todo sigue como estaba.").
-- **Auditoría:** `NETWORK_ACCESS_CHANGED` (`entityType = Setting`, `entityId = 1`, `details: { before: { enabled }, after: { enabled }, networks }`).
+- **Errores:** `403 THIS_PC_ONLY`; `409 NETWORK_ACCESS_NOT_MANAGED`; `422 NETWORK_CIDRS_NOT_DETECTED`; `503 NETWORK_LISTEN_FAILED` ("No se pudo abrir el acceso para otros equipos. Todo sigue como estaba.").
+- **Auditoría:** `NETWORK_ACCESS_CHANGED` (`entityType = Setting`, `entityId = 1`, `details: { before: { enabled, cidrs }, after: { enabled, cidrs }, networks }`).
 
 ### 4.6 `GET` y `PUT /api/settings/backup-folders`
 
@@ -157,12 +160,14 @@ DemoStartResponseSchema = { url: string; startedNow: boolean } // url: "http://l
 | Motivo | Regla | Aplica a |
 |---|---|---|
 | `NOT_ABSOLUTE` | Tiene que empezar con una letra de unidad (`E:\…`). Nada de `\\servidor\…`. | las dos |
+| `INVALID_NAME` | Ningún tramo puede llevar `~` (nombres cortos 8.3) ni terminar en punto o espacio. | las dos |
 | `FORBIDDEN_LOCATION` | No puede ser la raíz de una unidad, ni estar dentro de `C:\Windows`, `C:\Program Files*`, `C:\ProgramData`, `C:\Users\*\AppData`, `UPLOADS_DIR` ni `BACKUP_TMP_DIR`. | las dos |
 | `SAME_AS_MAIN` | `backupExtraDir` no puede ser igual a `backupDir`, ni una dentro de la otra. | extra |
 | `DIFFERENT_DRIVE` | Misma unidad que `BACKUP_TMP_DIR` (ADR 006 1.1: el paso final es un renombre). | principal |
 | `IS_LINK` | Ningún tramo de la ruta puede ser un enlace o junction (`lstat`). | las dos |
-| `NOT_WRITABLE` | La API la crea si no existe y prueba escribir y borrar un archivo. | principal; extra solo si la unidad está conectada |
+| `NOT_WRITABLE` | Prueba escribir y borrar un archivo en la carpeta (o, si todavía no existe, en la carpeta existente más cercana). **Validar no crea carpetas**: se crean cuando las copias se preparan (al guardar). | principal; extra solo si la unidad está conectada |
 
+- Las comparaciones (`FORBIDDEN_LOCATION`, `SAME_AS_MAIN`, `DIFFERENT_DRIVE`) usan la ruta real (`fs.realpath.native` del último tramo existente), no lo que se escribió.
 - Si la unidad del pendrive **no está conectada**, se acepta (ADR 006: "si no está conectado, la copia principal igual se hace") y la respuesta lo dice con `extraDirAvailable: false`.
 - **Permisos:** solo `C:\KioscoCopias` recibe los permisos de ADR 009 sección 2 (los pone el instalador y Reparar). Una carpeta elegida a mano queda con los permisos que herede; la pantalla lo avisa ("Recomendado: C:\KioscoCopias"). Reparar **nunca** aplica permisos a una ruta guardada en la base (ADR 009, Para seguridad 2).
 
@@ -174,6 +179,7 @@ DemoStartResponseSchema = { url: string; startedNow: boolean } // url: "http://l
 | `backup_extra_dir` | `varchar(260) NULL` | — | `BACKUP_EXTRA_DIR` del `.env` |
 | `backup_age_recipient` | `text NULL` | `CHECK (backup_age_recipient ~ '^age1pq1[a-z0-9]+$')`; trigger que impide cambiarla si ya tiene valor, salvo el dueño de la tabla (ADR 009 sección 11) | `BACKUP_AGE_RECIPIENT` del `.env` |
 | `network_access_enabled` | `boolean NOT NULL DEFAULT false` | Solo se usa con `NETWORK_ACCESS_MODE=settings` | — |
+| `network_access_cidrs` | `text[] NOT NULL DEFAULT '{}'` | Redes confirmadas por el dueño al prender el acceso (migración `20261218150000_network_access_cidrs`); se vacía al apagar | — |
 
 - La API lee las tres primeras **al empezar cada copia** (y al arrancar, para el estado de `GET /api/backups/status`). Los códigos y avisos de copias (`copias-y-auditoria.md` 2.2) no cambian; `BACKUP_KEY_MISSING` ahora significa "ni `settings` ni `.env` tienen clave".
 - `modelo-datos.md` (tabla `settings`) se actualiza con esto.
@@ -182,13 +188,14 @@ DemoStartResponseSchema = { url: string; startedNow: boolean } // url: "http://l
 
 - Cookie **`kiosco_demo_sid`** (mismos atributos que `kiosco_sid`); nombre fijo en el código.
 - Copias **siempre** apagadas (`BACKUP_DISABLED`), aunque hubiera variables.
+- Las rutas que reciben archivos (`multipart`: importación de Excel y adjuntos de compras) o leen archivos del disco (descargar o borrar un adjunto) responden `404 DEMO_NOT_AVAILABLE`: "En el modo de prueba no se pueden subir archivos. Probalo en tu kiosco de verdad." (el proceso de ejemplo corre con la misma cuenta que puede leer `kiosco.env`).
 - `404` en: `/api/setup/backup-key`, `/api/setup/complete`, `/api/settings/network-access`, `/api/settings/backup-folders`, `/api/demo/start`.
 - `GET /api/setup/status` → `isDemo: true`, `needsSetup: false`. **Franja fija** arriba de todas las pantallas, también en el login: "Estás probando con datos de ejemplo. Nada de lo que hagas acá cambia tus datos reales."
 - El login de ejemplo muestra los usuarios de ejemplo y su contraseña (ADR 009, pregunta abierta 2: hasta que el dueño responda, `frontend` lo deja preparado detrás de `isDemo`).
 
 ## 8. Códigos de error nuevos (a `ERROR_CODES`)
 
-`THIS_PC_ONLY` (403), `SETUP_RATE_LIMITED` (429), `SETUP_KEY_NOT_GENERATED` (409), `SETUP_BACKUP_KEY_ALREADY_SET` (409), `BACKUP_KEYGEN_FAILED` (503), `BACKUP_FOLDER_INVALID` (422), `NETWORK_ACCESS_NOT_MANAGED` (409), `NETWORK_LISTEN_FAILED` (503), `DEMO_NOT_AVAILABLE` (409), `DEMO_START_FAILED` (503). Ya existentes que se reusan: `NOT_FOUND`, `USERNAME_TAKEN`, `SERVER_BUSY`, `BACKUP_TOOL_NOT_FOUND`.
+`THIS_PC_ONLY` (403), `SETUP_RATE_LIMITED` (429), `SETUP_KEY_NOT_GENERATED` (409), `SETUP_BACKUP_KEY_ALREADY_SET` (409), `BACKUP_KEYGEN_FAILED` (503), `BACKUP_FOLDER_INVALID` (422), `NETWORK_ACCESS_NOT_MANAGED` (409), `NETWORK_LISTEN_FAILED` (503), `NETWORK_CIDRS_NOT_DETECTED` (422), `DEMO_NOT_AVAILABLE` (409), `DEMO_START_FAILED` (503). Ya existentes que se reusan: `NOT_FOUND`, `USERNAME_TAKEN`, `SERVER_BUSY`, `BACKUP_TOOL_NOT_FOUND`.
 
 ## 9. Auditoría (acciones nuevas en `modelo-datos.md` 2.21 y en las listas del visor, `shared/audit.ts`)
 
@@ -208,3 +215,8 @@ DemoStartResponseSchema = { url: string; startedNow: boolean } // url: "http://l
 10. Con `NETWORK_ACCESS_MODE=settings`, un pedido con `Host: localhost` → `403 HOST_NOT_ALLOWED`.
 11. `demo/start` sin `DEMO_DATABASE_URL` → `409`; con una base de ejemplo de test → `200` con `http://localhost:<puerto>/`; en el hijo: `status.isDemo = true`, la cookie se llama `kiosco_demo_sid`, `complete` da `404`, y su entorno **no** contiene `DATABASE_URL` real, `BACKUP_DATABASE_URL` ni el `JWT_SECRET` del padre.
 12. Carga de `KIOSCO_ENV_FILE`: con la variable apuntando a un archivo, se usa ese y no el `.env` del repo; apuntando a uno que no existe, la API no arranca y lo dice.
+
+## 11. Configuración de la PC instalada
+
+- Con `KIOSCO_ENV_FILE` definido, `NETWORK_ACCESS_MODE` tiene que ser `settings`; si no, la API no arranca (con `env`, `LOCAL_BIND=0.0.0.0` dejaría la API abierta a la red aunque el acceso figure apagado). Los comandos compilados que cargan el mismo archivo no se ven afectados.
+- Si ni la escucha nueva ni la vuelta atrás se pueden abrir, la API sale con código 1 (el servicio la reinicia).

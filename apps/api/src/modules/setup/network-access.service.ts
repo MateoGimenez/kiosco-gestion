@@ -19,6 +19,7 @@ export function describeNetworkAccess(ctx: AppContext, req: Request): NetworkAcc
       enabled: null,
       addresses: [],
       networks: [],
+      pendingNetworks: [],
       ignoredNetworks: [],
       canChange: false,
     };
@@ -32,6 +33,7 @@ export function describeNetworkAccess(ctx: AppContext, req: Request): NetworkAcc
     enabled: ctx.network.enabled,
     addresses: (ctx.network.enabled ? v4 : []).map((a) => `http://${a}:${port}`),
     networks: snap.networks,
+    pendingNetworks: snap.pending,
     ignoredNetworks: snap.ignored,
     canChange: isFromThisPc(req),
   };
@@ -60,6 +62,7 @@ export function updateNetworkAccess(
   ctx: AppContext,
   req: Request,
   enabled: boolean,
+  cidrs?: readonly string[],
 ): Promise<NetworkAccess> {
   return serialized(ctx.listenerHolder, async () => {
     if (ctx.network.mode !== 'settings') {
@@ -70,25 +73,54 @@ export function updateNetworkAccess(
       );
     }
     const previous = ctx.network.enabled;
-    if (previous === enabled) return describeNetworkAccess(ctx, req);
+    const previousCidrs = [...ctx.network.confirmed];
+    // Redes que el dueño confirma: solo de las detectadas ahora (si no manda ninguna, todas las que vio en pantalla).
+    ctx.network.refresh();
+    const detected = ctx.network.snapshot.detected;
+    let target: string[] = [];
+    if (enabled) {
+      target = [...new Set(cidrs ?? detected)];
+      if (target.some((c) => !detected.includes(c))) {
+        throw new AppError(
+          422,
+          ERROR_CODES.NETWORK_CIDRS_NOT_DETECTED,
+          'Una de las redes ya no está disponible. Actualizá la pantalla y probá de nuevo.',
+          { detected },
+        );
+      }
+    } else if (cidrs && cidrs.length > 0) {
+      throw new AppError(
+        422,
+        ERROR_CODES.NETWORK_CIDRS_NOT_DETECTED,
+        'Para apagar el acceso no hay que elegir redes.',
+      );
+    }
+    const sameSet =
+      target.length === previousCidrs.length && target.every((c) => previousCidrs.includes(c));
+    if (previous === enabled && sameSet) return describeNetworkAccess(ctx, req);
     const listener = ctx.listenerHolder.listener;
     if (!listener) throw listenFailed();
 
     // (1) y (2): cierra la escucha actual y abre la nueva; si falla, `rebind` vuelve a la anterior.
+    // Si el acceso ya estaba prendido y solo cambian las redes, la escucha no se toca.
     try {
       await listener.rebind(enabled ? BIND_ON : BIND_OFF);
     } catch (err) {
       if (err instanceof ListenError) throw listenFailed();
       throw err;
     }
-    ctx.network.setEnabled(enabled);
+    ctx.network.setEnabled(enabled, target);
     // (4): se guarda y se audita en una misma transacción; si falla, se vuelve a la escucha anterior.
     const audit = auditContext(req);
     try {
       await ctx.prisma.$transaction(async (tx) => {
         await tx.setting.update({
           where: { id: 1 },
-          data: { networkAccessEnabled: enabled, updatedById: req.user?.id ?? null },
+          data: {
+            networkAccessEnabled: enabled,
+            networkAccessCidrs: target,
+            updatedById: req.user?.id ?? null,
+          },
         });
         await writeAudit(tx, {
           userId: req.user?.id ?? null,
@@ -96,8 +128,8 @@ export function updateNetworkAccess(
           entityType: 'Setting',
           entityId: 1,
           details: {
-            before: { enabled: previous },
-            after: { enabled },
+            before: { enabled: previous, cidrs: previousCidrs },
+            after: { enabled, cidrs: target },
             networks: ctx.network.snapshot.networks,
           },
           channel: audit.channel,
@@ -105,7 +137,7 @@ export function updateNetworkAccess(
         });
       });
     } catch (err) {
-      ctx.network.setEnabled(previous);
+      ctx.network.setEnabled(previous, previousCidrs);
       await listener
         .rebind(previous ? BIND_ON : BIND_OFF)
         .catch((e: unknown) =>

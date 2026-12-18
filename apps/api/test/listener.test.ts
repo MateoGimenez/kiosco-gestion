@@ -75,6 +75,21 @@ describe('LocalListener', () => {
     expect(await get('127.0.0.1', port)).toBe(200);
   });
 
+  it('si fallan la escucha nueva Y la vuelta atrás, avisa que hay que reiniciar (onFatal)', async () => {
+    const port = await freePort();
+    let fatal = 0;
+    listener = new LocalListener(handler as never, port, logger, () => {
+      fatal += 1;
+    });
+    await listener.start('127.0.0.1');
+    // Después de arrancar, no se puede abrir ninguna escucha más (ni la nueva ni la anterior).
+    (listener as unknown as { open: () => Promise<never> }).open = () =>
+      Promise.reject(new Error('no se puede abrir'));
+    await expect(listener.rebind('0.0.0.0')).rejects.toBeInstanceOf(ListenError);
+    expect(fatal).toBe(1);
+    expect(listener.bind).toBeNull();
+  });
+
   it('cutNonLoopbackConnections no corta las conexiones de la propia PC', async () => {
     const port = await freePort();
     listener = new LocalListener(handler as never, port, logger);

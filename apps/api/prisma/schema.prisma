@@ -334,6 +334,9 @@ model Setting {
   backupAgeRecipient       String?  @map("backup_age_recipient")
   /// Acceso desde otros dispositivos del local (solo con NETWORK_ACCESS_MODE=settings).
   networkAccessEnabled     Boolean  @default(false) @map("network_access_enabled")
+  /// Redes que el dueño confirmó al prender el acceso (ej. 192.168.1.0/24). Solo estas cuentan como "el local";
+  /// una red nueva detectada después no entra sola. Se borra al apagar el acceso.
+  networkAccessCidrs       String[] @default([]) @map("network_access_cidrs")
   updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   /// Quién la cambió por última vez.
   updatedById              Int?     @map("updated_by_id")

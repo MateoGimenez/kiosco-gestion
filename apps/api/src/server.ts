@@ -95,9 +95,17 @@ async function main(): Promise<void> {
   // Acceso por red (ADR 009 sección 12). Con `settings` manda `settings.network_access_enabled`; con `env`, el .env.
   const managedNetwork = config.network.mode === 'settings' && !config.demo;
   const networkRow = managedNetwork
-    ? await prisma.setting.findUnique({ where: { id: 1 }, select: { networkAccessEnabled: true } })
+    ? await prisma.setting.findUnique({
+        where: { id: 1 },
+        select: { networkAccessEnabled: true, networkAccessCidrs: true },
+      })
     : null;
-  const network = NetworkState.fromConfig(config, networkRow?.networkAccessEnabled ?? false);
+  const network = NetworkState.fromConfig(
+    config,
+    networkRow?.networkAccessEnabled ?? false,
+    undefined,
+    networkRow?.networkAccessCidrs ?? [],
+  );
   network.start();
   const demo = new DemoManager({
     logger,

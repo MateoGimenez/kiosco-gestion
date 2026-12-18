@@ -6,7 +6,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { LocalListener } from '../src/listener';
-import { classifyNetworks, NetworkState, readNics } from '../src/network-state';
+import { classifyNetworks, NetworkState, readNics, type NicAddress } from '../src/network-state';
 import type { PrismaClient } from '../src/generated/client';
 import { PASSWORD, seedUser } from './catalog-helpers';
 import { createTestPrisma, resetDatabase } from './db/test-db';
@@ -23,6 +23,8 @@ const FAKE_TABLET_IP = (found.networks.find((n) => !n.includes(':')) ?? '192.168
 let port: number;
 let listener: LocalListener;
 let network: NetworkState;
+/** Placas que ve la API en este momento (los tests las cambian). */
+let nicsNow: NicAddress[] = [];
 let failTx = false;
 let blocker: Server | undefined;
 
@@ -52,7 +54,8 @@ beforeEach(async () => {
   failTx = false;
   port = await freePort();
   const config = testConfig({ NETWORK_ACCESS_MODE: 'settings', LOCAL_PORT: String(port) });
-  network = NetworkState.fromConfig(config, false);
+  nicsNow = readNics();
+  network = NetworkState.fromConfig(config, false, () => nicsNow);
   const holder: { listener: LocalListener | null } = { listener: null };
   const logger = pino({ level: 'silent' });
   const app = createApp({
@@ -264,5 +267,111 @@ describe('PUT /api/settings/network-access', () => {
       (await api('127.0.0.1').put('/api/settings/network-access', { enabled: 'si' }, cookie))
         .status,
     ).toBe(400);
+  });
+});
+
+const fakeNic = (cidr: string): NicAddress => ({
+  address: cidr.split('/')[0]!,
+  cidr,
+  family: 'IPv4',
+  internal: false,
+});
+
+describe('redes confirmadas (seguridad M1)', () => {
+  it('apagado, las redes detectadas aparecen como pendientes y ninguna cuenta', async () => {
+    nicsNow = [fakeNic('192.168.1.34/24')];
+    network.refresh();
+    const cookie = await loginAs('127.0.0.1');
+    const res = await api('127.0.0.1').get('/api/settings/network-access', cookie);
+    expect(res.body).toMatchObject({
+      enabled: false,
+      networks: [],
+      pendingNetworks: ['192.168.1.0/24'],
+    });
+  });
+
+  it('una red que no está entre las detectadas: 422 NETWORK_CIDRS_NOT_DETECTED y no cambia nada', async () => {
+    nicsNow = [fakeNic('192.168.1.34/24')];
+    const cookie = await loginAs('127.0.0.1');
+    const res = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: true, cidrs: ['10.9.8.0/24'] },
+      cookie,
+    );
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('NETWORK_CIDRS_NOT_DETECTED');
+    expect(network.enabled).toBe(false);
+    expect(listener.bind).toBe('127.0.0.1');
+    expect((await settingsRow()).networkAccessCidrs).toEqual([]);
+  });
+
+  it('confirma una red; una nueva queda pendiente hasta que se confirma; al apagar se borra la lista', async () => {
+    nicsNow = [fakeNic('192.168.1.34/24'), fakeNic('172.20.0.1/16')];
+    const cookie = await loginAs('127.0.0.1');
+    const on = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: true, cidrs: ['192.168.1.0/24'] },
+      cookie,
+    );
+    expect(on.status).toBe(200);
+    expect(on.body).toMatchObject({
+      enabled: true,
+      networks: ['192.168.1.0/24'],
+      pendingNetworks: ['172.20.0.0/16'],
+      addresses: [`http://192.168.1.34:${port}`],
+    });
+    expect((await settingsRow()).networkAccessCidrs).toEqual(['192.168.1.0/24']);
+    expect(network.isLocalAddress('172.20.4.4')).toBe(false);
+    expect(network.allowsHost('172.20.0.1')).toBe(false);
+
+    // Aparece otra red (por ejemplo, una VPN): no entra sola.
+    nicsNow = [...nicsNow, fakeNic('192.168.77.5/24')];
+    network.refresh();
+    const view = await api('127.0.0.1').get('/api/settings/network-access', cookie);
+    expect(view.body.pendingNetworks.sort()).toEqual(['172.20.0.0/16', '192.168.77.0/24']);
+    expect(network.isLocalAddress('192.168.77.9')).toBe(false);
+
+    // El dueño la confirma: no se toca la escucha, solo la lista.
+    const more = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: true, cidrs: ['192.168.1.0/24', '192.168.77.0/24'] },
+      cookie,
+    );
+    expect(more.status).toBe(200);
+    expect(more.body.networks.sort()).toEqual(['192.168.1.0/24', '192.168.77.0/24']);
+    expect(network.isLocalAddress('192.168.77.9')).toBe(true);
+    expect(listener.bind).toBe('0.0.0.0');
+    const log = await audits('NETWORK_ACCESS_CHANGED');
+    expect(log).toHaveLength(2);
+    expect(log[1]!.details).toMatchObject({
+      before: { enabled: true, cidrs: ['192.168.1.0/24'] },
+      after: { enabled: true },
+    });
+
+    const off = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: false },
+      cookie,
+    );
+    expect(off.body).toMatchObject({ enabled: false, networks: [] });
+    expect((await settingsRow()).networkAccessCidrs).toEqual([]);
+    expect(network.isLocalAddress('192.168.1.9')).toBe(false);
+  });
+
+  it('sin cidrs se confirman todas las detectadas; apagar no admite cidrs', async () => {
+    nicsNow = [fakeNic('192.168.1.34/24')];
+    const cookie = await loginAs('127.0.0.1');
+    const on = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: true },
+      cookie,
+    );
+    expect(on.body.networks).toEqual(['192.168.1.0/24']);
+    const bad = await api('127.0.0.1').put(
+      '/api/settings/network-access',
+      { enabled: false, cidrs: ['192.168.1.0/24'] },
+      cookie,
+    );
+    expect(bad.status).toBe(422);
   });
 });

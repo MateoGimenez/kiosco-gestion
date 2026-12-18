@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pino from 'pino';
+import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { realAgeBinDir } from './backup-helpers';
 import { PASSWORD, seedUser } from './catalog-helpers';
@@ -343,6 +344,35 @@ describe('POST /api/setup/complete', () => {
   });
 });
 
+describe('"desde esta PC" y los encabezados de proxy (seguridad L6)', () => {
+  const headers: [string, string][] = [
+    ['X-Forwarded-For', '203.0.113.9'],
+    ['Forwarded', 'for=203.0.113.9'],
+    ['Tailscale-User-Login', 'alguien@ejemplo.com'],
+  ];
+  const app = () =>
+    buildTestApp('local', {
+      prisma,
+      configOverrides: { AGE_BIN_DIR: ageBin },
+    });
+
+  it.each(headers)('con %s el pedido no cuenta como de esta PC', async (name, value) => {
+    const status = await request(app())
+      .get('/api/setup/status')
+      .set('Host', 'localhost:3000')
+      .set(name, value);
+    expect(status.body.fromThisPc).toBe(false);
+    expect(status.body.hasBackupKey).toBeNull();
+    const key = await request(app())
+      .post('/api/setup/backup-key')
+      .set('Host', 'localhost:3000')
+      .set('X-Kiosco', '1')
+      .set('Origin', 'http://localhost:3000')
+      .set(name, value);
+    expect(key.status).toBe(404);
+  });
+});
+
 describe('modo de ejemplo (KIOSCO_DEMO)', () => {
   const demoOptions = {
     configOverrides: { KIOSCO_DEMO: 'true', LOCAL_ALLOWED_HOSTS: 'localhost' },
@@ -372,6 +402,33 @@ describe('modo de ejemplo (KIOSCO_DEMO)', () => {
     const cookies = res.headers['set-cookie'] as unknown as string[];
     expect(cookies[0]).toMatch(/^kiosco_demo_sid=/);
     expect(cookies.join(';')).not.toMatch(/(^|;|\s)kiosco_sid=/);
+  });
+
+  it('las rutas con archivos dan 404 DEMO_NOT_AVAILABLE (seguridad M3)', async () => {
+    const app = buildTestApp('local', { prisma, configOverrides: demoOptions.configOverrides });
+    const base = (r: request.Test) =>
+      r.set('Host', 'localhost:3000').set('X-Kiosco', '1').set('Origin', 'http://localhost:3000');
+    for (const [method, path] of [
+      ['post', '/api/product-imports/preview'],
+      ['post', '/api/product-imports'],
+      ['post', '/api/purchases/1/attachments'],
+    ] as const) {
+      const res = await base(request(app)[method](path)).set(
+        'Content-Type',
+        'multipart/form-data; boundary=xx',
+      );
+      expect(res.status, path).toBe(404);
+      expect(res.body.error.code).toBe('DEMO_NOT_AVAILABLE');
+      expect(res.body.error.message).toContain('no se pueden subir archivos');
+    }
+    for (const [method, path] of [
+      ['get', '/api/purchases/1/attachments/1'],
+      ['delete', '/api/purchases/1/attachments/1'],
+    ] as const) {
+      const res = await base(request(app)[method](path));
+      expect(res.status, path).toBe(404);
+      expect(res.body.error.code).toBe('DEMO_NOT_AVAILABLE');
+    }
   });
 
   it('las rutas de primer uso, red, carpetas y ejemplo dan 404', async () => {

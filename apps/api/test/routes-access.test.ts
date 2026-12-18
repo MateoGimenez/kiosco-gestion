@@ -101,6 +101,17 @@ describe('declaración de `access` en cada ruta', () => {
     expect(thisPc.filter((r) => r.spec?.access !== 'local' || !r.hasLocalGuard)).toEqual([]);
   });
 
+  it('las rutas que leen o escriben archivos (multipart o `files`) son las esperadas (en el modo de ejemplo dan 404)', () => {
+    const fileRoutes = routes.filter((r) => r.spec?.body === 'multipart' || r.spec?.files);
+    expect(fileRoutes.map((r) => r.label).sort()).toEqual([
+      'DELETE /api/purchases/:id/attachments/:attachmentId',
+      'GET /api/purchases/:id/attachments/:attachmentId',
+      'POST /api/product-imports',
+      'POST /api/product-imports/preview',
+      'POST /api/purchases/:id/attachments',
+    ]);
+  });
+
   it('un handler montado con app.use sobre una ruta, sin defineRoute, sería detectado', () => {
     const app = buildTestApp();
     app.use('/api/archivos', (_req, res) => void res.end());

@@ -1,5 +1,5 @@
 // Primer uso e instalador (ADR 009): piezas sin base de datos.
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -88,18 +88,62 @@ describe('NetworkState', () => {
     expect(state.snapshot.addresses).toEqual([]);
   });
 
-  it('con settings y prendido: suma las redes de las placas; localhost sigue afuera', () => {
-    const state = new NetworkState({ mode: 'settings', enabled: true, nics });
+  it('con settings y prendido: solo cuentan las redes confirmadas; localhost sigue afuera', () => {
+    const state = new NetworkState({
+      mode: 'settings',
+      enabled: true,
+      confirmed: ['192.168.1.0/24'],
+      nics,
+    });
     expect(state.isLocalAddress('192.168.1.7')).toBe(true);
     expect(state.isLocalAddress('10.0.0.7')).toBe(false);
     expect(state.allowsHost('192.168.1.34')).toBe(true);
     expect(state.allowsHost('localhost')).toBe(false);
     expect(state.snapshot.ignored).toEqual(['10.0.0.0/8']);
+    expect(state.snapshot.networks).toEqual(['192.168.1.0/24']);
+    expect(state.snapshot.pending).toEqual([]);
+  });
+
+  it('prendido sin confirmar nada: ninguna red entra (quedan pendientes)', () => {
+    const state = new NetworkState({ mode: 'settings', enabled: true, nics });
+    expect(state.isLocalAddress('192.168.1.7')).toBe(false);
+    expect(state.allowsHost('192.168.1.34')).toBe(false);
+    expect(state.snapshot.pending).toEqual(['192.168.1.0/24']);
+  });
+
+  it('una red nueva (VPN, WSL) que aparece después NO entra sola: queda pendiente', () => {
+    let current = [nic('192.168.1.34/24')];
+    const state = new NetworkState({
+      mode: 'settings',
+      enabled: true,
+      confirmed: ['192.168.1.0/24'],
+      nics: () => current,
+    });
+    current = [nic('192.168.1.34/24'), nic('172.20.0.1/16'), nic('192.168.50.2/24')];
+    state.refresh();
+    expect(state.isLocalAddress('172.20.5.5')).toBe(false);
+    expect(state.isLocalAddress('192.168.50.9')).toBe(false);
+    expect(state.allowsHost('172.20.0.1')).toBe(false);
+    expect(state.isLocalAddress('192.168.1.9')).toBe(true);
+    expect(state.snapshot.pending.sort()).toEqual(['172.20.0.0/16', '192.168.50.0/24']);
+    // El dueño la confirma: ahora sí.
+    state.setEnabled(true, ['192.168.1.0/24', '172.20.0.0/16']);
+    expect(state.isLocalAddress('172.20.5.5')).toBe(true);
+    expect(state.allowsHost('172.20.0.1')).toBe(true);
+    // Al apagar, la lista se borra.
+    state.setEnabled(false);
+    expect(state.confirmed).toEqual([]);
+    expect(state.isLocalAddress('192.168.1.9')).toBe(false);
   });
 
   it('refresh() toma el cambio de IP', () => {
     let current = [nic('192.168.1.34/24')];
-    const state = new NetworkState({ mode: 'settings', enabled: true, nics: () => current });
+    const state = new NetworkState({
+      mode: 'settings',
+      enabled: true,
+      confirmed: ['192.168.1.0/24', '192.168.5.0/24'],
+      nics: () => current,
+    });
     expect(state.allowsHost('192.168.1.34')).toBe(true);
     current = [nic('192.168.5.9/24')];
     state.refresh();
@@ -220,6 +264,16 @@ describe('configuración nueva', () => {
     });
     expect(c.demo).toBe(true);
     expect(c.backup.dir).toBeNull();
+  });
+  it('con KIOSCO_ENV_FILE el acceso por red tiene que ser "settings"; los comandos que cargan el mismo archivo andan', () => {
+    const withFile = { ...base, KIOSCO_ENV_FILE: '/x/kiosco.env' };
+    expect(() => loadConfig(withFile)).toThrow(/NETWORK_ACCESS_MODE/);
+    expect(() => loadConfig({ ...withFile, NETWORK_ACCESS_MODE: 'env' })).toThrow(ConfigError);
+    expect(loadConfig({ ...withFile, NETWORK_ACCESS_MODE: 'settings' }).network.mode).toBe(
+      'settings',
+    );
+    // Sin KIOSCO_ENV_FILE (desarrollo y tests) sigue valiendo env.
+    expect(loadConfig(base).network.mode).toBe('env');
   });
   it('NETWORK_ACCESS_MODE inválido no se acepta', () => {
     expect(() => loadConfig({ ...base, NETWORK_ACCESS_MODE: 'otro' })).toThrow(ConfigError);
@@ -377,6 +431,27 @@ describe('validación de carpetas de copias', () => {
       field: 'backupExtraDir',
       reason: 'SAME_AS_MAIN',
     });
+  });
+  it('validar NO crea carpetas', async () => {
+    const dir = join(root, 'no-se-crea', 'adentro');
+    expect(await reason({ backupDir: dir, backupExtraDir: null })).toBeNull();
+    await expect(stat(join(root, 'no-se-crea'))).rejects.toThrow();
+  });
+  it('nombres cortos 8.3 (~) o que terminan en punto o espacio: INVALID_NAME', async () => {
+    for (const bad of [join(root, 'COPIAS~1'), join(root, 'copias.'), join(root, 'copias ')]) {
+      expect(await reason({ backupDir: bad, backupExtraDir: null })).toEqual({
+        field: 'backupDir',
+        reason: 'INVALID_NAME',
+      });
+    }
+  });
+  it('compara las rutas reales: el pendrive dentro de la principal por otra forma de escribirla', async () => {
+    const main = join(root, 'real-main');
+    await mkdir(main, { recursive: true });
+    // `real-main/./sub/../x` resuelve dentro de `main`
+    expect(
+      await reason({ backupDir: main, backupExtraDir: join(root, 'real-main', '.', 'sub', 'x') }),
+    ).toEqual({ field: 'backupExtraDir', reason: 'SAME_AS_MAIN' });
   });
   it('una carpeta donde no se puede escribir: NOT_WRITABLE', async () => {
     const file = join(root, 'archivo.txt');

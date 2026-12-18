@@ -104,7 +104,7 @@ export function createPurchasesRouter(ctx: AppContext): Router {
     router,
     'get',
     '/api/purchases/:id/attachments/:attachmentId',
-    { auth: 'session', access: 'any', roles: MANAGERS },
+    { auth: 'session', access: 'any', roles: MANAGERS, files: true },
     async (req, res) => {
       const { id, attachmentId } = AttachmentParamsSchema.parse(req.params);
       const query = AttachmentDownloadQuerySchema.parse(req.query);
@@ -117,7 +117,7 @@ export function createPurchasesRouter(ctx: AppContext): Router {
     router,
     'delete',
     '/api/purchases/:id/attachments/:attachmentId',
-    { auth: 'session', access: 'any', roles: MANAGERS },
+    { auth: 'session', access: 'any', roles: MANAGERS, files: true },
     async (req, res) => {
       const { id, attachmentId } = AttachmentParamsSchema.parse(req.params);
       await deleteAttachment(ctx, req, id, attachmentId);

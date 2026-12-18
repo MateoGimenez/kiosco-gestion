@@ -78,13 +78,23 @@ export const NetworkAccessSchema = z.object({
   managed: z.boolean(),
   enabled: z.boolean().nullable(),
   addresses: z.array(z.string()),
+  /** Redes que el dueño confirmó y que hoy cuentan como "el local" (sin loopback). Vacía si está apagado. */
   networks: z.array(z.string()),
+  /** Redes detectadas ahora que todavía no confirmó: no entran hasta que las confirme (PUT con `cidrs`). */
+  pendingNetworks: z.array(z.string()),
   ignoredNetworks: z.array(z.string()),
   canChange: z.boolean(),
 });
 export type NetworkAccess = z.infer<typeof NetworkAccessSchema>;
 
-export const NetworkAccessUpdateSchema = z.strictObject({ enabled: z.boolean() });
+export const NetworkAccessUpdateSchema = z.strictObject({
+  enabled: z.boolean(),
+  /**
+   * Con `enabled: true`: las redes que el dueño vio en pantalla y confirma (tienen que ser de las detectadas ahora).
+   * Sin esto se confirman todas las detectadas. Con `enabled: false` no se manda.
+   */
+  cidrs: z.array(z.string().trim().min(3).max(60)).max(32).optional(),
+});
 export type NetworkAccessUpdate = z.infer<typeof NetworkAccessUpdateSchema>;
 
 export const BackupFoldersSchema = z.object({

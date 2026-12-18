@@ -282,6 +282,8 @@ const envSchema = z
     // Instalador (ADR 009). `env` (por defecto): redes y escucha salen del .env, como en desarrollo.
     // `settings`: manda `settings.network_access_enabled` y las redes se calculan solas (sección 12).
     NETWORK_ACCESS_MODE: z.enum(['env', 'settings']).default('env'),
+    // Solo para validar que la PC instalada (con archivo de configuración propio) use el modo `settings`.
+    KIOSCO_ENV_FILE: z.string().trim().optional(),
     // Modo de ejemplo (ADR 009 sección 13): lo fija el proceso padre al arrancar el hijo; no se configura a mano.
     KIOSCO_DEMO: booleanString.default(false),
     // Base y puerto del proceso de ejemplo que arranca `POST /api/demo/start` (solo en la API real).
@@ -291,6 +293,15 @@ const envSchema = z
   .superRefine((env, ctx) => {
     const fail = (name: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [name], message });
+
+    // PC instalada (KIOSCO_ENV_FILE): el acceso por red lo manda `settings`. Con `env`, LOCAL_BIND=0.0.0.0 por defecto
+    // dejaría la API abierta a la red aunque el dueño lo tenga apagado.
+    if (env.KIOSCO_ENV_FILE && env.NETWORK_ACCESS_MODE !== 'settings') {
+      fail(
+        'NETWORK_ACCESS_MODE',
+        'Con KIOSCO_ENV_FILE tiene que ser "settings" (si falta, la API quedaría abierta a toda la red).',
+      );
+    }
 
     // bcrypt: de 10 a 14; solo en tests se acepta desde 4 (tests rápidos).
     const minCost = env.NODE_ENV === 'test' ? 4 : 10;

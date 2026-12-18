@@ -62,6 +62,7 @@ describe('acceso por red con NETWORK_ACCESS_MODE=env', () => {
       enabled: null,
       addresses: [],
       networks: [],
+      pendingNetworks: [],
       ignoredNetworks: [],
       canChange: false,
     });
@@ -133,7 +134,8 @@ describe('carpetas de copias', () => {
       backupExtraDir: extra,
       extraDirAvailable: true,
     });
-    expect(await readdir(dir)).toEqual([]); // la API la crea
+    // Validar no crea carpetas: se crean cuando las copias se preparan.
+    await expect(readdir(dir)).rejects.toThrow();
     const row = await prisma.setting.findUniqueOrThrow({ where: { id: 1 } });
     expect(row.backupDir).toBe(dir);
     const log = await prisma.auditLog.findMany({ where: { action: 'BACKUP_FOLDERS_CHANGED' } });
