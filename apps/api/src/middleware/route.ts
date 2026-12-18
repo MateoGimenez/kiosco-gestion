@@ -7,6 +7,7 @@ import { auditContext, writeAuditThrottled } from '../audit';
 import type { AppContext } from '../context';
 import { AppError } from '../errors';
 import { optionalSession, requireSession } from '../modules/auth/session';
+import { isFromThisPc } from '../modules/setup/this-pc';
 
 export interface RouteSpec {
   /** `public`: sin sesión. `optional`: si hay, se usa (logout). `session`: obligatoria. */
@@ -27,6 +28,14 @@ export interface RouteSpec {
   body?: 'json' | 'multipart';
   /** Mensaje del 403 LOCAL_ONLY. */
   localOnlyMessage?: string;
+  /**
+   * Solo "desde esta PC" (puerta local y socket de loopback, primer-uso.md sección 2). `hide`: si no, 404 NOT_FOUND
+   * (no se revela que la ruta existe; va antes del bloqueo de la puerta). `deny`: 403 THIS_PC_ONLY (va después).
+   * Toda ruta con `thisPc` es también `access: 'local'`.
+   */
+  thisPc?: 'hide' | 'deny';
+  /** En el modo de ejemplo (KIOSCO_DEMO) la ruta responde 404. */
+  notInDemo?: boolean;
 }
 
 /** Marca que lleva el primer middleware de cada ruta; el test la busca. */
@@ -103,6 +112,42 @@ export function requireLocal(ctx: AppContext, message?: string): RequestHandler 
   return guard;
 }
 
+/** Controla "desde esta PC" (primer-uso.md sección 2). `hide` responde 404 y `deny` responde 403 THIS_PC_ONLY (y audita). */
+export function requireThisPc(ctx: AppContext, mode: 'hide' | 'deny'): RequestHandler {
+  return async (req, _res, next) => {
+    if (isFromThisPc(req)) {
+      next();
+      return;
+    }
+    if (mode === 'hide') {
+      next(new AppError(404, ERROR_CODES.NOT_FOUND, 'La ruta no existe.'));
+      return;
+    }
+    try {
+      const audit = auditContext(req);
+      const who = req.user ? `user:${req.user.id}` : `ip:${audit.ipAddress ?? 'desconocida'}`;
+      await writeAuditThrottled(ctx, who, {
+        userId: req.user?.id ?? null,
+        action: 'ACCESS_DENIED',
+        entityType: 'Route',
+        entityId: `${req.method} ${req.route?.path ?? req.path}`,
+        details: { reason: 'THIS_PC_ONLY' },
+        channel: audit.channel,
+        ipAddress: audit.ipAddress,
+      });
+      next(
+        new AppError(
+          403,
+          ERROR_CODES.THIS_PC_ONLY,
+          'Esto solo se puede hacer desde la PC del kiosco.',
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** Registra una ruta con su declaración. Es la única forma permitida de crear rutas. */
@@ -126,6 +171,14 @@ export function defineRoute(
   if (spec.auth === 'session' && !spec.allowPasswordChangePending)
     chain.push(requirePasswordChanged);
   if (spec.roles) chain.push(requireRole(spec.roles));
+  if (spec.thisPc === 'hide') chain.push(requireThisPc(ctx, 'hide'));
   if (spec.access === 'local') chain.push(requireLocal(ctx, spec.localOnlyMessage));
+  if (spec.thisPc === 'deny') chain.push(requireThisPc(ctx, 'deny'));
+  // Modo de ejemplo: la ruta no existe (se controla antes que todo lo demás).
+  if (spec.notInDemo && ctx.config.demo) {
+    chain.unshift((_req, _res, next) => {
+      next(new AppError(404, ERROR_CODES.NOT_FOUND, 'La ruta no existe.'));
+    });
+  }
   router[method](path, ...chain, handler);
 }

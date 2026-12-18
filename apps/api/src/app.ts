@@ -10,6 +10,8 @@ import type { AppConfig } from './config';
 import type { AppContext } from './context';
 import { apiNotFound, createErrorHandler } from './errors';
 import type { PrismaClient } from './generated/client';
+import type { LocalListener } from './listener';
+import { NetworkState } from './network-state';
 import { markSafeMiddleware } from './middleware/marks';
 import { classifyAccess, validateHost } from './middleware/access';
 import { csrfCheck, requireJsonBody } from './middleware/request-checks';
@@ -30,6 +32,10 @@ import { createPurchasesRouter } from './modules/purchases/purchases.routes';
 import { createSuppliersRouter } from './modules/suppliers/suppliers.routes';
 import { createSalesRouter } from './modules/sales/sales.routes';
 import { createSettingsRouter } from './modules/settings/settings.routes';
+import { DemoManager, demoUploadsDir } from './modules/setup/demo.manager';
+import { createSetupRouter } from './modules/setup/setup.routes';
+import { DemoActivity } from './modules/setup/demo.idle';
+import { SetupState } from './modules/setup/setup.state';
 import { createStockRouter } from './modules/stock/stock.routes';
 import { createUsersRouter } from './modules/users/users.routes';
 
@@ -42,6 +48,14 @@ export interface CreateAppOptions {
   loginLimiter?: LoginLimiter;
   /** Copias de seguridad. Si no se pasa, se crea una propia (el servidor real pasa la suya, una para las dos puertas). */
   backups?: BackupManager;
+  /** Redes y hosts del local. El servidor real pasa uno solo para las dos puertas (y lo actualiza). */
+  network?: NetworkState;
+  /** Dónde queda la escucha de la puerta local (para moverla sin reiniciar). */
+  listenerHolder?: { listener: LocalListener | null };
+  setup?: SetupState;
+  demo?: DemoManager;
+  /** Solo en el modo de ejemplo: anota la actividad para apagarse a los 60 minutos sin pedidos. */
+  demoActivity?: DemoActivity;
   /**
    * Carpeta de las pantallas compiladas (`apps/web/dist`). Solo en producción (ADR 001 punto 4 y ADR 006 sección 5): la
    * API sirve las pantallas en el mismo puerto y devuelve `index.html` para las rutas del frontend. `null` = no se sirven.
@@ -112,6 +126,20 @@ export function createApp(options: CreateAppOptions): Express {
         logger,
         prisma,
       }),
+    network: options.network ?? NetworkState.fromConfig(config),
+    listenerHolder: options.listenerHolder ?? { listener: null },
+    setup: options.setup ?? new SetupState(),
+    demo:
+      options.demo ??
+      new DemoManager({
+        logger,
+        databaseUrl: config.demoProcess.databaseUrl,
+        preferredPort: config.demoProcess.port,
+        uploadsDir: demoUploadsDir(config.uploads.dir),
+        nodeEnv: config.nodeEnv,
+        bcryptCost: config.bcryptCost,
+        logLevel: config.logLevel,
+      }),
     auditThrottle: new AuditThrottle(),
     remoteAddressOverride: options.remoteAddressOverride,
     reportExportMaxRows: options.reportExportMaxRows,
@@ -147,6 +175,7 @@ export function createApp(options: CreateAppOptions): Express {
 
   // Orden de los controles (ADR 003, punto 5): puerta y red -> Host -> registro -> CSRF ->
   // cuerpo -> (por ruta) sesión, rol, puerta de la ruta y validación.
+  if (options.demoActivity) app.use(options.demoActivity.middleware);
   app.use(classifyAccess(ctx));
   app.use(validateHost(ctx));
   app.use(pinoHttp({ logger }));
@@ -168,6 +197,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(createAuthRouter(ctx));
   app.use(createUsersRouter(ctx));
   app.use(createSettingsRouter(ctx));
+  app.use(createSetupRouter(ctx));
   app.use(createCategoriesRouter(ctx));
   app.use(createProductsRouter(ctx));
   app.use(createStockRouter(ctx));

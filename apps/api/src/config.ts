@@ -159,6 +159,68 @@ function parseBackupConfig(env: {
   };
 }
 
+/** Lo que `settings` puede reemplazar de la configuración de copias (ADR 009 sección 11). `null` = usar el `.env`. */
+export interface BackupSettingsOverrides {
+  backupDir: string | null;
+  backupExtraDir: string | null;
+  backupAgeRecipient: string | null;
+}
+
+/** Clasifica una clave pública de cifrado: nunca devuelve el valor en un mensaje. */
+function classifyRecipient(
+  raw: string,
+): Pick<BackupConfig, 'ageRecipient' | 'ageRecipientProblem'> {
+  const value = raw.trim();
+  if (!value) return { ageRecipient: null, ageRecipientProblem: 'MISSING' };
+  if (/^AGE-SECRET-KEY-/i.test(value))
+    return { ageRecipient: null, ageRecipientProblem: 'PRIVATE_KEY' };
+  if (!/^age1pq1[a-z0-9]+$/.test(value))
+    return { ageRecipient: null, ageRecipientProblem: 'INVALID' };
+  return { ageRecipient: value, ageRecipientProblem: null };
+}
+
+/**
+ * Aplica lo guardado en `settings` sobre la configuración del `.env`: carpeta, carpeta extra y clave pública.
+ * Una columna NULL deja el valor del `.env`. Las demás reglas (BACKUP_TMP_DIR, URL de la base) no cambian.
+ */
+export function applyBackupOverrides(
+  base: BackupConfig,
+  overrides: BackupSettingsOverrides,
+): BackupConfig {
+  const problems = base.problems.filter(
+    (p) =>
+      !p.startsWith('BACKUP_DIR:') &&
+      !p.startsWith('BACKUP_TMP_DIR:') &&
+      !p.startsWith('BACKUP_DATABASE_URL:'),
+  );
+  const dir = overrides.backupDir ? resolve(overrides.backupDir) : base.dir;
+  const extraDir = overrides.backupExtraDir ? resolve(overrides.backupExtraDir) : base.extraDir;
+  const recipient = overrides.backupAgeRecipient
+    ? classifyRecipient(overrides.backupAgeRecipient)
+    : { ageRecipient: base.ageRecipient, ageRecipientProblem: base.ageRecipientProblem };
+  // Las reglas que dependen de la carpeta principal se revisan de nuevo con la carpeta vigente.
+  if (dir) {
+    if (!base.tmpDir) problems.push('BACKUP_TMP_DIR: falta definirla (hace falta con BACKUP_DIR).');
+    else if (
+      !relative(dir, base.tmpDir).startsWith('..') &&
+      !isAbsolute(relative(dir, base.tmpDir))
+    ) {
+      problems.push('BACKUP_TMP_DIR: no puede estar dentro de BACKUP_DIR.');
+    }
+    if (!base.databaseUrl)
+      problems.push('BACKUP_DATABASE_URL: falta definirla (hace falta con BACKUP_DIR).');
+    else {
+      const withUrl = parseBackupConfig({
+        BACKUP_DIR: dir,
+        BACKUP_TMP_DIR: base.tmpDir ?? undefined,
+        BACKUP_DATABASE_URL: base.databaseUrl,
+      });
+      problems.push(...withUrl.problems.filter((p) => p.startsWith('BACKUP_DATABASE_URL:')));
+    }
+  }
+  return { ...base, dir, extraDir, ...recipient, problems };
+}
+
 const booleanString = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 const envSchema = z
@@ -217,6 +279,14 @@ const envSchema = z
     AGE_BIN_DIR: z.string().trim().optional(),
     BACKUP_AGE_RECIPIENT: z.string().trim().optional(),
     BACKUP_MAX_AGE_HOURS: z.string().trim().optional(),
+    // Instalador (ADR 009). `env` (por defecto): redes y escucha salen del .env, como en desarrollo.
+    // `settings`: manda `settings.network_access_enabled` y las redes se calculan solas (sección 12).
+    NETWORK_ACCESS_MODE: z.enum(['env', 'settings']).default('env'),
+    // Modo de ejemplo (ADR 009 sección 13): lo fija el proceso padre al arrancar el hijo; no se configura a mano.
+    KIOSCO_DEMO: booleanString.default(false),
+    // Base y puerto del proceso de ejemplo que arranca `POST /api/demo/start` (solo en la API real).
+    DEMO_DATABASE_URL: z.string().trim().optional(),
+    DEMO_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (name: string, message: string) =>
@@ -294,7 +364,10 @@ const envSchema = z
     }
   })
   .transform((env) => ({
-    backup: parseBackupConfig(env),
+    // En el modo de ejemplo las copias están apagadas siempre, aunque hubiera variables.
+    backup: env.KIOSCO_DEMO ? parseBackupConfig({}) : parseBackupConfig(env),
+    demo: env.KIOSCO_DEMO,
+    demoProcess: { databaseUrl: env.DEMO_DATABASE_URL ?? null, port: env.DEMO_PORT ?? null },
     nodeEnv: env.NODE_ENV,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
@@ -310,6 +383,7 @@ const envSchema = z
       maxPerMinuteIp: env.LOGIN_MAX_PER_MINUTE_IP,
     },
     network: {
+      mode: env.NETWORK_ACCESS_MODE,
       localCidrs: splitList(env.LOCAL_CIDRS),
       localAllowedHosts: splitList(env.LOCAL_ALLOWED_HOSTS),
       remoteHost: env.REMOTE_HOST?.trim().toLowerCase() ?? null,
@@ -357,10 +431,23 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
 }
 
 /**
- * Carga el .env de la raíz del repo (ruta explícita, no la carpeta actual) sin pisar
- * las variables que ya estén definidas en el entorno. Si no existe, no hace nada.
+ * Carga la configuración desde un archivo, sin pisar las variables que ya estén en el entorno.
+ *  - Con `KIOSCO_ENV_FILE` (PC instalada, ADR 009 sección 4): ese archivo (ruta absoluta). Si no existe, lanza
+ *    ConfigError: la API no arranca y lo dice (no se cae al .env del repo en silencio).
+ *  - Sin la variable: el .env de la raíz del repo (ruta explícita, no la carpeta actual); si no existe, no hace nada.
  */
-export function loadRootEnvFile(): void {
+export function loadRootEnvFile(env: Record<string, string | undefined> = process.env): void {
+  const explicit = env.KIOSCO_ENV_FILE?.trim();
+  if (explicit) {
+    if (!isAbsolute(explicit)) {
+      throw new ConfigError(['KIOSCO_ENV_FILE: tiene que ser una ruta absoluta.']);
+    }
+    if (!existsSync(explicit)) {
+      throw new ConfigError(['KIOSCO_ENV_FILE: el archivo de configuración no existe.']);
+    }
+    process.loadEnvFile(explicit);
+    return;
+  }
   const envPath = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../.env');
   if (existsSync(envPath)) process.loadEnvFile(envPath);
 }

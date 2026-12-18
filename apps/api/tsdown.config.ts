@@ -11,6 +11,14 @@ export default defineConfig({
     'reports.xlsx.worker': 'src/modules/reports/reports.xlsx.worker.ts',
     // El worker que lee la planilla de la importación de productos (etapa 8): dist/import.worker.mjs.
     'import.worker': 'src/modules/imports/import.worker.ts',
+    // Comandos para la PC instalada, sin tsx (ADR 009 sección 1): dist/cli/<nombre>.mjs. Respetan KIOSCO_ENV_FILE.
+    'cli/db-setup': 'scripts/db-setup.ts',
+    'cli/db-grants': 'scripts/db-grants.ts',
+    'cli/seed-production': 'prisma/seed-production.ts',
+    'cli/seed-demo': 'scripts/seed-demo.ts',
+    'cli/owner-reset': 'scripts/owner-reset.ts',
+    'cli/backup-now': 'scripts/backup-now.ts',
+    'cli/backup-test-restore': 'scripts/backup-test-restore.ts',
   },
   format: 'esm',
   platform: 'node',

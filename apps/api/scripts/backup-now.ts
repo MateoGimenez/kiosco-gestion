@@ -16,6 +16,8 @@ async function main(): Promise<number> {
     uploadsDir: config.uploads.dir,
     logger,
     prisma,
+    // Carpetas y clave de las copias salen de `settings` (con el .env como valor por defecto).
+    useSettings: true,
   });
   await manager.init();
   const outcome = await manager.runNow('MANUAL');

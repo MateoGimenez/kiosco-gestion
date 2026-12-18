@@ -8,10 +8,22 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { loadRootEnvFile } from '../src/config';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const rootEnv = resolve(here, '../../../.env');
-if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+// Respeta KIOSCO_ENV_FILE (PC instalada); sin la variable, el .env de la raíz del repo.
+loadRootEnvFile();
+
+/** grants.sql: desde `scripts/` está en `../prisma/sql`; compilado (`dist/cli/`), en `../../prisma/sql`. */
+function grantsPath(): string {
+  const candidates = [
+    resolve(here, '../prisma/sql/grants.sql'),
+    resolve(here, '../../prisma/sql/grants.sql'),
+  ];
+  const found = candidates.find((c) => existsSync(c));
+  if (!found) throw new Error('No se encuentra prisma/sql/grants.sql.');
+  return found;
+}
 
 const REQUIRED_ROLES = ['kiosco_owner', 'kiosco_app', 'kiosco_backup'];
 
@@ -27,7 +39,7 @@ function pickUrl(): { varName: string; url: string } {
 
 async function main(): Promise<void> {
   const { varName, url } = pickUrl();
-  const sql = readFileSync(resolve(here, '../prisma/sql/grants.sql'), 'utf8');
+  const sql = readFileSync(grantsPath(), 'utf8');
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {

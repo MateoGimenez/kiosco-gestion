@@ -33,7 +33,7 @@ import {
   BACKUP_RESTORE_TEST_MAX_DAYS,
 } from '@kiosco/shared';
 import { writeAudit } from '../../audit';
-import type { BackupConfig } from '../../config';
+import { applyBackupOverrides, type BackupConfig } from '../../config';
 import type { PrismaClient } from '../../generated/client';
 import {
   buenosAiresDate,
@@ -99,6 +99,12 @@ export interface BackupManagerOptions {
   logger: Logger;
   /** Para leer la versión del servidor (`SHOW server_version_num`) al revisar la configuración. */
   prisma?: PrismaClient | undefined;
+  /**
+   * Lee carpeta, carpeta extra y clave pública de `settings` (ADR 009 sección 11); una columna NULL deja el valor del
+   * `.env`. Se vuelve a leer al empezar cada copia, sin reiniciar. Por defecto apagado (desarrollo y tests con Prisma de
+   * mentira); la API real lo prende. Siempre apagado en el modo de ejemplo.
+   */
+  useSettings?: boolean;
   /** Reloj (los tests lo adelantan). */
   now?: () => Date;
   // --- Ganchos SOLO PARA TESTS ---
@@ -143,7 +149,9 @@ const defaultFreeBytes = async (dir: string): Promise<number> => {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class BackupManager {
-  private readonly config: BackupConfig;
+  /** Configuración vigente: la del `.env` con lo que haya en `settings` encima (cambia sin reiniciar). */
+  private config: BackupConfig;
+  private readonly baseConfig: BackupConfig;
   private readonly logger: Logger;
   private readonly now: () => Date;
   private configError: BackupErrorCode | null;
@@ -159,6 +167,7 @@ export class BackupManager {
 
   constructor(private readonly options: BackupManagerOptions) {
     this.config = options.config;
+    this.baseConfig = options.config;
     this.logger = options.logger;
     this.now = options.now ?? (() => new Date());
     if (!this.config.dir) this.configError = 'BACKUP_DISABLED';
@@ -173,6 +182,7 @@ export class BackupManager {
    * NOT_CONFIGURED con su código y una línea `error` en el registro, y la API sigue.
    */
   async init(): Promise<void> {
+    await this.loadSettings();
     this.ready = false;
     if (this.configError === 'BACKUP_DISABLED') {
       this.logger.info('Copias de seguridad apagadas (BACKUP_DIR vacío).');
@@ -237,6 +247,44 @@ export class BackupManager {
         },
         'Las copias de seguridad no están funcionando: revisar la configuración',
       );
+    }
+  }
+
+  private settingsKey(c: BackupConfig): string {
+    return JSON.stringify([c.dir, c.extraDir, c.ageRecipient, c.ageRecipientProblem]);
+  }
+
+  /** Lee `settings` y deja la configuración vigente (sin revisar carpetas: eso lo hace `init`). Nunca lanza. */
+  private async loadSettings(): Promise<boolean> {
+    if (!this.options.useSettings || !this.options.prisma) return false;
+    try {
+      const row = await this.options.prisma.setting.findUnique({
+        where: { id: 1 },
+        select: { backupDir: true, backupExtraDir: true, backupAgeRecipient: true },
+      });
+      const next = row ? applyBackupOverrides(this.baseConfig, row) : this.baseConfig;
+      const changed = this.settingsKey(next) !== this.settingsKey(this.config);
+      this.config = next;
+      if (!this.config.dir) this.configError = 'BACKUP_DISABLED';
+      else if (this.config.problems.length > 0) this.configError = 'BACKUP_CONFIG_INVALID';
+      else if (changed) this.configError = null;
+      return changed;
+    } catch (err) {
+      this.logger.error({ err }, 'No se pudo leer la configuración de copias de la base');
+      return false;
+    }
+  }
+
+  /**
+   * Vuelve a leer `settings` y, si cambió algo (carpeta, pendrive o clave), revisa todo de nuevo. Se llama al empezar
+   * cada copia y después de cambiar las carpetas o terminar el primer uso. No hace nada si hay una copia en curso.
+   */
+  async syncSettings(): Promise<void> {
+    if (!this.options.useSettings || this.current || this.stopped) return;
+    const before = this.settingsKey(this.config);
+    await this.loadSettings();
+    if (this.settingsKey(this.config) !== before || (!this.ready && this.configError === null)) {
+      await this.init();
     }
   }
 
@@ -368,6 +416,7 @@ export class BackupManager {
 
   /** Corre una copia y espera el resultado (`backup:now`). Si ya hay una en curso, espera a que termine y hace otra. */
   async runNow(reason: BackupReason = 'MANUAL'): Promise<BackupRunOutcome> {
+    await this.syncSettings();
     if (!this.isConfigured) {
       return {
         result: 'FAILED',
@@ -387,6 +436,7 @@ export class BackupManager {
 
   /** Revisa la edad de la última copia y, si pasó `BACKUP_MAX_AGE_HOURS`, hace una. Devuelve si arrancó una. */
   async checkAge(reason: 'STARTUP' | 'AGE_CHECK'): Promise<boolean> {
+    await this.syncSettings();
     if (!this.isConfigured || this.stopped || this.current) return false;
     try {
       const newest = (await this.listCopies())[0];
@@ -461,6 +511,12 @@ export class BackupManager {
     reason: BackupReason,
     cashSessionId: number | null,
   ): Promise<BackupRunOutcome> {
+    // Carpeta, pendrive y clave pueden haber cambiado desde la última copia (se leen al empezar cada una).
+    if (this.options.useSettings) {
+      const before = this.settingsKey(this.config);
+      if ((await this.loadSettings()) || this.settingsKey(this.config) !== before)
+        await this.init();
+    }
     const startedAt = this.now();
     this.runningInfo = { reason, startedAt: startedAt.toISOString() };
     this.abort = new AbortController();

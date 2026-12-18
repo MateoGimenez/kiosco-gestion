@@ -737,7 +737,6 @@ async function loadInitialStock(
   });
 }
 
-
 /** Resultado de `seedCatalog`, para que quien llama lo muestre. */
 export interface CatalogSeedResult {
   /** `true` si no había ningún dueño: los productos quedan con stock 0. */

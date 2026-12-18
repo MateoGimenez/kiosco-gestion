@@ -12,6 +12,7 @@ export * from './errors';
 export * from './auth';
 export * from './common';
 export * from './settings';
+export * from './setup';
 export * from './catalog';
 export * from './cash';
 export * from './sales';

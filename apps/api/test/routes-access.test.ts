@@ -89,6 +89,18 @@ describe('declaración de `access` en cada ruta', () => {
     expect(access['GET /api/users']).toBe('any');
   });
 
+  it('toda ruta con `thisPc` es también access: "local" (primer-uso.md sección 2)', () => {
+    const thisPc = routes.filter((r) => r.spec?.thisPc);
+    expect(thisPc.map((r) => `${r.label} ${r.spec?.thisPc}`).sort()).toEqual([
+      'POST /api/demo/start deny',
+      'POST /api/setup/backup-key hide',
+      'POST /api/setup/complete hide',
+      'PUT /api/settings/backup-folders deny',
+      'PUT /api/settings/network-access deny',
+    ]);
+    expect(thisPc.filter((r) => r.spec?.access !== 'local' || !r.hasLocalGuard)).toEqual([]);
+  });
+
   it('un handler montado con app.use sobre una ruta, sin defineRoute, sería detectado', () => {
     const app = buildTestApp();
     app.use('/api/archivos', (_req, res) => void res.end());

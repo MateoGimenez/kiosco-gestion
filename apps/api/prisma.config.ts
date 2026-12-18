@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, env } from 'prisma/config';
 
 // Ruta explícita a la raíz: los scripts corren dentro de apps/api. No pisa variables ya definidas.
-const rootEnv = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../.env');
+// Con KIOSCO_ENV_FILE (PC instalada) se usa ese archivo en lugar del .env del repo.
+const rootEnv = process.env.KIOSCO_ENV_FILE?.trim()
+  ? process.env.KIOSCO_ENV_FILE.trim()
+  : resolve(fileURLToPath(new URL('.', import.meta.url)), '../../.env');
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 // PRISMA_TARGET elige a qué base apunta la CLI:

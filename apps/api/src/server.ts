@@ -9,10 +9,15 @@ import type { Channel } from './channel';
 import { ConfigError, loadConfig, loadRootEnvFile } from './config';
 import { disconnectPrisma, getPrisma } from './db/prisma';
 import type { PrismaClient } from './generated/client';
+import { LocalListener } from './listener';
 import { createLogger } from './logger';
+import { NetworkState } from './network-state';
 import { LoginLimiter } from './modules/auth/login-limiter';
 import { closeBcryptWorker, setBcryptLogger, startBcryptWorker } from './modules/auth/password';
 import { BackupManager } from './modules/backups/backup.service';
+import { DemoManager, demoUploadsDir } from './modules/setup/demo.manager';
+import { DemoActivity } from './modules/setup/demo.idle';
+import { SetupState } from './modules/setup/setup.state';
 import { cleanupUploads, prepareUploadsDir } from './modules/purchases/attachments.storage';
 import { warnStaleCashSessions } from './modules/cash/cash.service';
 
@@ -81,10 +86,30 @@ async function main(): Promise<void> {
     uploadsDir: config.uploads.dir,
     logger,
     prisma,
+    // Carpetas y clave de las copias salen de `settings` (con el .env como valor por defecto). No en el ejemplo.
+    useSettings: !config.demo,
   });
   await backups.init();
   // Producción: la API sirve también las pantallas compiladas (un solo puerto). Sin compilar, no arranca.
   const webDir = config.nodeEnv === 'production' ? resolveWebDir() : null;
+  // Acceso por red (ADR 009 sección 12). Con `settings` manda `settings.network_access_enabled`; con `env`, el .env.
+  const managedNetwork = config.network.mode === 'settings' && !config.demo;
+  const networkRow = managedNetwork
+    ? await prisma.setting.findUnique({ where: { id: 1 }, select: { networkAccessEnabled: true } })
+    : null;
+  const network = NetworkState.fromConfig(config, networkRow?.networkAccessEnabled ?? false);
+  network.start();
+  const demo = new DemoManager({
+    logger,
+    databaseUrl: config.demoProcess.databaseUrl,
+    preferredPort: config.demoProcess.port,
+    uploadsDir: demoUploadsDir(config.uploads.dir),
+    nodeEnv: config.nodeEnv,
+    bcryptCost: config.bcryptCost,
+    logLevel: config.logLevel,
+  });
+  const demoActivity = config.demo ? new DemoActivity() : undefined;
+  const listenerHolder: { listener: LocalListener | null } = { listener: null };
   const shared = {
     logger,
     config,
@@ -92,9 +117,21 @@ async function main(): Promise<void> {
     loginLimiter: new LoginLimiter(config.login),
     backups,
     webDir,
+    network,
+    listenerHolder,
+    setup: new SetupState(),
+    demo,
+    ...(demoActivity ? { demoActivity } : {}),
   };
 
-  const servers = [await listen('local', config.local.bind, config.local.port, shared)];
+  // La puerta local se puede mover entre 127.0.0.1 y 0.0.0.0 sin reiniciar (con `env`, escucha en LOCAL_BIND).
+  const localApp = createApp({ channel: 'local', ...shared });
+  const localListener = new LocalListener(localApp, config.local.port, logger);
+  listenerHolder.listener = localListener;
+  await localListener.start(
+    managedNetwork ? (network.enabled ? '0.0.0.0' : '127.0.0.1') : config.local.bind,
+  );
+  const servers: Server[] = [];
   // La puerta remota queda apagada hasta la etapa 9 (REMOTE_ENABLED=false).
   if (config.remote.enabled) {
     servers.push(await listen('remote', config.remote.bind, config.remote.port, shared));
@@ -121,17 +158,25 @@ async function main(): Promise<void> {
     // Si algo queda colgado, se fuerza la salida antes de que WinSW corte (stoptimeout 15 s).
     setTimeout(() => process.exit(0), 10_000).unref();
     // Los pedidos largos que siguen abiertos a los 5 s se cortan (las conexiones inactivas se cierran enseguida).
-    setTimeout(() => servers.forEach((s) => s.closeAllConnections()), 5000).unref();
-    const closing = servers.map(
-      (s) =>
-        new Promise<void>((resolve) => {
-          s.close(() => resolve());
-          s.closeIdleConnections();
-        }),
-    );
+    setTimeout(() => {
+      servers.forEach((s) => s.closeAllConnections());
+      localListener.closeAllConnections();
+    }, 5000).unref();
+    network.stop();
+    const stoppingDemo = demo.stop();
+    const closing = [
+      ...localListener.closeAll(),
+      ...servers.map(
+        (s) =>
+          new Promise<void>((resolve) => {
+            s.close(() => resolve());
+            s.closeIdleConnections();
+          }),
+      ),
+    ];
     // La copia se corta ya (pg_dump se mata y se borra su temporal): no espera a los pedidos.
     const stoppingBackups = backups.stop();
-    void Promise.all([...closing, stoppingBackups])
+    void Promise.all([...closing, stoppingBackups, stoppingDemo])
       .then(() => closeBcryptWorker())
       .then(() => disconnectPrisma())
       .then(() => process.exit(0))
@@ -142,6 +187,19 @@ async function main(): Promise<void> {
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
   process.once('SIGTERM', () => shutdown('SIGTERM'));
+
+  // Proceso de ejemplo (ADR 009 sección 13): muere si muere el padre (canal IPC cerrado), cuando el padre se lo pide
+  // y a los 60 minutos sin pedidos.
+  if (config.demo) {
+    process.once('disconnect', () => shutdown('IPC cerrado'));
+    process.on('message', (m: unknown) => {
+      if ((m as { type?: unknown } | null)?.type === 'shutdown') shutdown('IPC');
+    });
+    const idleTimer = setInterval(() => {
+      if (demoActivity?.isIdle()) shutdown('60 minutos sin pedidos');
+    }, 60_000);
+    idleTimer.unref();
+  }
 }
 
 main().catch((err: unknown) => {

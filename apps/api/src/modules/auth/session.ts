@@ -14,6 +14,12 @@ export const COOKIE_NAMES: Record<Channel, string> = {
   remote: '__Host-kiosco_sid',
 };
 
+/** Cookie de la puerta. En el modo de ejemplo (KIOSCO_DEMO) tiene otro nombre: nunca se cruza con la de la app real. */
+export const DEMO_COOKIE_NAME = 'kiosco_demo_sid';
+export function cookieName(ctx: AppContext): string {
+  return ctx.config.demo && ctx.channel === 'local' ? DEMO_COOKIE_NAME : COOKIE_NAMES[ctx.channel];
+}
+
 /** Lo único que lleva el JWT: nada de rol, nombre ni datos sensibles. */
 interface TokenPayload {
   sub: string;
@@ -83,7 +89,7 @@ export function startSession(
     ctx.config.jwtSecret,
     { algorithm: 'HS256' },
   );
-  res.cookie(COOKIE_NAMES[ctx.channel], token, {
+  res.cookie(cookieName(ctx), token, {
     ...cookieOptions(ctx.channel),
     // Max-Age exacto: al entrar es la duración de la sesión (no depende de la demora del servidor);
     // al renovar la cookie, lo que falta, en segundos enteros (hacia arriba).
@@ -110,7 +116,7 @@ export async function revokeUserSessions(db: Db, userId: number): Promise<void> 
 }
 
 export function clearSessionCookie(ctx: AppContext, res: Response): void {
-  res.clearCookie(COOKIE_NAMES[ctx.channel], cookieOptions(ctx.channel));
+  res.clearCookie(cookieName(ctx), cookieOptions(ctx.channel));
 }
 
 /** Lee una cookie por nombre (la primera que aparezca). */
@@ -139,7 +145,7 @@ function readCookie(req: Request, name: string): string | undefined {
  * Devuelve true si la sesión es válida (y deja `req.user`, `req.sessionId`, `req.sessionExpiresAt`).
  */
 async function loadSession(ctx: AppContext, req: Request): Promise<boolean> {
-  const token = readCookie(req, COOKIE_NAMES[ctx.channel]);
+  const token = readCookie(req, cookieName(ctx));
   if (!token) return false;
 
   let payload: jwt.JwtPayload;

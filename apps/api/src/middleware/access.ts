@@ -4,7 +4,7 @@ import { ERROR_CODES } from '@kiosco/shared';
 import { writeAuditThrottled } from '../audit';
 import type { AppContext } from '../context';
 import { AppError } from '../errors';
-import { auditIp, hostnameOf, isLocalAddress, parseCidrs } from '../network';
+import { auditIp, hostnameOf } from '../network';
 
 /**
  * Fija `req.access` según la PUERTA (nunca por encabezados). En la puerta local, además,
@@ -12,14 +12,14 @@ import { auditIp, hostnameOf, isLocalAddress, parseCidrs } from '../network';
  * se audita como ACCESS_DENIED. No se "degrada" a remoto.
  */
 export function classifyAccess(ctx: AppContext): RequestHandler {
-  const ranges = parseCidrs(ctx.config.network.localCidrs);
   return async (req, _res, next) => {
     req.access = ctx.channel;
     req.socketAddress = ctx.remoteAddressOverride
       ? ctx.remoteAddressOverride(req)
       : req.socket.remoteAddress;
 
-    if (ctx.channel === 'remote' || isLocalAddress(req.socketAddress, ranges)) {
+    // Las redes se leen en cada pedido: pueden cambiar (acceso por red prendido, otra IP por DHCP).
+    if (ctx.channel === 'remote' || ctx.network.isLocalAddress(req.socketAddress)) {
       next();
       return;
     }
@@ -45,11 +45,12 @@ export function classifyAccess(ctx: AppContext): RequestHandler {
 
 /** Control de `Host` contra "DNS rebinding". Los rechazos van solo al log. */
 export function validateHost(ctx: AppContext): RequestHandler {
-  const allowed = new Set(ctx.config.network.localAllowedHosts);
   const remoteHost = ctx.config.network.remoteHost;
   return (req, _res, next) => {
     const host = hostnameOf(req.headers.host);
-    const ok = host !== null && (ctx.channel === 'local' ? allowed.has(host) : host === remoteHost);
+    const ok =
+      host !== null &&
+      (ctx.channel === 'local' ? ctx.network.allowsHost(host) : host === remoteHost);
     if (ok) {
       next();
       return;

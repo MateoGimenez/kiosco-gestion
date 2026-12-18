@@ -5,6 +5,8 @@ export const AUDIT_ACTIONS = {
   BACKUP_KEY_CHANGED: 'BACKUP_KEY_CHANGED',
   /** La escribe `npm run backup:test-restore` (ADR 006 6.7.9). */
   BACKUP_RESTORE_TEST: 'BACKUP_RESTORE_TEST',
+  /** Cambio de las carpetas de copias desde la pantalla (primer-uso.md 4.6). */
+  BACKUP_FOLDERS_CHANGED: 'BACKUP_FOLDERS_CHANGED',
   BULK_PRICE_UPDATE: 'BULK_PRICE_UPDATE',
   CASH_MOVEMENT_IN: 'CASH_MOVEMENT_IN',
   CASH_MOVEMENT_OUT: 'CASH_MOVEMENT_OUT',
@@ -18,6 +20,8 @@ export const AUDIT_ACTIONS = {
   LOGIN_FAILED: 'LOGIN_FAILED',
   LOGIN_LOCKED: 'LOGIN_LOCKED',
   LOGOUT: 'LOGOUT',
+  /** Acceso desde otros dispositivos prendido o apagado (ADR 009 sección 12). */
+  NETWORK_ACCESS_CHANGED: 'NETWORK_ACCESS_CHANGED',
   PASSWORD_CHANGE: 'PASSWORD_CHANGE',
   PASSWORD_CHANGE_FAILED: 'PASSWORD_CHANGE_FAILED',
   PASSWORD_RESET: 'PASSWORD_RESET',
@@ -36,6 +40,8 @@ export const AUDIT_ACTIONS = {
   /** Exportación a Excel (decidida el 2026-12-02): sin importes ni contenido del archivo. */
   REPORT_EXPORT: 'REPORT_EXPORT',
   SALE_VOID: 'SALE_VOID',
+  /** Fin del asistente de primer uso (ADR 009 sección 11). */
+  SETUP_COMPLETE: 'SETUP_COMPLETE',
   SETTINGS_UPDATE: 'SETTINGS_UPDATE',
   STOCK_ADJUST: 'STOCK_ADJUST',
   SUBCATEGORY_CREATE: 'SUBCATEGORY_CREATE',
@@ -99,6 +105,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, { label: string; group: Au
   {
     ACCESS_DENIED: { label: 'Acceso rechazado', group: 'Usuarios y accesos' },
     BACKUP_KEY_CHANGED: { label: 'Cambio de la clave de las copias', group: 'Configuración' },
+    BACKUP_FOLDERS_CHANGED: { label: 'Cambio de las carpetas de copias', group: 'Configuración' },
     BACKUP_RESTORE_TEST: {
       label: 'Prueba de restauración de copias',
       group: 'Configuración',
@@ -116,6 +123,10 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, { label: string; group: Au
     LOGIN_FAILED: { label: 'Ingreso fallido', group: 'Usuarios y accesos' },
     LOGIN_LOCKED: { label: 'Ingreso bloqueado por intentos', group: 'Usuarios y accesos' },
     LOGOUT: { label: 'Salida del sistema', group: 'Usuarios y accesos' },
+    NETWORK_ACCESS_CHANGED: {
+      label: 'Acceso desde otros dispositivos modificado',
+      group: 'Configuración',
+    },
     PASSWORD_CHANGE: { label: 'Cambio de contraseña', group: 'Usuarios y accesos' },
     PASSWORD_CHANGE_FAILED: { label: 'Cambio de contraseña fallido', group: 'Usuarios y accesos' },
     PASSWORD_RESET: { label: 'Contraseña restablecida', group: 'Usuarios y accesos' },
@@ -132,6 +143,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, { label: string; group: Au
     PURCHASE_VOID: { label: 'Anulación de compra', group: 'Compras' },
     REPORT_EXPORT: { label: 'Exportación de reporte a Excel', group: 'Reportes e importaciones' },
     SALE_VOID: { label: 'Anulación de venta', group: 'Ventas' },
+    SETUP_COMPLETE: { label: 'Primer uso terminado', group: 'Configuración' },
     SETTINGS_UPDATE: { label: 'Configuración modificada', group: 'Configuración' },
     STOCK_ADJUST: { label: 'Ajuste de stock', group: 'Stock' },
     SUBCATEGORY_CREATE: { label: 'Subcategoría creada', group: 'Configuración' },

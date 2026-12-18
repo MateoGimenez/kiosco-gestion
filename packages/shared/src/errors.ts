@@ -133,6 +133,25 @@ export const ERROR_CODES = {
   IMPORT_REQUEST_ID_REUSED: 'IMPORT_REQUEST_ID_REUSED',
   IMPORT_NEW_CATEGORY_MARGINS_MISMATCH: 'IMPORT_NEW_CATEGORY_MARGINS_MISMATCH',
   IMPORT_NOTHING_TO_DO: 'IMPORT_NOTHING_TO_DO',
+  // Primer uso, acceso por red y datos de ejemplo (docs/api/primer-uso.md, sección 8).
+  /** 403: la acción solo se puede hacer desde la PC del kiosco. */
+  THIS_PC_ONLY: 'THIS_PC_ONLY',
+  /** 429: demasiados pares de claves pedidos en el primer uso (o uno en curso). */
+  SETUP_RATE_LIMITED: 'SETUP_RATE_LIMITED',
+  /** 409: la clave del pedido no es la que generó la API (o venció). */
+  SETUP_KEY_NOT_GENERATED: 'SETUP_KEY_NOT_GENERATED',
+  /** 409: `settings` ya tiene clave pública y el pedido mandó otra. */
+  SETUP_BACKUP_KEY_ALREADY_SET: 'SETUP_BACKUP_KEY_ALREADY_SET',
+  /** 503: `age-keygen` falló o devolvió algo inesperado. */
+  BACKUP_KEYGEN_FAILED: 'BACKUP_KEYGEN_FAILED',
+  /** 503: no se encuentra `age-keygen`. */
+  BACKUP_TOOL_NOT_FOUND: 'BACKUP_TOOL_NOT_FOUND',
+  /** 422: la carpeta de copias no sirve (`details.field` y `details.reason`). */
+  BACKUP_FOLDER_INVALID: 'BACKUP_FOLDER_INVALID',
+  NETWORK_ACCESS_NOT_MANAGED: 'NETWORK_ACCESS_NOT_MANAGED',
+  NETWORK_LISTEN_FAILED: 'NETWORK_LISTEN_FAILED',
+  DEMO_NOT_AVAILABLE: 'DEMO_NOT_AVAILABLE',
+  DEMO_START_FAILED: 'DEMO_START_FAILED',
 } as const;
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 

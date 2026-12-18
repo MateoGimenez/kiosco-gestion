@@ -30,8 +30,7 @@ export async function seedProduction(prisma: PrismaClient): Promise<string> {
   const subcategory =
     (await prisma.subcategory.findFirst({
       where: { categoryId: category.id, name: { equals: 'Varios', mode: 'insensitive' } },
-    })) ??
-    (await prisma.subcategory.create({ data: { categoryId: category.id, name: 'Varios' } }));
+    })) ?? (await prisma.subcategory.create({ data: { categoryId: category.id, name: 'Varios' } }));
 
   const existing = await prisma.product.findFirst({ where: { isMiscellaneous: true } });
   if (!existing) {
