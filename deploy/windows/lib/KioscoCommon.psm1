@@ -401,5 +401,7 @@ function Test-PortInSpec {
 Export-ModuleMember -Function @(
   'ConvertTo-CommandLineArgument', 'Protect-SecretText', 'Invoke-NativeCommand',
   'Get-PsqlArgumentList', 'Invoke-Psql',
-  'New-AclRule', 'Set-FolderAcl', 'Set-FileAcl', 'Test-PortInSpec'
+  'New-AclRule', 'Set-FolderAcl', 'Set-FileAcl', 'Test-PortInSpec',
+  # Usadas también por el motor del instalador (installer\KioscoSetup).
+  'ConvertTo-SidObject', 'Assert-NotReparsePoint', 'Assert-AclMatches'
 )

@@ -20,6 +20,16 @@ Describe 'Lint de deploy/windows' {
     @(Get-ChildItem -Path $root -Recurse -File -Include '*.ps1', '*.psm1').Count | Should -BeGreaterThan 5
   }
 
+  It 'incluye el motor del instalador (installer\Start-KioscoSetup.ps1 y KioscoSetup\)' {
+    $root = Split-Path -Parent $PSScriptRoot
+    $names = @(Get-ChildItem -Path $root -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1' |
+        Where-Object { -not $_.FullName.StartsWith($PSScriptRoot, [StringComparison]::OrdinalIgnoreCase) } |
+        ForEach-Object { $_.FullName.Substring($root.Length + 1) })
+    $names | Should -Contain 'installer\Start-KioscoSetup.ps1'
+    $names | Should -Contain 'installer\KioscoSetup\KioscoSetup.psm1'
+    @($names | Where-Object { $_ -like 'installer\KioscoSetup\Steps\*' }).Count | Should -BeGreaterThan 5
+  }
+
   It '<Name> no tiene construcciones prohibidas' -ForEach $files {
     $parsed = Get-ScriptAst -Path $Path
     $parsed.Errors | Should -BeNullOrEmpty
