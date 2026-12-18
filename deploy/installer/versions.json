@@ -1,0 +1,50 @@
+{
+  "$comment": "Piezas que viajan dentro de KioscoSetup.exe (ADR 009 sección 1). Versión, origen y SHA-256 fijos: si un archivo bajado no coincide, el armado falla. Para cambiar de versión se edita este archivo (cambio revisado).",
+  "node": {
+    "version": "24.24.0",
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "origen": "SHASUMS256.txt oficial de nodejs.org (2026-12-18)"
+  },
+  "postgresql": {
+    "version": "16.16",
+    "url": "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip",
+    "sha256": "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f",
+    "origen": "Calculado sobre la descarga de EDB (2026-12-18). postgres.exe, initdb.exe, pg_ctl.exe y libpq.dll coinciden byte a byte con io.zonky.test.postgres:embedded-postgres-binaries-windows-amd64:16.16.0 de Maven Central (segunda fuente independiente)."
+  },
+  "vcruntime": {
+    "version": "14.52.37029",
+    "url": "https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-h0e191be_46.conda",
+    "sha256": "8291fefd950b3cab8770327ce3db243bb9c6cbe9a4fb9e635dd260bb2bb514d7",
+    "archivos": {
+      "vcruntime140.dll": "eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0",
+      "vcruntime140_1.dll": "a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63",
+      "msvcp140.dll": "59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685"
+    },
+    "origen": "Runtime de Visual C++ 2015-2022 de Microsoft (DLL firmadas por Microsoft), redistribuible junto a la aplicación. Los binarios de PostgreSQL de EDB lo necesitan y una PC con Windows recién instalado puede no tenerlo: se copia al lado de los .exe de PostgreSQL (pgsql\\bin)."
+  },
+  "winsw": {
+    "version": "2.12.0",
+    "url": "https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW.NET461.exe",
+    "sha256": "b5066b7bbdfba1293e5d15cda3caaea88fbeab35bd5b38c41c913d492aadfc4f",
+    "origen": "Calculado sobre la descarga del release oficial (2026-12-18); el release no publica sumas."
+  },
+  "age": {
+    "version": "1.3.2",
+    "url": "https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-windows-amd64.zip",
+    "sha256": "f48d8f8f9ebe903ab5027ed067652f2cc1db94bc206976430133b905dcd8e8c7",
+    "origen": "Igual al fijado en ADR 006 sección 1 (2026-12-11)."
+  },
+  "prismaSchemaEngine": {
+    "commit": "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
+    "url": "https://binaries.prisma.sh/all_commits/d1b3f377ca835d73fd50954a5e22128b9ebdd6b8/windows/schema-engine.exe.gz",
+    "sha256Gz": "67ffd7d2dc94c33c2d8e687bee2ab3203f822ffcf560c11d73f06f5729c0e62d",
+    "sha256": "e6c4bb89d31f39f7ac601e264c998c0382c069df8485fb8810d0ba8fa806ea4a",
+    "origen": "Motor de migraciones de Prisma 7.10.1 para Windows (@prisma/engines-version). Solo hace falta al armar desde Linux; en Windows lo baja npm."
+  },
+  "innoSetup": {
+    "version": "7.1.1",
+    "dockerImage": "amake/innosetup@sha256:26a5d82c288fb243aacb5919e528fe3a35a11ec510cbcd79131b32d2c28a2d19",
+    "origen": "En Linux se compila con esta imagen (Wine + Inno Setup 7.1.1). En Windows se usa ISCC.exe de Inno Setup 7 instalado."
+  }
+}
