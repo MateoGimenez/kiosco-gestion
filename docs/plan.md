@@ -4,6 +4,7 @@
 > **Base:** `docs/requisitos.md` y `docs/modelo-datos.md` (Fase 2 aprobada, con todas las recomendaciones de 7.2 y 7.4).
 > **Sin fechas ni estimaciones:** el plan va por etapas, en el orden que aprobó el dueño.
 > **Entrega al cliente: todo junto**, cuando estén terminadas todas las etapas. Igual, **cada etapa termina con algo que el dueño del proyecto puede probar**.
+> **Cambio del 2026-12-18 (decisión del dueño):** se agrega la **Etapa 9 — Instalador para Windows** (ADR 009, aceptado). El acceso remoto con Tailscale pasa a ser la **Etapa 10**.
 
 ---
 
@@ -19,7 +20,8 @@
 | 6 | Precios | Aumentos masivos, aviso de cambio de costo en compras e historial de precios. |
 | 7 | Reportes | Todos los reportes con filtro de fechas y exportación a Excel. |
 | 8 | Instalación | Dejar el sistema listo para la PC Windows: servicios, backups a Google Drive e importación desde Excel. |
-| 9 | Acceso remoto | Entrar desde afuera con Tailscale, con las restricciones aprobadas. |
+| 9 | Instalador para Windows | Un `.exe` guiado, reanudable y seguro que instala todo en la PC del kiosco, y la corrección de los errores de la instalación real. |
+| 10 | Acceso remoto | Entrar desde afuera con Tailscale, con las restricciones aprobadas. |
 | — | Entrega final | Prueba completa, instalación en el kiosco y capacitación. |
 
 **Ajuste mínimo del orden (aprobado):** el orden de las etapas **no cambia**. Lo único que se adelanta es que la etapa 3 crea las tablas de caja y una **apertura de caja simple**, para que las ventas se guarden en una caja real; la etapa 4 completa el resto. Explicación en la sección 6.
@@ -139,7 +141,7 @@ Resultado: **ADR `003-acceso-local-remoto-y-https`**, con:
 - la configuración de la cookie en desarrollo, en el local y por Tailscale;
 - cómo se prueba que la PC del mostrador vende sin internet.
 
-En esta etapa se programa el **middleware que marca un pedido como local o remoto** (según el ADR) y el permiso `requireLocal` para usarlo desde la etapa 3. Tailscale se instala recién en la etapa 9.
+En esta etapa se programa el **middleware que marca un pedido como local o remoto** (según el ADR) y el permiso `requireLocal` para usarlo desde la etapa 3. Tailscale se instala recién en la etapa 10.
 
 #### 4.1.3 Scripts de npm (en la raíz)
 
@@ -545,7 +547,55 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 ---
 
-### Etapa 9 — Acceso remoto con Tailscale
+### Etapa 9 — Instalador para Windows
+
+**Objetivo:** que la instalación en la PC del kiosco se haga con un `.exe` guiado, reanudable y seguro (con el menor número de pasos a mano), y corregir los siete errores encontrados en la instalación real.
+
+**Requisitos:** NF-01, NF-13, NF-18 (configuración de PostgreSQL); ADR 006 (todo lo de seguridad de la instalación sigue mandando); **ADR 009** (aceptado el 2026-12-18, con la revisión de `seguridad` incorporada).
+
+**Tablas:** ninguna.
+
+**Decidido por el dueño (2026-12-18), ADR 009 sección 14:** sin firma de código, SHA-256 publicado y entrega por pendrive (P-1); versiones en **GitHub Releases** con el SHA-256 enviado además por un canal aparte (P-2); **paquete de la versión precompilado en CI**, la PC no corre `npm ci` ni `build` (P-3); clave de `postgres` con las reglas de las de la base y distinta de las otras tres, clave del dueño con las reglas de la aplicación (P-4); usuario del mostrador `mostrador` con clave elegida por el dueño en el momento (P-5); claves siempre tipeadas, nunca propuestas (P-6); frenar ante otras bases, otra versión de PostgreSQL u otra versión de Node (P-7, P-8, P-9); región del usuario del mostrador existente, a mano (P-10); clave de un solo uso para EDB y recuperación de la clave de `postgres` con SSPI si se confirma en la VM, si no `trust` con controles (P-11); registro en `C:\kiosco\installer\logs` (P-12); sin desinstalador (P-13).
+
+**Frenar y preguntar (antes de empezar):**
+- **Usuario del mostrador: ¿"la clave no vence"?** La recomendación de P-5 lo dejaba en manos del dueño. Si no lo decide antes, el instalador lo pregunta en el momento de crear el usuario (ADR 009 6.6, guía 01).
+
+**Tareas:**
+
+| Orden | Agente | Tarea |
+|---|---|---|
+| 1 | arquitecto | **Hecho (2026-12-18):** ADR 009 aceptado con las decisiones del dueño y los hallazgos de `seguridad` (A1 a A3, M1 a M6, B1 a B7); ADR 006 modificado (2.1, 2.2, 2.3, 3.2, 3.3, 8, 10 y alternativas). |
+| 2 | seguridad | **Hecho (2026-12-18):** revisión del ADR antes del código ("aprobado con cambios"). |
+| 3 | Orquestador con el dueño | Configurar el repositorio para publicar (ADR 009 9.3, M6): verificación en dos pasos en toda cuenta con escritura, etiquetas `v*` protegidas, environment protegido `release` con aprobación de una persona. Acordar el **canal aparte** por donde va el SHA-256 de cada versión. |
+| 4 | base-datos | Error 1 (`prisma.config.ts` con `process.env[urlVar] ?? ''`) y su test en CI. Confirmar que el paquete armado en `windows-latest` trae todo lo que Prisma 7 necesita en Windows y la ruta del cliente generado (ADR 009 5.5). |
+| 5 | backend | Errores 2, 3, 6 y 7 y B1 en los scripts de `deploy/windows/` (ACL desde cero con .NET, `Invoke-NativeCommand` con comillas, stdin UTF-8 y lectura asíncrona, `update-db.ps1` sin `$env:` de la sesión, `firewall.ps1` ampliado); motor `KioscoSetup` (ADR 009 secciones 5 a 8: entorno seguro y copia verificada a `run\`, controles previos con Smart App Control y modo de lenguaje, `C:\kiosco` no confiable, clave de un solo uso de EDB, recuperación con SSPI o `trust`, PostgreSQL preinstalado); `kiosco-setup.iss` (Inno 6.4 o más nuevo); `artifacts.json` con versiones y SHA-256 fijados; `Build-AppPackage.ps1` y `Get-KioscoArtifacts.ps1`; workflow de release en `windows-latest` (paquete, `.exe`, `SHA256SUMS.txt`, *actions* fijadas por SHA, environment protegido, comprobación de que el `.exe` de entrega rechaza el archivo de respuestas de prueba). Confirmar que nada escribe dentro de `C:\kiosco\app` al correr y que `createConsolePrompter` anda por tubería en Windows. |
+| 6 | qa | Pester (ADR 009 12.1, con la regla de PSScriptAnalyzer que prohíbe `Invoke-Expression`, `[scriptblock]::Create` y `Add-Type`), job de integración con el registro de bloques de script prendido y búsqueda de claves (12.2), pruebas en VM (12.3). **En la VM se decide la vía de recuperación (SSPI o `trust`)** y se comprueban `{tmp}`, DLL plantada, Smart App Control y los nombres de los registros de EDB. |
+| 7 | seguridad | Revisión del código y de la prueba en VM. |
+| 8 | documentacion | Guías 01 a 08: "con el instalador" primero y "a mano" como respaldo; errores 1 a 7 (ADR 009 sección 11, incluido el comando de recuperación de la guía 06 con comillas y la recuperación de la clave de `postgres` en la guía 02); quitar los "Pendiente de confirmar" de `age` en las guías 03 y 06; guía nueva "Antes de correr el instalador" (comparar SHA-256 con el publicado y con el del canal aparte, SmartScreen, Smart App Control, modo de lenguaje, qué hacer con cada aviso, corte de luz durante la recuperación; ADR 009 9.4 y 8.2); README de instalación. |
+| 9 | Orquestador | Commits, release de prueba, mostrar al dueño. |
+
+**Tests de QA:**
+- Pester: los de ADR 009 12.1 (claves, verificador SCRAM, redacción, estado, motor, controles previos, `run\`, `PgConfig`, recuperación, artefactos, hash del árbol, regresiones de los errores 1, 2 y 7, lint).
+- Integración en `windows-latest`: instalación completa sin interfaz y sin red hacia npm, segunda corrida sin cambios, ninguna clave de prueba en disco ni en los eventos 4103/4104/4688 (12.2).
+- Prueba en VM: la tabla de ADR 009 12.3.
+
+**Seguridad revisa en especial:** la ventana de recuperación (SSPI o `trust`, reinicio al cerrar, conexión sin clave que falla, comprobaciones posteriores), la clave de un solo uso de EDB, que ninguna clave aparezca en registros ni eventos, las ACL desde cero y el tratamiento de una `C:\kiosco` que ya existía, la copia verificada a `run\`, los controles de Smart App Control y modo de lenguaje, y la protección del repositorio y de la publicación.
+
+**Cómo probarlo (dueño):**
+1. En una VM con Windows 11 recién instalada, bajar el `.exe` y el paquete del release, y comparar el SHA-256 del `.exe` con el publicado y con el recibido por el canal aparte (desde el celular).
+2. Llevarlos en un pendrive a la VM, correr el `.exe`; responder las preguntas; tipear las claves cuando las pide; conectar el pendrive de la clave cuando lo pide.
+3. Cortarlo a la mitad (cerrar la ventana) y volver a correrlo: sigue desde donde estaba.
+4. Al terminar: hacer la lista manual (reiniciar sin iniciar sesión y entrar desde el celular por WiFi).
+5. Abrir el registro de la instalación (`C:\kiosco\installer\logs`): se entiende qué se hizo y no aparece ninguna clave.
+6. Correrlo otra vez: dice que todo está hecho y no cambia nada.
+7. Repetir con la VM **sin internet** (con la carpeta `artefactos\` en el pendrive): instala igual.
+8. Repetir en una VM con PostgreSQL ya instalado y "clave olvidada": pide confirmación, recupera la clave y al final entrar sin clave no funciona.
+
+**Terminada cuando:** se cumple la Definición de terminado; en una VM Windows 11 limpia **y** en una con PostgreSQL preinstalado (clave olvidada, `listen_addresses='*'`), el `.exe` deja todo funcionando sin más pasos a mano que la lista de control; funciona sin internet; se puede cortar y reanudar; la segunda corrida no cambia nada; ninguna clave aparece en registros, estado, historial, eventos ni disco (salvo las dos del `.env`); el `.exe` y el paquete salen de CI con su SHA-256 publicado; `seguridad` no tiene hallazgos críticos ni altos; Pester y CI en verde.
+
+---
+
+### Etapa 10 — Acceso remoto con Tailscale
 
 **Objetivo:** que el dueño y el encargado entren desde afuera con Tailscale, con HTTPS, y que desde afuera no se pueda vender ni manejar la caja.
 
@@ -586,7 +636,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 
 **Pendiente de la etapa 8 para antes de la entrega (aprobada el 2026-12-13 sin la prueba en Windows):**
 - Hacer en una PC o máquina virtual con Windows toda la lista de verificación del ADR 006 §10 (instalación desde cero con el manual, arranque solo al reiniciar, tablet por WiFi, apagón en medio de una venta y de una copia, Google Drive, pendrive, restauración con `restore-attachments.ps1` y con la clave en papel, `apply-permissions.ps1` al actualizar, transcripción de PowerShell apagada, permisos de la carpeta de descargas).
-- Confirmar el SHA-256 de `age` 1.3.2 contra el *digest* de la página oficial del release (ADR 006 §10). Si no coincide, no se entrega.
+- ~~Confirmar el SHA-256 de `age` 1.3.2 contra el *digest* de la página oficial del release (ADR 006 §10).~~ **Hecho (2026-12-18):** coincide (ADR 009, error 4). Queda como control en cada entrega.
+- Buena parte de esta verificación en Windows se cubre con las pruebas en VM de la **Etapa 9** (ADR 009 12.3).
 - Volver a medir los reportes de 366 días y la lectura de código (NF-12) en la PC real.
 - Mejora anotada (bajo): restaurar conectado como `kiosco_owner` en lugar de `postgres` (ADR 006 §6.7.1 y §11).
 - Pregunta abierta para el dueño: qué hacer con la tercera copia de la clave si se restaura con la vía B (ADR 006, preguntas abiertas; recomendación: destruirla).
@@ -596,7 +647,7 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 1. **qa:** corrida completa de todos los tests y un **ensayo general**: un día simulado con tres turnos, compras, pagos, ventas, anulaciones y reportes.
 2. **seguridad:** revisión final completa (no solo de la última etapa).
 3. **documentacion:** manual de uso completo, manual de instalación y de backups.
-4. **Orquestador:** limpiar datos de prueba, preparar la base inicial con los datos del cliente (categorías, márgenes, usuarios, importación de productos, saldos iniciales con proveedores), instalar en la PC del kiosco con el manual de la etapa 8, configurar Tailscale (etapa 9) y capacitar al personal.
+4. **Orquestador:** limpiar datos de prueba, preparar la base inicial con los datos del cliente (categorías, márgenes, usuarios, importación de productos, saldos iniciales con proveedores), instalar en la PC del kiosco con el instalador de la etapa 9 (el manual de la etapa 8 queda como respaldo), configurar Tailscale (etapa 10) y capacitar al personal.
 
 ---
 
@@ -609,7 +660,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | 5 | Saldo inicial con proveedores y correcciones manuales de la cuenta corriente (¿se permiten?, ¿quién?). | Un movimiento de saldo inicial al instalar y correcciones con motivo, solo el dueño. |
 | 8 | Stock de productos que ya existen al importar desde Excel. | Ignorarlo; el stock se corrige con un ajuste. |
 | 8 | Datos para la instalación (cuenta de Google Drive, categorías y márgenes, % de recargo, hora de corte, usuarios, planilla de productos). | Pedirlos al cliente antes de la entrega final. |
-| 9 | Titular de la cuenta de Tailscale y celulares autorizados. | El dueño del kiosco como titular; celulares del dueño y del encargado. |
+| 9 | Preguntas del instalador (ADR 009, P-1 a P-13). | **Resueltas por el dueño el 2026-12-18** (todas con la recomendación; P-2: GitHub Releases + SHA-256 por canal aparte). Queda: si la clave del usuario del mostrador vence (P-5). |
+| 10 | Titular de la cuenta de Tailscale y celulares autorizados. | El dueño del kiosco como titular; celulares del dueño y del encargado. |
 
 ---
 
@@ -621,8 +673,8 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | R2 | **Productos (2) antes que proveedores (5):** el producto tiene un proveedor habitual. | `defaultSupplierId` se agrega con una migración en la etapa 5; hasta entonces no se usa. |
 | R3 | **Compras (5) antes que el aviso de precio (6):** en la etapa 5 el costo se actualiza sin sugerir precio. | Se acepta: no hay entrega parcial al cliente. La etapa 6 agrega el aviso sobre la misma pantalla de compras. |
 | R4 | **Importación de Excel recién en la etapa 8:** hasta ahí no se pueden probar las etapas con el catálogo real. | Seed con datos de ejemplo realistas desde la etapa 2. Si el dueño quiere probar antes con datos reales, la importación se puede adelantar como tarea suelta (se decide en su momento). |
-| R5 | **H-01 y PA-39 condicionan el login (1) y el acceso remoto (9).** | Se deciden en la etapa 1 (ADR 003) y se verifican con la instalación real en la etapa 9. Si algo no funciona en la práctica, se ajusta solo la configuración de cookie y red, no la lógica. |
-| R6 | **Problemas de Windows descubiertos tarde** (rutas, servicios, `pg_dump`). | Al cerrar la etapa 1, prueba rápida de levantar el proyecto en Windows. La etapa 8 se prueba en una máquina virtual Windows antes de la entrega. |
+| R5 | **H-01 y PA-39 condicionan el login (1) y el acceso remoto (10).** | Se deciden en la etapa 1 (ADR 003) y se verifican con la instalación real en la etapa 10. Si algo no funciona en la práctica, se ajusta solo la configuración de cookie y red, no la lógica. |
+| R6 | **Problemas de Windows descubiertos tarde** (rutas, servicios, `pg_dump`). | Al cerrar la etapa 1, prueba rápida de levantar el proyecto en Windows. La etapa 8 se prueba en una máquina virtual Windows antes de la entrega, y la etapa 9 (instalador) se prueba en VM con Windows 10 y 11 y en un runner `windows-latest` de CI. |
 | R7 | **Cálculos de dinero, IVA, recargo y día de trabajo** son lo más fácil de romper. | Funciones únicas en `packages/shared`, con tests unitarios desde la etapa 1 y los ejemplos numéricos de `requisitos.md` como casos de prueba. |
 | R8 | **`CHECK`s e índices parciales escritos a mano** (Prisma no los ve). | base-datos los documenta en cada migración y qa tiene un test por cada uno (intenta guardar el dato inválido y espera el error). |
 | R9 | **Entrega única al final:** el cliente ve el sistema recién al terminar. | El dueño del proyecto prueba cada etapa; ensayo general antes de la entrega. |
@@ -643,5 +695,6 @@ En esta etapa se programa el **middleware que marca un pedido como local o remot
 | `docs/decisiones/006-instalacion-windows-y-backups.md` | 8 |
 | `docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md` | 6 |
 | `docs/decisiones/008-reportes-consultas-y-exportacion-excel.md` | 7 |
-| `docs/api/README.md` (reglas comunes) y `docs/api/<modulo>.md` | 1 a 9 |
+| `docs/decisiones/009-instalador-windows.md` | 9 |
+| `docs/api/README.md` (reglas comunes) y `docs/api/<modulo>.md` | 1 a 10 |
 | Manual de uso, de instalación y de backups (`documentacion`) | Se completa etapa por etapa |
