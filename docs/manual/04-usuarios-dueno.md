@@ -83,7 +83,7 @@ Si reseteás tu propia contraseña, se cierra tu sesión y tenés que entrar de 
 
 ## Qué no se puede hacer desde afuera del local
 
-El acceso desde afuera (con Tailscale, desde el celular) llega en la etapa 9. Cuando esté activo, desde afuera del local:
+El acceso desde afuera (con Tailscale, desde el celular) llega en la etapa 10. Cuando esté activo, desde afuera del local:
 
 - **No se pueden crear usuarios ni resetear contraseñas.** Aparece "Solo desde el local."
 - **No se puede subir de rol a nadie ni reactivar usuarios.** Aparece "Solo desde el local." Sí se puede bajar de rol, desactivar y cambiar el nombre.

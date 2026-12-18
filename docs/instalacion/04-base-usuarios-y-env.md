@@ -4,7 +4,20 @@ Para: quien instala. Acá se crea la base del kiosco con sus **tres usuarios**, 
 
 Necesitás: PostgreSQL instalado (guía 02), el código compilado en `C:\kiosco\app` (guía 03), la clave de `postgres` (la guarda el dueño) y las tres claves nuevas que vas a elegir ahora.
 
-## Las tres claves de la base
+## Con el instalador (camino principal)
+
+El instalador hace esta guía solo. Antes, leé la [guía 00](00-antes-del-instalador.md).
+
+**Lo que hace el `.exe` (pasos de la lista):**
+
+- `db.setup`: crea la base `kiosco`, la base `kiosco_prueba` y los tres usuarios (ninguno es superusuario), con `deploy\windows\sql\setup-database.sql`.
+- `db.credentials`: pide las tres claves, comprueba que cada usuario entra con la suya y escribe el `.env`. El `JWT_SECRET` lo genera el instalador **sin mostrarlo**. El `.env` queda con permisos solo para administradores y SYSTEM, y `BACKUP_AGE_RECIPIENT` vacía (la completa la guía 07).
+
+**Lo que te pregunta:** las tres claves de la base (`kiosco_owner`, `kiosco_app` y `kiosco_backup`), dos veces cada una. Si hace falta, también la de `postgres`.
+
+**Lo que queda a mano:** guardar las tres claves en la caja fuerte del dueño. Nada más.
+
+## Las tres claves de la base (vale para los dos caminos)
 
 | Usuario | Para qué | Quién la usa |
 |---|---|---|
@@ -21,7 +34,11 @@ Necesitás: PostgreSQL instalado (guía 02), el código compilado en `C:\kiosco\
 > [!NOTE]
 > Los usuarios de base **se crean sin contraseña**. Las contraseñas se ponen después, dentro de `psql`, para que no queden escritas en la línea de comandos ni en el historial de PowerShell.
 
-## Paso 1: crear la base y los usuarios
+## A mano (respaldo)
+
+Usá esta parte solo si el instalador no sirve.
+
+### Paso 1: crear la base y los usuarios
 
 El script es `C:\kiosco\app\deploy\windows\sql\setup-database.sql`. Se corre **una vez** como `postgres`. En PowerShell, parado en `C:\kiosco\app`:
 
@@ -61,7 +78,7 @@ Ya adentro (el texto `kiosco=#` aparece en la pantalla), escribí cada comando y
 
 Después de poner las contraseñas, probá que `kiosco_app` puede entrar (lo hace el paso 4 de esta guía). (comprobar en la PC)
 
-## Paso 2: el archivo `.env`
+### Paso 2: el archivo `.env`
 
 El `.env` es el **único** archivo de configuración. Va en `C:\kiosco\app\.env`.
 
@@ -73,13 +90,13 @@ El `.env` es el **único** archivo de configuración. Va en `C:\kiosco\app\.env`
 
 2. Abrilo con el Bloc de notas como administrador y completá **solo** lo que está en la tabla de abajo. Lo que no aparece se deja como viene.
 
-3. Generá la clave de las sesiones (`JWT_SECRET`) con este comando y pegá el resultado en la línea `JWT_SECRET=`:
+3. Generá la clave de las sesiones (`JWT_SECRET`) con este comando. Escribe el valor **directo en el `.env`**, en la línea `JWT_SECRET=`, y no lo muestra en pantalla:
 
    ```powershell
-   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+   node -e "const fs=require('fs');const k=require('crypto').randomBytes(48).toString('base64url');fs.writeFileSync('.env',fs.readFileSync('.env','utf8').replace(/^JWT_SECRET=.*/m,'JWT_SECRET='+k))"
    ```
 
-   No guardes ese valor en ningún otro lado.
+   **(comprobar en la PC)**: al terminar, abrí el `.env` y mirá que la línea `JWT_SECRET=` tenga un valor largo. No copies ese valor a ningún otro lado.
 
 ### Valores para la PC del kiosco
 
@@ -147,17 +164,17 @@ Qué significa lo importante:
 4. Cuando el `.env` esté listo, aplicá los permisos (como administrador, en `C:\kiosco\app`). El servicio lo va a leer, y nadie más:
 
    ```powershell
-   icacls .\.env /inheritance:r /grant:r "*S-1-5-32-544:F" "*S-1-5-18:F"
+   icacls .\.env /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F'
    ```
 
    Esta línea deja el `.env` solo para administradores y SYSTEM. La guía 06 le agrega la cuenta del servicio. (comprobar en la PC)
 
-## Paso 3: qué pasa con los valores que dependen de la red y del hardware
+### Paso 3: qué pasa con los valores que dependen de la red y del hardware
 
 - `LOCAL_ALLOWED_HOSTS` y `LOCAL_CIDRS` se completan de nuevo en la guía 06, cuando ya se conoce la IP fija.
 - `BCRYPT_COST` queda en 12. Si entrar tarda **más de 1 segundo** en la PC real, bajalo a 11 (ver la guía 08).
 
-## Paso 4: verificar la conexión
+### Paso 4: verificar la conexión
 
 Cuando la guía 05 corra las migraciones, se va a probar la conexión. Si querés probarla antes, en PowerShell (te pide la clave, no la escribas en la línea):
 

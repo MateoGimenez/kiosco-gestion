@@ -10,7 +10,32 @@ Necesitás: el servicio instalado (guía 06), la cuenta de Google que indique el
 > [!NOTE]
 > El sistema **no tiene** conexión con Google: no usa claves ni API de Google. Solo escribe en una carpeta de la PC, y Google Drive para escritorio se encarga de subirla. Por eso la pantalla **no puede decir** si la copia ya llegó a Google.
 
-## Paso 1: generar la clave de las copias (con el dueño)
+## Con el instalador (camino principal)
+
+El instalador hace la parte de la clave, con el dueño presente. Antes, leé la [guía 00](00-antes-del-instalador.md).
+
+**Lo que hace el `.exe` (pasos de la lista):**
+
+- `backup.keydrive`: lista los pendrives y te pide elegir el de la clave del dueño. Rechaza el disco `C:`, las unidades que no son extraíbles y la carpeta de la copia extra. Si ya hay un archivo de clave en ese pendrive, pregunta antes de usarlo: **nunca lo pisa**.
+- `backup.keygen`: genera el par de claves **directo en el pendrive**. La clave privada no toca el disco `C:`. El instalador no lee ese archivo.
+- `backup.setkey`: pone la clave pública en el `.env`, reinicia el servicio y muestra los **últimos 8 caracteres**. Anotalos en la hoja de la clave.
+- `backup.extradir` (opcional): la segunda copia en otro pendrive, que tiene que ser distinto del de la clave.
+- `backup.test0`: hace una copia de la base y la restaura de prueba. Te pide la clave de `kiosco_owner`. Tiene que decir **"Prueba OK"**.
+- `backup.test0paper` (si la copia 2 es de papel): te deja tipear la línea de la clave directamente en el comando de prueba. El instalador **nunca** ve la clave privada.
+
+**Lo que te pregunta:** qué pendrive usar para la clave, si querés copia extra (y en qué pendrive), la clave de `kiosco_owner` y, si la copia 2 es de papel, la línea de la clave.
+
+**Lo que queda a mano:**
+
+- **Google Drive para escritorio**: el instalador no lo automatiza (ver paso 3 de esta guía).
+- La **copia 2** de la clave (papel o segundo pendrive) y la hoja con los 8 caracteres.
+- Si la prueba 0 con la copia 2 no se hizo en ese momento, queda en la lista de control.
+
+## A mano (respaldo)
+
+Usá esta parte solo si el instalador no sirve.
+
+### Paso 1: generar la clave de las copias (con el dueño)
 
 La clave tiene dos partes:
 
@@ -71,7 +96,7 @@ Se hace **una sola vez**, en el momento de instalar, con el dueño presente (es 
 
 8. Retirá el pendrive de la clave. El dueño guarda la **copia 1** en su casa y la **copia 2** en **otro lugar** (decisión del dueño). **No** se guardan en la PC del kiosco, ni en Google Drive, ni en el mail.
 
-## Paso 2: la carpeta de copias
+### Paso 2: la carpeta de copias
 
 El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
 
@@ -82,7 +107,7 @@ El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
 
 **No hay que crear nada a mano.** Tampoco hay que mover ni renombrar archivos dentro de esta carpeta.
 
-## Paso 3: instalar Google Drive para escritorio
+### Paso 3: instalar Google Drive para escritorio
 
 1. Descargá **Google Drive para escritorio** desde la página oficial de Google.
 2. Instalalo con el **usuario del mostrador**, que es el que va a correrlo.
@@ -100,7 +125,7 @@ El servicio ya creó `C:\KioscoCopias`. Adentro, el sistema va a crear solo:
 > [!WARNING]
 > Aunque las copias estén cifradas, **no compartas** la carpeta de copias con nadie, y no dejes que nadie borre archivos desde la web de Drive. Si alguien borra una copia desde la web, la copia de la PC tampoco aparece en Drive. Y quien tenga la cuenta de Google podría **subir** una copia falsa que se abre bien con la clave del dueño: por eso, para restaurar, se prefiere la copia del pendrive (guía 10, "Si la copia no sale de esta PC").
 
-## Paso 4: permisos de la carpeta (ya quedaron)
+### Paso 4: permisos de la carpeta (ya quedaron)
 
 Con la guía 06, la carpeta `C:\KioscoCopias`:
 
@@ -110,7 +135,7 @@ Con la guía 06, la carpeta `C:\KioscoCopias`:
 
 Si Drive no puede leer la carpeta, revisá que se haya pasado `-DailyUser` en la guía 06 con el usuario correcto. Si hay que corregirlo, correr de nuevo `apply-permissions.ps1 -DailyUser <usuario>` como administrador (guía 09).
 
-## Paso 5: segunda copia en pendrive (opcional)
+### Paso 5: segunda copia en pendrive (opcional)
 
 Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver la [lista de datos del cliente](13-datos-del-cliente.md), punto 12). **Tiene que ser un pendrive distinto del de la clave.**
 
@@ -137,7 +162,7 @@ Si el cliente quiere una segunda copia **en un pendrive**, es **opcional** (ver 
 > [!NOTE]
 > Aunque el pendrive tiene solo archivos cifrados, guardalo en un lugar seguro y no lo dejes conectado si no hace falta. **PENDIENTE:** confirmar si la API crea sola la carpeta `KioscoCopias` en el pendrive o hay que crearla a mano (comprobar en la PC).
 
-## Paso 6: probar que se copia
+### Paso 6: probar que se copia
 
 Cuando haya una caja cerrada (o en la prueba número 0 del paso 1), mirá la carpeta:
 

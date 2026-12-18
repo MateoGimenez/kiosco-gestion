@@ -7,7 +7,28 @@ Necesitás: la base y los usuarios de la guía 04, el `.env` listo y la clave de
 > [!WARNING]
 > Estos comandos leen el `.env`: corrélos **como administrador**, parados en `C:\kiosco\app`.
 
-## Paso 1: migrar y dar permisos
+## Con el instalador (camino principal)
+
+El instalador hace esta guía solo. Antes, leé la [guía 00](00-antes-del-instalador.md).
+
+**Lo que hace el `.exe` (pasos de la lista):**
+
+- `db.migrate`: aplica las migraciones (crea las tablas) y los permisos de `kiosco_app` y `kiosco_backup`. Usa la clave de `kiosco_owner` solo mientras corre, sin guardarla.
+- `db.seedproduction`: carga "Varios" y los 5 medios de pago. **No** carga datos de ejemplo.
+- `db.owner`: crea al dueño del sistema con el usuario, el nombre y la clave que le indiques.
+
+**Lo que te pregunta:**
+
+- La clave de `kiosco_owner`, cuando hace falta.
+- El usuario del dueño, su nombre completo y su clave (dos veces). La clave tiene las reglas de la aplicación. Si la rechaza, muestra el motivo y vuelve a pedirla.
+
+**Lo que queda a mano:** nada en esta guía. El dueño crea después a encargados y empleados desde **Sistema > Usuarios**.
+
+## A mano (respaldo)
+
+Usá esta parte solo si el instalador no sirve.
+
+### Paso 1: migrar y dar permisos
 
 El script `update-db.ps1` hace dos cosas con el usuario **dueño** de las tablas: aplica las migraciones (crea las tablas) y después aplica los permisos finos de `kiosco_app` y `kiosco_backup`.
 
@@ -35,7 +56,7 @@ Tiene que dar **Cafe**. (comprobar en la PC)
 
 Si la migración falla por permisos sobre las extensiones, crealas una vez como `postgres` (la guía del README raíz, sección "Extensiones de la base para buscar", explica cómo).
 
-## Paso 2: datos de producción
+### Paso 2: datos de producción
 
 ```powershell
 npm run db:seed:production
@@ -51,7 +72,7 @@ Al final muestra algo como `Seed de producción: configuración y 5 medios de pa
 > [!WARNING]
 > **No** corras `npm run db:seed` en la PC del kiosco. Ese carga 51 productos, 9 categorías y 4 proveedores **de ejemplo** y no hace falta. Es solo para desarrollo.
 
-## Paso 3: crear al primer dueño
+### Paso 3: crear al primer dueño
 
 ```powershell
 npm run owner:reset

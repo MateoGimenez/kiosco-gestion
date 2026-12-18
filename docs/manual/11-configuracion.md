@@ -42,7 +42,7 @@ Qué tener en cuenta:
 
 - Elegí una hora en la que el kiosco esté **cerrado**.
 - Cambiar la hora **no mueve** los registros que ya existen.
-- **Solo se puede cambiar desde el local.** Si intentás cambiarla desde afuera (cuando esté activo el acceso remoto, etapa 9), el sistema no la guarda. El nombre del negocio y el redondeo sí se pueden cambiar desde afuera.
+- **Solo se puede cambiar desde el local.** Si intentás cambiarla desde afuera (cuando esté activo el acceso remoto, etapa 10), el sistema no la guarda. El nombre del negocio y el redondeo sí se pueden cambiar desde afuera.
 
 > [!NOTE]
 > Si la hora de corte no tiene efecto en los reportes todavía, es porque los reportes llegan en una etapa posterior. El valor queda guardado y se usa desde que existan la caja y las ventas.

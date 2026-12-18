@@ -7,7 +7,37 @@ Necesitás: todo instalado (guías 01 a 07), una tablet o celular conectado al *
 > [!WARNING]
 > Hacé estas pruebas **antes de dejar la PC al cliente**, o en un momento en que no haya caja abierta. No desenchufes la PC ni la reinicies mientras alguien está vendiendo.
 
-## Paso 1: reiniciar la PC sin iniciar sesión
+## Con el instalador (camino principal)
+
+El instalador hace las comprobaciones automáticas de esta guía. Antes, leé la [guía 00](00-antes-del-instalador.md).
+
+**Lo que hace el `.exe` (pasos de la lista):**
+
+- `verify.service`: confirma que `kiosco-api` corre, arranca solo y usa la cuenta `NT SERVICE\kiosco-api`.
+- `verify.health`: pide `/api/health` por `localhost` y por la IP de la PC.
+- `verify.dailyuser`: confirma que el usuario del mostrador **no** es administrador y que no figura en las carpetas sensibles.
+- `verify.encrypted`: confirma que todo lo que hay en la carpeta de copias está cifrado (empieza con `age-encryption.org/v1`), salvo la clave pública.
+- `verify.postgres`: confirma que PostgreSQL escucha solo en `localhost`, que no hay reglas `trust` ni `sspi`, que una conexión sin clave falla, que no hay reglas de firewall para el 5432 y que solo `postgres` es superusuario.
+- `verify.nosecrets`: busca cada clave usada en la instalación en los registros, el historial de PowerShell, las carpetas temporales, los registros de npm y de PostgreSQL, y los eventos 4103 y 4104 de PowerShell. **Si encuentra una, se detiene con un aviso grave.**
+
+**Lo que te pregunta:** nada.
+
+**Lo que queda a mano** (es la lista de control del instalador; el instalador la muestra al final):
+
+1. Reservar la IP fija de la PC en el router (guía 06, paso 4).
+2. Google Drive para escritorio, con el usuario del mostrador y solo `C:\KioscoCopias` (guía 07, paso 3).
+3. La copia 2 de la clave y su prueba 0 con esa copia (guía 07, paso 1).
+4. Reiniciar la PC **sin iniciar sesión** y entrar desde una tablet (pasos 1 y 2 de esta guía).
+5. Vender sin internet y medir el login y la búsqueda por código (pasos 3 y 4).
+6. Si el usuario del mostrador ya existía: revisar a mano que su región sea "Español (Argentina)".
+
+Los pasos 1 a 4 de esta guía se hacen en la PC. El instalador no los puede hacer solo.
+
+## A mano (respaldo)
+
+Usá esta parte solo si el instalador no sirve.
+
+### Paso 1: reiniciar la PC sin iniciar sesión
 
 1. Reiniciá la PC (Inicio > Energía > Reiniciar).
 2. **No inicies sesión** en Windows.
@@ -24,7 +54,7 @@ Si da `ok`, la API arrancó sola con Windows, sin que nadie iniciara sesión. Es
 - Mirá los registros en `C:\kiosco\data\logs`.
 - Verificá que el inicio rápido esté apagado (guía 01, paso 4). Con el inicio rápido prendido, el servicio no vuelve a arrancar.
 
-## Paso 2: entrar desde una tablet
+### Paso 2: entrar desde una tablet
 
 1. Conectá la tablet al **WiFi del personal** (la misma red que la PC).
 2. Abrí el navegador y escribí `http://<IP fija de la PC>:3000`. Ejemplo: `http://192.168.1.10:3000`.
@@ -39,7 +69,7 @@ Si da `ok`, la API arrancó sola con Windows, sin que nadie iniciara sesión. Es
 - ¿La regla de firewall del puerto 3000 está creada para la red correcta?
 - ¿La red del local figura como **Privada** en Windows?
 
-## Paso 3: vender sin internet
+### Paso 3: vender sin internet
 
 El sistema tiene que seguir andando **sin internet** (NF-02, ADR 003):
 
@@ -49,7 +79,7 @@ El sistema tiene que seguir andando **sin internet** (NF-02, ADR 003):
 
 Si funciona, está bien. (comprobar en la PC)
 
-## Paso 4: medir el lector de código y el login
+### Paso 4: medir el lector de código y el login
 
 Es la medición de rendimiento del ADR 006 (sección 10). Se hace **una vez**, con la PC real:
 
@@ -58,7 +88,7 @@ Es la medición de rendimiento del ADR 006 (sección 10). Se hace **una vez**, c
 
 **PENDIENTE:** la medición con `npm run bench:login -w @kiosco/api` necesita un usuario y una clave de prueba (variables `BENCH_USERNAME` y `BENCH_PASSWORD`). Falta definir con el desarrollador cómo se pasan sin dejar la clave en un archivo ni en el historial de PowerShell. (comprobar en la PC).
 
-## Paso 5: comprobar las copias cifradas
+### Paso 5: comprobar las copias cifradas
 
 Estas comprobaciones son de las copias. Si alguna falla, no sigas con la entrega.
 
@@ -72,7 +102,7 @@ Estas comprobaciones son de las copias. Si alguna falla, no sigas con la entrega
 7. **Prueba de restauración con las dos copias de la clave.** Es la prueba número 0 de la guía 07, paso 1. Tiene que dar "Prueba OK" con las dos.
 8. **Google Drive no sube archivos a medias.** Con Drive activo, hacé `npm run backup:now` y cortá la copia a la mitad (parando el servicio mientras corre). En la web de Google Drive no tiene que aparecer nunca un `.partial` ni un `.dump` sin cifrar. (comprobar en la PC)
 
-## Paso 6: prueba de corte de luz (solo en la PC de prueba)
+### Paso 6: prueba de corte de luz (solo en la PC de prueba)
 
 Esta prueba **no** se hace en la PC del cliente con datos reales. Si hace falta, hacela en una máquina virtual o en una copia de prueba (ver [guía 12](12-ups-y-corte-de-luz.md)).
 

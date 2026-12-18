@@ -3,7 +3,7 @@
 Sistema para administrar un kiosco: ventas, stock, proveedores, compras, precios, caja, usuarios y reportes. No hay fiado: no se le vende a nadie a crédito del kiosco.
 
 > [!NOTE]
-> **Estado: etapas 1 a 8 de 9 terminadas; sigue la etapa 9 (acceso remoto con Tailscale).** La verificación de la instalación en una PC con Windows (ADR 006, sección 10) queda para antes de la entrega. Están terminadas: base, login con roles, usuarios, categorías, productos, precios sugeridos, ajustes de stock, "Para reponer", stock negativo y configuración (etapa 1 y 2); la pantalla de venta, la apertura de caja, la lista de ventas, las anulaciones y los medios de pago (etapa 3); el cierre de caja a ciegas, el arqueo con la diferencia, gastos, retiros y aportes, las notas, la lista de cajas y el aviso de caja de un día anterior (etapa 4). La etapa 5 agrega proveedores (teléfono para WhatsApp, CUIT y proveedor habitual), compras por unidad o por bulto con costos, IVA y "pagar ahora", fotos de la factura (JPG, PNG o PDF), anulación de compras, cuenta corriente con pagos y devoluciones del proveedor desde cuatro orígenes y el pedido sugerido. La etapa 6 agrega aumentos masivos por proveedor o categoría (con subcategoría, vista previa y productos destildables), el precio sugerido después de una compra y el historial de precios por producto. La etapa 7 agrega los reportes (ventas por día de trabajo, turno y medio de pago; más vendidos y sin movimiento; ganancia y stock valorizado solo para el dueño; diferencias de caja; deuda con proveedores a una fecha; "Varios" por vendedor) con exportación a Excel. El plan completo está en [`docs/plan.md`](docs/plan.md).
+> **Estado: etapas 1 a 8 de 10 terminadas; sigue la etapa 9 (instalador para Windows). La etapa 10 es el acceso remoto con Tailscale.** La verificación de la instalación en una PC con Windows (ADR 006, sección 10) queda para antes de la entrega. Están terminadas: base, login con roles, usuarios, categorías, productos, precios sugeridos, ajustes de stock, "Para reponer", stock negativo y configuración (etapa 1 y 2); la pantalla de venta, la apertura de caja, la lista de ventas, las anulaciones y los medios de pago (etapa 3); el cierre de caja a ciegas, el arqueo con la diferencia, gastos, retiros y aportes, las notas, la lista de cajas y el aviso de caja de un día anterior (etapa 4). La etapa 5 agrega proveedores (teléfono para WhatsApp, CUIT y proveedor habitual), compras por unidad o por bulto con costos, IVA y "pagar ahora", fotos de la factura (JPG, PNG o PDF), anulación de compras, cuenta corriente con pagos y devoluciones del proveedor desde cuatro orígenes y el pedido sugerido. La etapa 6 agrega aumentos masivos por proveedor o categoría (con subcategoría, vista previa y productos destildables), el precio sugerido después de una compra y el historial de precios por producto. La etapa 7 agrega los reportes (ventas por día de trabajo, turno y medio de pago; más vendidos y sin movimiento; ganancia y stock valorizado solo para el dueño; diferencias de caja; deuda con proveedores a una fecha; "Varios" por vendedor) con exportación a Excel. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
 Stack: TypeScript · React (Vite) · Node.js + Express · PostgreSQL 16 + Prisma.
 
@@ -100,9 +100,9 @@ Los pasos 1 a 3 son iguales en los dos caminos.
 
 ### Camino C: la PC del kiosco (Windows, producción)
 
-Para instalar el sistema en la PC del kiosco, como servicio de Windows, con PostgreSQL 16 instalado directo en Windows (sin Docker), **seguí la guía de instalación**: [`docs/instalacion/README.md`](docs/instalacion/README.md). Ahí están los pasos en orden, cómo actualizar, cómo restaurar una copia y la lista de datos a pedir al cliente.
+Para instalar el sistema en la PC del kiosco, como servicio de Windows, con PostgreSQL 16 instalado directo en Windows (sin Docker), **el camino principal es el instalador `.exe`** (`kiosco-instalador-vX.Y.Z.exe`, de la página Releases de GitHub). Antes de correrlo, leé la [guía 00](docs/instalacion/00-antes-del-instalador.md): ahí está cómo comprobar el archivo y qué hacer con los avisos de Windows. El [README de instalación](docs/instalacion/README.md) tiene el orden de los pasos, cómo actualizar, cómo restaurar una copia y la lista de datos a pedir al cliente. Las guías 01 a 08 quedan como respaldo, "a mano".
 
-Resumen de lo que hace la guía:
+Resumen de lo que hace el instalador (los mismos pasos de las guías 01 a 08):
 
 1. Preparar Windows (región, zona horaria, inicio rápido apagado, usuario diario sin permisos de administrador).
 2. Instalar PostgreSQL 16 y crear la base y sus tres usuarios con `deploy/windows/sql/setup-database.sql` (las claves se escriben en el momento, nunca en archivos).
@@ -110,6 +110,8 @@ Resumen de lo que hace la guía:
 4. Migrar y dar permisos con `deploy/windows/update-db.ps1` (pide la clave del usuario dueño de las tablas), cargar datos de producción con `npm run db:seed:production` y crear al dueño con `npm run owner:reset`.
 5. Instalar el servicio con `deploy/windows/install-service.ps1` (WinSW, con la cuenta virtual `NT SERVICE\kiosco-api`, que no tiene contraseña ni permisos de administrador; también instala `age` para cifrar las copias) y el firewall con `deploy/windows/firewall.ps1`.
 6. Generar la clave de las copias con el dueño (`deploy/windows/set-backup-key.ps1`; la clave privada queda fuera de la PC) y hacer la prueba de restauración con `npm run backup:test-restore`.
+
+El instalador llama a los mismos scripts de `deploy/windows/` que usa el procedimiento a mano: no hay dos definiciones distintas de permisos, servicio ni firewall. Las claves se escriben en el momento y nunca van a un archivo.
 
 > [!WARNING]
 > En producción, `JWT_SECRET`, las claves de la base y las de Windows **nunca** van en un archivo del repositorio ni en el historial de la consola. Todo lo de `.env` queda solo en la PC, con permisos restringidos.
@@ -249,11 +251,11 @@ El archivo `.env` va en la **raíz** del repo, y es uno solo para todo el proyec
 | `BCRYPT_COST` | Costo del hash de contraseñas (de 10 a 14 fuera de los tests). | `12` |
 | `LOCAL_PORT` | Puerto de la puerta local, por donde entran la PC y las tablets. | `3000` |
 | `LOCAL_CIDRS` / `LOCAL_ALLOWED_HOSTS` | Redes y nombres que cuentan como "el local". Vacías, la API no arranca. | `127.0.0.1/32,::1/128` / `localhost,127.0.0.1,::1` |
-| `REMOTE_ENABLED` | Prende el acceso desde afuera. Apagado hasta la etapa 9. | `false` |
+| `REMOTE_ENABLED` | Prende el acceso desde afuera. Apagado hasta la etapa 10. | `false` |
 | `UPLOADS_DIR` | Carpeta donde se guardan las fotos y PDF de las facturas. Una ruta relativa se toma desde la raíz del repo. | `./data/uploads` |
 | `UPLOAD_MAX_MB` | Tamaño máximo de cada adjunto, en MB (entero de 1 a 25). | `10` |
 
-La puerta remota y `REMOTE_*` se configuran en la etapa 9. Las variables de copias de seguridad (`BACKUP_*`, `PG_BIN_DIR` y `AGE_BIN_DIR`) están documentadas en `.env.example`; en la PC del kiosco se completan con la [guía 04 de instalación](docs/instalacion/04-base-usuarios-y-env.md). La clave pública de las copias (`BACKUP_AGE_RECIPIENT`) la escribe `set-backup-key.ps1`, y la clave privada **nunca** va al `.env`.
+La puerta remota y `REMOTE_*` se configuran en la etapa 10. Las variables de copias de seguridad (`BACKUP_*`, `PG_BIN_DIR` y `AGE_BIN_DIR`) están documentadas en `.env.example`; en la PC del kiosco se completan con la [guía 04 de instalación](docs/instalacion/04-base-usuarios-y-env.md). La clave pública de las copias (`BACKUP_AGE_RECIPIENT`) la escribe `set-backup-key.ps1`, y la clave privada **nunca** va al `.env`.
 
 ### Fotos de las facturas (`UPLOADS_DIR`)
 
@@ -274,7 +276,7 @@ Las fotos y los PDF de las compras **no se guardan en la base de datos**: quedan
 
 - [`docs/requisitos.md`](docs/requisitos.md): qué tiene que hacer el sistema, con las reglas del negocio.
 - [`docs/modelo-datos.md`](docs/modelo-datos.md): tablas y relaciones.
-- [`docs/plan.md`](docs/plan.md): las nueve etapas, con su definición de terminado.
+- [`docs/plan.md`](docs/plan.md): las diez etapas, con su definición de terminado.
 - [`docs/decisiones/`](docs/decisiones/): decisiones técnicas (ADR).
   - [001: estructura y herramientas](docs/decisiones/001-estructura-y-herramientas.md)
   - [002: dinero, redondeos y día de trabajo](docs/decisiones/002-dinero-redondeos-y-dia-de-trabajo.md)
@@ -284,7 +286,8 @@ Las fotos y los PDF de las compras **no se guardan en la base de datos**: quedan
   - [006: instalación en Windows, servicio y copias de seguridad](docs/decisiones/006-instalacion-windows-y-backups.md)
   - [007: vista previa y confirmación con huella](docs/decisiones/007-vista-previa-y-confirmacion-con-huella.md)
   - [008: reportes, consultas y exportación a Excel](docs/decisiones/008-reportes-consultas-y-exportacion-excel.md)
+  - [009: instalador `.exe` para Windows](docs/decisiones/009-instalador-windows.md)
 - [`docs/api/`](docs/api/README.md): contrato de la API. Login y usuarios en [`auth-usuarios.md`](docs/api/auth-usuarios.md); productos, precios, categorías, stock y configuración en [`productos-stock.md`](docs/api/productos-stock.md); ventas, anulaciones y medios de pago en [`ventas.md`](docs/api/ventas.md); caja (apertura, cierre, arqueo, movimientos y notas) en [`caja.md`](docs/api/caja.md); proveedores, cuenta corriente, pagos y pedido sugerido en [`proveedores.md`](docs/api/proveedores.md); compras, fotos de facturas y anulación en [`compras.md`](docs/api/compras.md); importación de productos en [`importacion-productos.md`](docs/api/importacion-productos.md); copias de seguridad y visor de auditoría en [`copias-y-auditoria.md`](docs/api/copias-y-auditoria.md); reportes en [`reportes.md`](docs/api/reportes.md) y precios en [`precios.md`](docs/api/precios.md).
 - [`docs/manual/`](docs/manual/README.md): manual de uso para el dueño, el encargado y el personal.
-- [`docs/instalacion/`](docs/instalacion/README.md): instalación en la PC de Windows del kiosco, actualizaciones, restauración de copias, `owner:reset` en la PC, UPS y la lista de datos del cliente.
+- [`docs/instalacion/`](docs/instalacion/README.md): instalación en la PC de Windows del kiosco (con el instalador `.exe` como camino principal y a mano como respaldo), actualizaciones, restauración de copias, `owner:reset` en la PC, UPS y la lista de datos del cliente.
 - [`CHANGELOG.md`](CHANGELOG.md): qué se agregó en cada etapa.

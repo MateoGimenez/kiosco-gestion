@@ -14,7 +14,7 @@ Antes de hacer nada:
 1. Hacé `git fetch origin` y `git checkout main` (tiene las etapas 1 a 8; la próxima rama es `etapa-9-acceso-remoto`).
 2. Leé docs/CONTEXTO-NUEVA-SESION.md completo, después CLAUDE.md, docs/plan.md (sección 2, 3 y la Etapa 9 en adelante) y docs/relevamiento.md.
 3. Prendé PostgreSQL si está apagado y verificá que lint, typecheck y `npm test` den verde (ver sección 6 del archivo de contexto).
-4. Mostrame en 10 líneas en qué estado está el proyecto y cómo arrancamos la Etapa 9 (acceso remoto con Tailscale).
+4. Mostrame en 10 líneas en qué estado está el proyecto y cómo seguimos con la Etapa 9 (instalador para Windows).
 Seguí las mismas reglas de trabajo que figuran en el archivo de contexto (sección 3): preguntar siempre las reglas de negocio, coordinar a los agentes de .claude/agents/, commits chicos que hacés vos, y explicarme todo en español simple.
 ```
 
@@ -60,7 +60,8 @@ Estas reglas vienen del pedido original del dueño y de `CLAUDE.md`:
 | 6 | Precios (aumentos masivos, aviso de cambio de costo, historial) | ✅ en `main` (aprobada 2026-11-30) |
 | 7 | Reportes y Excel | ✅ en `main` (aprobada 2026-12-06) |
 | 8 | Instalación Windows, servicios, backups a Google Drive, importación Excel | ✅ en `main` (aprobada 2026-12-13; falta la verificación en Windows) |
-| 9 | Acceso remoto con Tailscale | ⏳ |
+| 9 | Instalador para Windows (ADR 009) | ⏳ |
+| 10 | Acceso remoto con Tailscale | ⏳ |
 | — | Entrega final | ⏳ |
 
 ### Etapa 5: qué está hecho
