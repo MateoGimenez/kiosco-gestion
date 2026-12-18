@@ -231,7 +231,8 @@ if (-not $beforeEmpty) {
 }
 
 # A partir de acá, si algo falla, lo publicado se apaga antes de salir: nunca queda serve prendido sin validar.
-$serveTouched = $false
+$serveTouched = -not $beforeEmpty
+$ok = $false
 try {
   # --- 1. tailscale set ---
   Write-Host '1/3 Configuración de Tailscale (tailscale set)...'
@@ -270,16 +271,19 @@ try {
     foreach ($p in $problems) { Write-Host "  - $p" -ForegroundColor Red }
     throw 'La configuración de Tailscale NO quedó como corresponde (ver arriba).'
   }
-} catch {
-  if ($serveTouched) {
+  $ok = $true
+} finally {
+  # Corre también con Ctrl+C. En el camino exitoso no apaga nada; si no se llegó a validar bien, apaga lo publicado.
+  if (-not $ok -and $serveTouched) {
     Write-Host 'Se apaga lo publicado con tailscale serve antes de salir...' -ForegroundColor Yellow
     try {
       if ($beforeEmpty) { & $script:Tailscale serve reset } else { & $script:Tailscale serve --https=443 off }
+      # Un programa externo que falla no lanza excepción: se mira el código de salida.
+      if ($LASTEXITCODE -ne 0) { throw 'serve no se apagó' }
     } catch {
       Write-Host 'No se pudo apagar serve. Corré a mano: tailscale serve reset' -ForegroundColor Red
     }
   }
-  throw
 }
 Write-Host "Tailscale quedó bien: https://$dnsName -> $proxy (solo para el tailnet, sin Funnel)." -ForegroundColor Green
 

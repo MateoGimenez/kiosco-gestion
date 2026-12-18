@@ -59,7 +59,13 @@ describe('tailscale-setup.ps1', () => {
     expect(code).toContain('serve --https=443 off');
     expect(code).toMatch(/& \$script:Tailscale serve reset/);
     expect(code).toMatch(/\$serveTouched/);
-    expect(code).toMatch(/\} catch \{[\s\S]*\r?\n {2}throw\r?\n\}/);
+    expect(code).toMatch(/\$serveTouched = -not \$beforeEmpty/);
+    expect(code).toMatch(/\$ok = \$true\r?\n\} finally \{/);
+    expect(code).toMatch(/if \(-not \$ok -and \$serveTouched\)/);
+    expect(code).toMatch(
+      /serve --https=443 off[\s\S]*\$LASTEXITCODE -ne 0[\s\S]*No se pudo apagar serve/,
+    );
+    expect(code).not.toMatch(/\} catch \{\s*if \(\$serveTouched\)/);
   });
 
   it('se niega (no solo avisa) si falta el .env, REMOTE_ENABLED no es true o REMOTE_HOST no coincide', () => {
