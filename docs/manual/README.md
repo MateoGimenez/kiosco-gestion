@@ -3,7 +3,9 @@
 Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el personal del kiosco, sin conocimientos técnicos.
 
 > [!NOTE]
-> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias), la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido), la **etapa 6** (aumentos masivos, precios después de una compra e historial de precios), la **etapa 7** (reportes y exportación a Excel) y la **etapa 8** (importar productos desde Excel, copias de seguridad y auditoría). La etapa 8 está en curso.
+> El manual crece con el sistema. Hoy cubre la **etapa 1** (entrar, contraseñas y usuarios), la **etapa 2** (productos, precios, categorías, stock y configuración), la **etapa 3** (abrir la caja, vender, cobrar, descuentos, anulaciones y medios de pago), la **etapa 4** (cerrar la caja, gastos, retiros y aportes, arqueo y diferencias), la **etapa 5** (proveedores, compras, fotos de la factura, anulación de compras, cuenta corriente y pedido sugerido), la **etapa 6** (aumentos masivos, precios después de una compra e historial de precios), la **etapa 7** (reportes y exportación a Excel), la **etapa 8** (importar productos desde Excel, copias de seguridad y auditoría) y la **etapa 9** (entrar desde afuera del local con el celular). La etapa 9 está en curso.
+>
+> **El acceso desde afuera está apagado en el kiosco.** Hasta que el dueño decida el plan de Tailscale, el sistema se usa solo desde el local. La guía 40 explica cómo sería el día que se active.
 >
 > **¿Vas a instalar el sistema en la PC del kiosco?** La instalación en Windows, las actualizaciones, la restauración de copias y el UPS están en [`docs/instalacion/`](../instalacion/README.md). Ese material es para quien instala, no para el personal.
 
@@ -87,6 +89,13 @@ Este manual explica, paso a paso, cómo usar el sistema. Está escrito para el p
 | [37. Importar productos desde Excel](37-importar-productos-desde-excel.md) | Encargado y dueño | La plantilla, las columnas, qué cambia en un producto que ya existe (todo menos el stock), las bajas de precio, productos sin código, el margen de las categorías nuevas y las filas con error. |
 | [38. Copias de seguridad](38-copias-de-seguridad.md) | Encargado y dueño (el empleado ve solo el resultado del cierre) | Cuándo se hacen, dónde quedan (cifradas), cuánto se guardan, la clave en uso, la prueba mensual y qué significa cada aviso. Está en el menú **Sistema > Copias**. |
 | [39. Auditoría](39-auditoria.md) | Solo dueño | Filtros por fechas, persona, tipo de acción y puerta, y cómo buscar un registro como "venta 1532". Está en el menú **Sistema > Auditoría**. |
+
+### Etapa 9: acceso desde afuera (apagado hasta que el dueño decida)
+
+| Guía | Para quién | Qué resuelve |
+|---|---|---|
+| [40. Entrar desde afuera del local (con el celular)](40-acceso-desde-afuera.md) | Dueño y encargado | Instalar Tailscale en el celular, entrar con tu cuenta, abrir la dirección del kiosco, qué se puede y qué no desde afuera, qué pasa si se corta internet y los mensajes que vas a ver. |
+| [41. Si se pierde o te roban el celular](41-si-se-pierde-un-celular.md) | Dueño (y el encargado, para su celular) | Qué hacer enseguida: sacar el celular de Tailscale y cerrar la cuenta, revisar la consola y la auditoría, cortar las sesiones del sistema y cambiar la clave del WiFi. |
 
 ### Para quien instala
 

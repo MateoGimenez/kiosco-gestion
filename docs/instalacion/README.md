@@ -4,6 +4,9 @@ Para: **quien instala** el sistema (el desarrollador o la persona de confianza q
 
 Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC de Windows del kiosco, cómo actualizarlo, cómo restaurar una copia y qué hacer si se corta la luz. Las decisiones técnicas están en el [ADR 006](../decisiones/006-instalacion-windows-y-backups.md).
 
+> [!WARNING]
+> **El acceso remoto con Tailscale (guía 14) está apagado en la entrega.** No se instala Tailscale ni se prende `REMOTE_ENABLED` hasta que el dueño elija el plan. La guía 14 es para el día que se decida.
+
 > [!NOTE]
 > Los comandos de Windows que aparecen acá son los que usan los scripts de `deploy/windows/`. Donde hay algo que solo se puede confirmar en la PC real, está marcado como **(comprobar en la PC)**. Los nombres de menús y botones de Windows cambian según la versión: si no coinciden, buscá la opción con el mismo sentido.
 
@@ -39,6 +42,7 @@ Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC d
 | 11 | [`owner:reset` en la PC](11-owner-reset-en-la-pc.md) | Recuperar el acceso del dueño si olvidó su contraseña. |
 | 12 | [UPS y corte de luz](12-ups-y-corte-de-luz.md) | Recomendación de UPS y qué hacer si se corta la luz. |
 | 13 | [Datos del cliente](13-datos-del-cliente.md) | Checklist imprimible de lo que hay que pedir antes de ir. |
+| 14 | [Acceso remoto con Tailscale (apagado por ahora)](14-acceso-remoto-tailscale.md) | Crear el tailnet, la política, dar de alta la PC, `tailscale-setup.ps1`, el firewall, UPnP y cómo apagar todo. Solo cuando el dueño decida el plan. |
 
 ## Resumen de la instalación desde cero
 

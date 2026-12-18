@@ -75,6 +75,27 @@ Para volver a la lista, tocá **← Volver a Auditoría**.
 
 El sistema **nunca muestra contraseñas, claves ni tokens**. Si alguien escribió una contraseña en el usuario por error, aparece como "usuario inexistente", no con el texto que escribió.
 
+## Accesos desde afuera (Puerta Remota)
+
+> [!NOTE]
+> Esta parte solo tiene registros si el acceso desde afuera está activado (guía 40). Mientras esté apagado, no vas a ver filas de **Remota**.
+
+Cuando alguien entra desde afuera, la fila tiene **Puerta: Remota**. Las acciones que más se ven son:
+
+- **Ingreso fallido**: una contraseña mal escrita.
+- **Ingreso bloqueado por intentos**: hubo 5 intentos fallidos en 15 minutos. Ese bloqueo es **solo** para la puerta remota: en el local se puede seguir entrando.
+- **Acceso rechazado**: alguien intentó hacer algo que solo se hace en el local (vender, abrir la caja, ajustar stock, crear un usuario, resetear una contraseña). Aparece resaltado.
+
+Para saber de **dónde** vino:
+
+- **IP que empieza con `100.`**: es un **celular** (la dirección de Tailscale). Es la misma que aparece en la consola de Tailscale, en **Machines**. Si no la reconocés, seguí la [guía 41](41-si-se-pierde-un-celular.md).
+- **IP `127.0.0.1`**: vino de **la propia PC del kiosco**, no de un celular.
+
+> [!IMPORTANT]
+> **Un "Ingreso fallido" de la Puerta Remota con IP `127.0.0.1`, y sin usuario de Tailscale en los datos técnicos, vino de la propia PC del kiosco, no de un celular.** Puede ser un programa de la PC que intentó entrar. Esto puede bloquear por 15 minutos el ingreso remoto del dueño o del encargado, pero no les da ningún permiso, y en el local siguen entrando. Si no sabés por qué pasó, avisá al técnico. (comprobar en la PC)
+
+El usuario de Tailscale que hizo el pedido aparece en **"ver datos técnicos"**, en el detalle del registro, para los ingresos y los accesos rechazados desde afuera. (comprobar en la PC)
+
 ## Ejemplos
 
 **¿Quién anuló la venta 1532?**
