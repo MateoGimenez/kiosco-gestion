@@ -204,4 +204,5 @@ Cada `docs/api/<modulo>.md` describe cada ruta así:
 | [`reportes.md`](reportes.md) — reportes por día de trabajo (ventas, más vendidos, sin movimiento, ganancia, stock valorizado, diferencias de caja, deuda con proveedores, para reponer, "Varios") y exportación a Excel (ADR 008) | 7 |
 | [`importacion-productos.md`](importacion-productos.md) — plantilla, vista previa y confirmación de la importación de productos desde Excel (H-14, ADR 006 y 007) | 8 |
 | [`copias-y-auditoria.md`](copias-y-auditoria.md) — estado de las copias de seguridad, campo `backup` del cierre de caja, visor de auditoría solo para el dueño (ADR 006) | 8 |
+| [`primer-uso.md`](primer-uso.md) — asistente de primer uso, clave de las copias, acceso desde otros dispositivos, carpetas de copias y datos de ejemplo (ADR 009) | Instalador (2026-12-18) |
 | (el que falta se agrega en su etapa) | 9 |
