@@ -172,6 +172,10 @@ function Get-WindowsStep {
     } `
     -Verify {
       param($Ctx)
+      # "No crearlo ahora" es una elección válida: no hay nada que comprobar (la primera corrida pasa por acá apenas lo elige).
+      if ([string](Get-StateChoice -State $Ctx.State -Name 'dailyUser.mode' -Default '') -eq 'none') {
+        return (New-CheckResult -Ok $true -Message 'Sin usuario del mostrador (a pedido).')
+      }
       $name = [string](Get-StateChoice -State $Ctx.State -Name 'dailyUser.name' -Default '')
       $u = Get-SetupLocalUser -Name $name
       if ($null -eq $u) { return (New-CheckResult -Ok $false -Message "No existe el usuario '$name'.") }

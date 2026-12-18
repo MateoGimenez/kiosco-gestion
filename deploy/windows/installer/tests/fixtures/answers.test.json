@@ -1,7 +1,5 @@
 {
-  "test.skipSteps": [
-    "windows.region"
-  ],
+  "test.skipSteps": ["windows.region"],
   "test.keyDrive": "D",
   "preflight.reboot.now": false,
   "windows.dailyuser.mode": "none",

@@ -118,6 +118,15 @@ foreach ($sub in @('Desktop', 'Documents', 'Downloads', 'AppData\Roaming', 'AppD
 # PostgreSQL: registros e instalación; sin las carpetas de datos de la base (ADR 12.3: "sin la base").
 Search-Folder -Root 'C:\Program Files\PostgreSQL' -ExcludeContains @('\data\base', '\data\global', '\data\pg_wal', '\data\pg_xact', '\data\pg_multixact', '\data\pg_stat', '\data\pg_commit_ts', '\data\pg_subtrans', '\data\pg_logical')
 Search-Folder -Root 'C:\ProgramData\Microsoft\Windows\WER'
+# Volcados de memoria configurados en la PC (ADR 009 B1): la carpeta sale del registro (en el runner hay una de Service Fabric).
+$dumpKey = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+if (Test-Path $dumpKey) {
+  $dumpFolders = @((Get-ItemProperty -Path $dumpKey -ErrorAction SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -eq 'DumpFolder' } | ForEach-Object { [string]$_.Value })
+  foreach ($sub in @(Get-ChildItem -Path $dumpKey -ErrorAction SilentlyContinue)) {
+    $dumpFolders += @((Get-ItemProperty -Path $sub.PSPath -ErrorAction SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -eq 'DumpFolder' } | ForEach-Object { [string]$_.Value })
+  }
+  foreach ($d in ($dumpFolders | Where-Object { $_ } | Sort-Object -Unique)) { Search-Folder -Root ([Environment]::ExpandEnvironmentVariables($d)) }
+}
 Write-Host "Revisados $scanned archivos ($skippedBig de más de 20 MB no se revisan)."
 
 if ($hits.Count -gt 0) {

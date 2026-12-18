@@ -131,8 +131,26 @@ function Invoke-NativeCommand {
   $outSb = New-Object System.Text.StringBuilder
   $errSb = New-Object System.Text.StringBuilder
   $timedOut = $false
+  # .NET Framework crea el StreamWriter de la entrada estándar con Console.InputEncoding y AutoFlush = true: si la consola está
+  # en UTF-8 CON marca (página 65001, como en un runner de CI o con la opción "UTF-8 mundial" de Windows), escribe el BOM
+  # (EF BB BF) al arrancar el proceso y el hijo lo recibe como primeros bytes (psql lo vería pegado al SQL). Se cambia a UTF-8
+  # SIN marca solo mientras se lanza el proceso y se restaura. Sin consola el cambio no se puede hacer y no hace falta.
+  $savedInputEncoding = $null
   try {
-    [void]$proc.Start()
+    $currentInput = [Console]::InputEncoding
+    if ($currentInput.GetPreamble().Length -gt 0) {
+      [Console]::InputEncoding = $utf8NoBom
+      $savedInputEncoding = $currentInput
+    }
+  } catch [System.IO.IOException] {
+    Write-Verbose 'No hay consola: no se cambia la codificación de la entrada.'
+  }
+  try {
+    try { [void]$proc.Start() } finally {
+      if ($null -ne $savedInputEncoding) {
+        try { [Console]::InputEncoding = $savedInputEncoding } catch [System.IO.IOException] { Write-Verbose 'No se pudo restaurar la codificación de la consola.' }
+      }
+    }
     # Lectura asíncrona de las dos salidas ANTES de escribir la entrada: un hijo que escribe mucho no se cuelga.
     $outTask = $proc.StandardOutput.ReadLineAsync()
     $errTask = $proc.StandardError.ReadLineAsync()

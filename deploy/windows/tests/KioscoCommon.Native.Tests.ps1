@@ -47,6 +47,29 @@ Describe 'Invoke-NativeCommand' {
     $r.Output | Should -Not -Match '^EF-BB-BF'
   }
 
+  It 'con la consola en UTF-8 CON marca (CI, "UTF-8 mundial") el hijo no recibe un BOM al principio de la entrada' {
+    # Regresión hallada en windows-latest: .NET Framework crea la entrada estándar con Console.InputEncoding y escribe su
+    # preámbulo (EF BB BF) al arrancar el proceso. Se prueba forzando esa codificación; sin consola no se puede y se saltea.
+    $saved = $null
+    try {
+      $saved = [Console]::InputEncoding
+      [Console]::InputEncoding = [Text.UTF8Encoding]::new($true)
+    } catch [System.IO.IOException] {
+      Set-ItResult -Skipped -Because 'no hay consola para cambiar la codificación de entrada'
+      return
+    }
+    try {
+      $text = "SELECT 'ñ';`n"
+      $r = Invoke-Child -Mode 'stdin' -StdIn $text
+      $expected = ([Text.UTF8Encoding]::new($false).GetBytes($text) | ForEach-Object { $_.ToString('X2') }) -join '-'
+      $r.Output.Trim() | Should -BeExactly $expected
+      # y la consola queda como estaba
+      [Console]::InputEncoding.GetPreamble().Length | Should -BeGreaterThan 0
+    } finally {
+      try { [Console]::InputEncoding = $saved } catch [System.IO.IOException] { $null = $_ }
+    }
+  }
+
   It 'el entorno extra vale solo para el hijo (no toca $env: de la sesión)' {
     $env:KIOSCO_TEST_VAR | Should -BeNullOrEmpty
     $r = Invoke-Child -Mode 'env' -Environment @{ KIOSCO_TEST_VAR = 'secreto-123' }
