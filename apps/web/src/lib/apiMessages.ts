@@ -141,6 +141,8 @@ const MESSAGES_BY_CODE: Record<string, string> = {
   NETWORK_ACCESS_NOT_MANAGED:
     'En esta instalación el acceso desde otros dispositivos no se cambia desde acá.',
   NETWORK_LISTEN_FAILED: 'No se pudo abrir el acceso para otros equipos. Todo sigue como estaba.',
+  NETWORK_CIDRS_NOT_DETECTED:
+    'Las redes de esta computadora cambiaron mientras mirabas. No se cambió nada: mirá las redes de nuevo y probá otra vez.',
   DEMO_NOT_AVAILABLE: 'Los datos de ejemplo no están instalados en esta PC.',
   DEMO_START_FAILED: 'No se pudieron abrir los datos de ejemplo. Tus datos reales no se tocaron.',
   SERVER_BUSY: 'El sistema está ocupado con otra tarea. Esperá unos segundos y probá de nuevo.',
@@ -149,6 +151,11 @@ const MESSAGES_BY_CODE: Record<string, string> = {
 
 /** Mensaje para mostrar: el nuestro si el `code` es conocido; si no, el que mandó la API. */
 export function friendlyMessage(error: unknown): string {
-  if (error instanceof ApiError) return MESSAGES_BY_CODE[error.code] ?? error.message;
+  if (error instanceof ApiError) {
+    // En el modo de ejemplo las subidas de archivos responden 404 con este mismo código.
+    if (error.code === 'DEMO_NOT_AVAILABLE' && error.status === 404)
+      return 'En el modo de prueba no se pueden subir archivos. Probalo en tu kiosco de verdad.';
+    return MESSAGES_BY_CODE[error.code] ?? error.message;
+  }
   return 'Ocurrió un error inesperado. Probá de nuevo en un momento.';
 }

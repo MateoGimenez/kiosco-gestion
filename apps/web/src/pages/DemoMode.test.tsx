@@ -25,6 +25,25 @@ describe('Modo de ejemplo', () => {
     expect(screen.getByLabelText('Contraseña')).toHaveValue('prueba1234');
   });
 
+  it('usa los usuarios que manda la API si vienen', async () => {
+    mockApi({
+      'GET /api/auth/me': () => UNAUTHENTICATED,
+      'GET /api/setup/status': () => ({
+        body: {
+          ...DEMO,
+          demoLogins: {
+            password: 'otra1234',
+            users: [{ username: 'jefe', fullName: 'Jefe de prueba', role: 'MANAGER' }],
+          },
+        },
+      }),
+    });
+    renderApp('/');
+    expect(await screen.findByText('jefe')).toBeInTheDocument();
+    expect(screen.getByText('otra1234')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Usar el encargado' })).toBeInTheDocument();
+  });
+
   it('la franja sigue arriba dentro del sistema', async () => {
     mockApi({
       'GET /api/auth/me': () => sessionReply('OWNER'),

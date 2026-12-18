@@ -17,7 +17,8 @@ import { useSetupStatus } from '../lib/setup/status-context';
 export function LoginPage() {
   const { state, login, reload } = useAuth();
   const location = useLocation();
-  const isDemo = useSetupStatus()?.isDemo === true;
+  const setupStatus = useSetupStatus();
+  const isDemo = setupStatus?.isDemo === true;
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState('');
@@ -128,6 +129,7 @@ export function LoginPage() {
         </form>
         {isDemo && (
           <DemoLogins
+            logins={setupStatus?.demoLogins}
             onPick={(name, pass) => {
               setUsername(name);
               setPassword(pass);

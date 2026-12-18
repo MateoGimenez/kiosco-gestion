@@ -9,6 +9,11 @@ export interface SetupStatus {
   hasBackupKey: boolean | null;
   /** true en el proceso de datos de ejemplo. */
   isDemo: boolean;
+  /** Solo en el modo de ejemplo: los usuarios de ejemplo y su contraseña. */
+  demoLogins?: {
+    password: string;
+    users: { username: string; fullName: string; role: string }[];
+  };
 }
 
 export interface BackupKeyPair {
@@ -31,7 +36,10 @@ export interface NetworkAccess {
   managed: boolean;
   enabled: boolean | null;
   addresses: string[];
+  /** Redes confirmadas por el dueño (vacío si está apagado). */
   networks: string[];
+  /** Redes detectadas que todavía no confirmó: no cuentan hasta que las confirme. */
+  pendingNetworks: string[];
   ignoredNetworks: string[];
   canChange: boolean;
 }

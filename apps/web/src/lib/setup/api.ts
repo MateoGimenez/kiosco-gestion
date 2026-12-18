@@ -22,8 +22,12 @@ export const setupApi = {
   complete: (body: SetupCompleteRequest) => api.post<SessionResponse>('/api/setup/complete', body),
   networkAccess: (signal?: AbortSignal) =>
     api.get<NetworkAccess>('/api/settings/network-access', signal),
-  setNetworkAccess: (enabled: boolean) =>
-    api.put<NetworkAccess>('/api/settings/network-access', { enabled }),
+  /** `cidrs`: las redes que el dueño confirma al prender (o al sumar una nueva). */
+  setNetworkAccess: (enabled: boolean, cidrs?: string[]) =>
+    api.put<NetworkAccess>(
+      '/api/settings/network-access',
+      cidrs ? { enabled, cidrs } : { enabled },
+    ),
   backupFolders: (signal?: AbortSignal) =>
     api.get<BackupFolders>('/api/settings/backup-folders', signal),
   setBackupFolders: (body: BackupFoldersUpdate) =>
