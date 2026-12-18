@@ -1,11 +1,22 @@
 {
+  "test.skipSteps": [
+    "windows.region"
+  ],
+  "test.keyDrive": "D",
+  "preflight.reboot.now": false,
   "windows.dailyuser.mode": "none",
   "windows.network.choice": "1",
   "windows.network.confirm": true,
   "windows.network.subnet": "192.168.1.0/24",
   "postgres.knows": true,
+  "db.owner.username": "dueno",
+  "db.owner.fullname": "Dueño de Prueba",
+  "backup.keydrive": "D",
   "backup.extra.want": false,
   "backup.paper.now": false,
-  "db.owner.username": "dueno",
-  "db.owner.fullname": "Dueño de Prueba"
+  "manual.router-ip": false,
+  "manual.drive": false,
+  "manual.copy2": false,
+  "manual.reboot": false,
+  "manual.offline": false
 }

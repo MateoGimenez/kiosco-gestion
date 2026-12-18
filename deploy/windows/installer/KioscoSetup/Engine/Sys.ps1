@@ -122,6 +122,14 @@ function Get-SetupRemovableDrive {
     if ($disk) { $serial = [string]$disk.VolumeSerialNumber }
     [pscustomobject]@{ Letter = [string]$v.DriveLetter; Label = [string]$v.FileSystemLabel; SizeGB = [math]::Round($v.Size / 1GB, 1); Serial = $serial }
   }
+  # Modo de pruebas (CI): un runner no tiene pendrives; el archivo de respuestas puede nombrar una unidad que hace de pendrive.
+  $testLetter = [string](Get-SetupTestSetting -Name 'keyDrive')
+  if ($testLetter -match '^[A-Za-z]$' -and @($vols | Where-Object { [string]$_.DriveLetter -eq $testLetter }).Count -eq 0) {
+    $disk = CimCmdlets\Get-CimInstance -ClassName Win32_LogicalDisk -Filter ("DeviceID='{0}:'" -f $testLetter) -ErrorAction SilentlyContinue
+    if ($disk) {
+      [pscustomobject]@{ Letter = $testLetter.ToUpperInvariant(); Label = 'PENDRIVE-DE-PRUEBA'; SizeGB = [math]::Round([double]$disk.Size / 1GB, 1); Serial = [string]$disk.VolumeSerialNumber }
+    }
+  }
 }
 
 function Get-SetupLocalUser {

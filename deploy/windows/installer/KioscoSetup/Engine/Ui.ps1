@@ -30,6 +30,19 @@ function Disable-SetupAnswers { [CmdletBinding()] param() $script:Answers = $nul
 
 function Test-SetupAnswersMode { [OutputType([bool])] param() $null -ne $script:Answers }
 
+# Ajustes del MODO DE PRUEBAS (solo existen si hay archivo de respuestas, o sea en el instalador de pruebas; en el de entrega
+# vuelve siempre $null). Van en el mismo archivo de respuestas, con la clave "test.<nombre>":
+#   test.skipSteps  lista de ids de pasos que no se pueden hacer en un runner de CI (por ejemplo la región del usuario interactivo);
+#   test.keyDrive   letra de una unidad que hace de pendrive de la clave (el runner no tiene unidades extraíbles).
+function Get-SetupTestSetting {
+  [CmdletBinding()]
+  param([Parameter(Mandatory = $true)][string]$Name)
+  if (-not (Test-SetupAnswersMode)) { return $null }
+  $key = "test.$Name"
+  if (-not $script:Answers.ContainsKey($key)) { return $null }
+  $script:Answers[$key]
+}
+
 function Get-SetupAnswer {
   [CmdletBinding()]
   param([Parameter(Mandatory = $true)][string]$Key)

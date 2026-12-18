@@ -133,6 +133,10 @@ function Invoke-SetupPlan {
         Request-PostgresSecret -Ctx $Ctx
       }
       $test = & $st.Test $Ctx
+      # Modo de pruebas (CI): los pasos que no se pueden hacer en un runner se saltean si el archivo de respuestas los nombra.
+      if (@(Get-SetupTestSetting -Name 'skipSteps') -contains $st.Id) {
+        $test = New-TestResult -Status Skipped -Reason 'Se saltea en la prueba automática (no se puede hacer en un runner de CI).'
+      }
       Write-SetupLog -Message "Test $($st.Id): $($test.Status) $($test.Reason)"
       if ($test.Status -eq 'Blocked') {
         Set-StepRecord -State $Ctx.State -Id $st.Id -Status Blocked -Summary $test.Reason
