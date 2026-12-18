@@ -114,6 +114,41 @@ Fecha de la reunión: ____________________ Persona de contacto: ________________
 
 ---
 
+## Acceso remoto con Tailscale (apagado por ahora)
+
+> [!WARNING]
+> **Hoy no se completan estos campos.** El acceso desde afuera del local queda **apagado** hasta que el dueño elija el plan de Tailscale (ADR 009, sección 14, decisión H-90 c). No se instala Tailscale en la entrega. Estos datos se pedirán el día que el dueño decida. La guía de pasos es la [guía 14](14-acceso-remoto-tailscale.md).
+>
+> Igual que el resto de la lista: **no se anotan contraseñas, códigos de recuperación ni claves** en esta página.
+
+- [ ] **19. Plan de Tailscale que elige el dueño.** ☐ Plan: ______________________ Quién paga: ______________________
+  - ☐ Confirmado que el plan tiene **aprobación manual de dispositivos y de usuarios** (si no, no se sigue).
+  - *Para qué:* sin esa aprobación, cualquiera que entre con una cuenta suma un equipo sin que nadie lo apruebe (ADR 009, sección 2 y Contexto).
+
+- [ ] **20. Cuenta del dueño, titular del acceso remoto.**
+  - Cuenta (Google, Microsoft o Apple): ______________________________ (no anotar la clave)
+  - ☐ Verificación en dos pasos con **app autenticadora o passkey** (no SMS).
+  - ¿Ya usa Tailscale para otra cosa? ☐ Sí ☐ No
+  - *Para qué:* quien controla esa cuenta controla el acceso (ADR 009, sección 2).
+
+- [ ] **21. Cuenta del encargado (rol Miembro).**
+  - Cuenta (Google, Microsoft o Apple): ______________________________ (no anotar la clave)
+  - ☐ Verificación en dos pasos con **app autenticadora o passkey** (no SMS).
+  - *Para qué:* el encargado entra con su propia cuenta, sin permiso de administrador en Tailscale (ADR 009, sección 2).
+
+- [ ] **22. Los dos celulares** (dueño y encargado).
+  - Modelo y sistema del celular del dueño: ______________________ (iOS ☐ / Android ☐, versión: ______)
+  - Modelo y sistema del celular del encargado: ______________________ (iOS ☐ / Android ☐, versión: ______)
+  - *Para qué:* instalar la app de Tailscale en cada uno (guía 40 del manual).
+
+- [ ] **23. Acceso al router.** ¿Tiene acceso de administrador al router para apagar UPnP? ☐ Sí ☐ No
+  - *Para qué:* apagar UPnP (guía 14, paso 8). Si no hay acceso, se anota y sigue.
+
+- [ ] **24. Presencia del dueño el día de la activación.** ☐ Va a estar presente. Día y hora: ______________________
+  - *Para qué:* él escribe su contraseña y su segundo paso en la PC (guía 14, paso 4).
+
+---
+
 ## Antes de irse
 
 - [ ] Las contraseñas de la base y del servicio están **solo** en el gestor o el sobre del dueño.

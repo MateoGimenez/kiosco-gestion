@@ -11,7 +11,7 @@ Las decisiones técnicas están en el [ADR 009](../decisiones/009-tailscale-acce
 
 ## Qué tiene que estar resuelto antes
 
-Pedile al dueño lo siguiente (conviene anotarlo junto con la [lista de datos del cliente](13-datos-del-cliente.md)):
+Pedile al dueño lo siguiente. Los campos están en la [lista de datos del cliente](13-datos-del-cliente.md), puntos 19 a 24:
 
 | Qué | Por qué |
 |---|---|

@@ -127,17 +127,19 @@ La PC del kiosco se apaga al cerrar. Con la PC apagada **no hay acceso desde afu
 
 ## Mensajes que vas a ver
 
-Los mensajes son orientativos: el texto exacto puede variar. (comprobar en la PC)
+Estos son los textos que muestra la pantalla:
 
 | Dónde | Qué dice | Qué hacer |
 |---|---|---|
-| Arriba de la pantalla, siempre que entrás desde afuera | "Estás entrando desde afuera del local. Desde acá no se puede vender, manejar la caja, ajustar stock, crear usuarios ni resetear contraseñas." | Nada. Es para avisarte. |
+| Arriba de la pantalla, siempre que entrás desde afuera | "Estás entrando desde afuera del local. Desde acá no se puede vender, manejar la caja, ajustar stock, crear usuarios ni resetear contraseñas. Tu sesión vence a las HH:MM." (la hora es la de tu sesión) | Nada. Es para avisarte. |
 | En la pantalla de entrada | "Acceso desde afuera del local: solo dueño y encargado." | Nada. |
 | Al tocar algo que se hace solo en el local | "Esto solo se puede hacer desde el local. Si estás en el local, entrá con la dirección del local (no la de Tailscale)." | Hacelo en el mostrador. |
-| Si entrás con un usuario de empleado | "Tu usuario solo puede entrar desde el local." | No se puede desde afuera. Pedile al dueño si lo necesitás. |
-| Después de muchos intentos fallidos | "Demasiados intentos... En el local podés seguir entrando." | Esperá 15 minutos, o entrá desde el local. |
-| Cuando pasan 4 horas | "Tu sesión terminó. Volvé a entrar." | Volvé a entrar con tu usuario y contraseña. |
-| El navegador no encuentra la PC | Error de conexión, la página no carga. | Revisá que Tailscale esté prendido. Si está prendido y sigue igual, avisá al dueño. |
+| Al entrar con un usuario de empleado | Título: "Tu usuario solo puede entrar desde el local". Texto: "Entrá desde el local, con la dirección del local (no la de Tailscale)." | No se puede desde afuera. Pedile al dueño si lo necesitás. |
+| Después de muchos intentos fallidos | "Demasiados intentos: el acceso está bloqueado", y debajo "Probá de nuevo en X minutos. En el local podés seguir entrando." | Esperá el tiempo que dice, o entrá desde el local. |
+| Cuando pasan 4 horas | "Tu sesión terminó. Entrá de nuevo." | Volvé a entrar con tu usuario y contraseña. |
+| En el botón de Inicio | Desde afuera, en lugar de "Ir a vender" aparecen tres accesos: **Reportes**, **Precios** y **Compras**. | Usá esos accesos. |
+| En una pantalla que se hace solo en el local | Una nota "Solo desde el local" (por ejemplo: "Solo desde el local. Desde afuera no se puede abrir la caja.") y el botón apagado. | Hacelo en el mostrador. |
+| El navegador no encuentra la PC | Error de conexión, la página no carga. (comprobar en la PC) | Revisá que Tailscale esté prendido. Si está prendido y sigue igual, avisá al dueño. |
 
 ## Cosas importantes
 
