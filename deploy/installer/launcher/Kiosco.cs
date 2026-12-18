@@ -168,31 +168,59 @@ namespace KioscoLauncher
         const int TCP_TABLE_OWNER_PID_LISTENER = 3;
         const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
-        // PIDs de los procesos que escuchan en 127.0.0.1 (o en todas las direcciones) en ese puerto.
+        [DllImport("kernel32.dll")]
+        static extern bool ProcessIdToSessionId(uint pid, out uint session);
+
+        const int AF_INET6 = 23;
+
+        static bool AllZero(IntPtr p, int off, int n)
+        {
+            for (int i = 0; i < n; i++) if (Marshal.ReadByte(p, off + i) != 0) return false;
+            return true;
+        }
+
+        // PIDs de los procesos que escuchan en ese puerto en 127.0.0.1, ::1, 0.0.0.0 o :: (IPv4 e IPv6).
         public static List<uint> ListenerPids(int port)
         {
             var result = new List<uint>();
-            int size = 0;
-            GetExtendedTcpTable(IntPtr.Zero, ref size, true, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
-            IntPtr buf = Marshal.AllocHGlobal(size);
-            try
+            foreach (int af in new[] { AF_INET, AF_INET6 })
             {
-                uint rc = GetExtendedTcpTable(buf, ref size, true, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
-                if (rc != 0) throw new InvalidOperationException("GetExtendedTcpTable=" + rc);
-                int count = Marshal.ReadInt32(buf);
-                // Fila MIB_TCPROW_OWNER_PID: estado, dirección local, puerto local, dirección remota, puerto remoto, pid (6 x 4 bytes).
-                for (int i = 0; i < count; i++)
+                int size = 0;
+                GetExtendedTcpTable(IntPtr.Zero, ref size, true, af, TCP_TABLE_OWNER_PID_LISTENER, 0);
+                IntPtr buf = Marshal.AllocHGlobal(size);
+                try
                 {
-                    IntPtr row = IntPtr.Add(buf, 4 + i * 24);
-                    uint localAddr = (uint)Marshal.ReadInt32(row, 4);
-                    uint rawPort = (uint)Marshal.ReadInt32(row, 8);
-                    int localPort = (int)(((rawPort & 0xFF) << 8) | ((rawPort >> 8) & 0xFF));
-                    uint pid = (uint)Marshal.ReadInt32(row, 20);
-                    // 127.0.0.1 en memoria de red = 0x0100007F; 0.0.0.0 = 0
-                    if (localPort == port && (localAddr == 0x0100007F || localAddr == 0)) result.Add(pid);
+                    uint rc = GetExtendedTcpTable(buf, ref size, true, af, TCP_TABLE_OWNER_PID_LISTENER, 0);
+                    if (rc != 0) throw new InvalidOperationException("GetExtendedTcpTable=" + rc);
+                    int count = Marshal.ReadInt32(buf);
+                    int rowSize = af == AF_INET ? 24 : 56;
+                    for (int i = 0; i < count; i++)
+                    {
+                        IntPtr row = IntPtr.Add(buf, 4 + i * rowSize);
+                        uint rawPort; uint pid; bool local;
+                        if (af == AF_INET)
+                        {
+                            // Fila: estado, dirección local, puerto local, dirección remota, puerto remoto, pid.
+                            uint addr = (uint)Marshal.ReadInt32(row, 4);
+                            rawPort = (uint)Marshal.ReadInt32(row, 8);
+                            pid = (uint)Marshal.ReadInt32(row, 20);
+                            local = addr == 0x0100007F || addr == 0;
+                        }
+                        else
+                        {
+                            // Fila: dirección local (16), ámbito (4), puerto local (4), remota (16), ámbito (4), puerto (4), estado (4), pid (4).
+                            rawPort = (uint)Marshal.ReadInt32(row, 20);
+                            pid = (uint)Marshal.ReadInt32(row, 52);
+                            bool any = AllZero(row, 0, 16);
+                            bool loop = AllZero(row, 0, 15) && Marshal.ReadByte(row, 15) == 1;
+                            local = any || loop;
+                        }
+                        int localPort = (int)(((rawPort & 0xFF) << 8) | ((rawPort >> 8) & 0xFF));
+                        if (localPort == port && local && !result.Contains(pid)) result.Add(pid);
+                    }
                 }
+                finally { Marshal.FreeHGlobal(buf); }
             }
-            finally { Marshal.FreeHGlobal(buf); }
             return result;
         }
 
@@ -234,7 +262,18 @@ namespace KioscoLauncher
                 foreach (uint pid in pids)
                 {
                     string img = ImagePath(pid);
-                    if (img == null) { Log.Write("Verificación de dueño: sin permiso para leer el proceso " + pid + "; sigo igual"); return -1; }
+                    if (img == null)
+                    {
+                        // Imagen ilegible: solo se acepta si es un servicio (sesión 0); en la sesión del usuario se trata como ajeno.
+                        uint session;
+                        if (ProcessIdToSessionId(pid, out session) && session == 0)
+                        {
+                            Log.Write("Verificación de dueño: el proceso " + pid + " es un servicio (sesión 0) y no se puede leer; lo acepto");
+                            continue;
+                        }
+                        Log.Write("Verificación de dueño: no se puede leer el proceso " + pid + " y no es un servicio; lo trato como ajeno");
+                        return 0;
+                    }
                     if (!expected.Contains(Norm(img)))
                     {
                         Log.Write("Verificación de dueño: el puerto " + port + " lo atiende otro programa (" + img + ")");
