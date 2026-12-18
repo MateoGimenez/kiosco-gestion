@@ -61,7 +61,8 @@ describe('LoginPage', () => {
     const user = userEvent.setup({ delay: null });
     await user.click(await screen.findByRole('button', { name: 'Entrar' }));
     expect(screen.getByText('Ingresá tu usuario.')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1); // solo el /me inicial
+    // No se mandó el login (el /me inicial y el /health del aviso de acceso son lecturas).
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('al entrar vuelve a la ruta original con su query string', async () => {

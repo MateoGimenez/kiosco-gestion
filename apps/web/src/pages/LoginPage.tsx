@@ -8,7 +8,10 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
 import { TextField } from '../components/TextField';
+import { parseAccessChannel } from '../lib/accessChannel';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
+import type { HealthResponse } from '../lib/health';
 import { loginErrorContent } from '../lib/loginErrors';
 import { safeInternalPath } from '../lib/safeRedirect';
 
@@ -29,9 +32,25 @@ export function LoginPage() {
     if (ready) usernameRef.current?.focus();
   }, [ready]);
 
+  // ¿Por qué puerta se abrió la pantalla? Si el servidor no lo dice, se actúa como siempre.
+  // Pedido directo (sin la caché de consultas): en el login no tiene que quedar nada guardado.
+  const [remote, setRemote] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    api
+      .get<HealthResponse>('/api/health', controller.signal)
+      .then((health) => setRemote(parseAccessChannel(health.access) === 'REMOTE'))
+      .catch(() => undefined); // sin respuesta: se actúa como siempre
+    return () => controller.abort();
+  }, [ready]);
+
   if (state.status === 'authenticated') {
     const from = (location.state as { from?: unknown } | null)?.from;
-    return <Navigate to={safeInternalPath(from)} replace />;
+    let target = safeInternalPath(from);
+    // Desde afuera no se vende: nunca se aterriza en la pantalla de venta.
+    if (state.session.access === 'REMOTE' && /^\/vender(?:[/?#]|$)/.test(target)) target = '/';
+    return <Navigate to={target} replace />;
   }
   if (state.status === 'loading') {
     return (
@@ -89,13 +108,16 @@ export function LoginPage() {
     }
   }
 
-  const content = error ? loginErrorContent(error) : null;
+  const content = error ? loginErrorContent(error, remote) : null;
 
   return (
     <main className="login">
       <div className="login__card">
         <p className="login__brand">Kiosco</p>
         <h1>Entrar</h1>
+        {remote && (
+          <Notice variant="warning">Acceso desde afuera del local: solo dueño y encargado.</Notice>
+        )}
         {state.notice && !error && <Notice variant="info">{state.notice}</Notice>}
         <form className="form" onSubmit={(event) => void handleSubmit(event)} noValidate>
           {content && <ErrorMessage title={content.title} message={content.body} />}

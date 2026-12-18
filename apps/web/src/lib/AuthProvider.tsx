@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SessionResponse } from '@kiosco/shared';
+import { setAccessChannel } from './accessChannel';
 import { api, ApiError } from './api';
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context';
 import { subscribePasswordChangeRequired, subscribeUnauthorized } from './authEvents';
@@ -14,6 +15,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Los mensajes de error (fuera de los componentes) dependen de la puerta de la sesión.
+  const channel = state.status === 'authenticated' ? state.session.access : null;
+  useEffect(() => {
+    setAccessChannel(channel === 'REMOTE' ? 'REMOTE' : 'LOCAL');
+  }, [channel]);
 
   // Al abrir (o al reintentar): ¿hay una sesión válida?
   useEffect(() => {

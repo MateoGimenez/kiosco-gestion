@@ -150,12 +150,25 @@ export function CloseCashPage() {
         <h1>Cerrar la caja</h1>
         <div className="empty">
           <p className="empty__title">No hay ninguna caja abierta</p>
-          <p>No hay nada para cerrar. Para empezar a vender, abrí una caja.</p>
-          <div>
-            <Link className="btn btn--secondary" to="/vender">
-              Ir a vender
-            </Link>
-          </div>
+          {remote ? (
+            <>
+              <p>No hay nada para cerrar.</p>
+              <div>
+                <Link className="btn btn--secondary" to="/caja">
+                  Ver las cajas
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>No hay nada para cerrar. Para empezar a vender, abrí una caja.</p>
+              <div>
+                <Link className="btn btn--secondary" to="/vender">
+                  Ir a vender
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -220,7 +233,7 @@ export function CloseCashPage() {
           <Button type="submit" large disabled={blocked}>
             Revisar y cerrar
           </Button>
-          <Link className="btn btn--secondary btn--large" to="/vender">
+          <Link className="btn btn--secondary btn--large" to={remote ? '/caja' : '/vender'}>
             Volver
           </Link>
         </div>

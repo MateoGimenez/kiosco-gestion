@@ -6,6 +6,7 @@ import { Notice } from '../components/Notice';
 import { useAuth } from '../lib/auth-context';
 import { ROLE_LABELS } from '../lib/roles';
 import { PASSWORD_ROUTE } from '../lib/routes';
+import { formatTime } from '../lib/sales/labels';
 import { UserMenu } from './UserMenu';
 import { SystemMenu } from './SystemMenu';
 import { NAV_ITEMS, SYSTEM_ITEMS, visibleNavItems } from './navigation';
@@ -19,8 +20,9 @@ export function AppLayout() {
   const locked = session?.user.mustChangePassword === true;
 
   const role = session?.user.role ?? null;
-  const items = locked ? [] : visibleNavItems(NAV_ITEMS, role);
-  const systemItems = locked ? [] : visibleNavItems(SYSTEM_ITEMS, role);
+  const remote = session?.access === 'REMOTE';
+  const items = locked ? [] : visibleNavItems(NAV_ITEMS, role, remote);
+  const systemItems = locked ? [] : visibleNavItems(SYSTEM_ITEMS, role, remote);
 
   // "Cambiar usuario": cierra la sesión, vacía la caché y vuelve al login (lo hace el AuthProvider).
   async function switchUser() {
@@ -69,11 +71,15 @@ export function AppLayout() {
             </Button>
           </div>
         </div>
-        {session?.access === 'REMOTE' && (
+        {session && remote && (
           <div className="topbar__banner">
             <Notice variant="warning">
-              Estás entrando desde afuera del local. Desde acá no se puede vender ni manejar la
-              caja.
+              Estás entrando desde afuera del local. Desde acá no se puede vender, manejar la caja,
+              ajustar stock, crear usuarios ni resetear contraseñas.
+              <span className="topbar__expires">
+                {' '}
+                Tu sesión vence a las {formatTime(session.expiresAt)}.
+              </span>
             </Notice>
           </div>
         )}

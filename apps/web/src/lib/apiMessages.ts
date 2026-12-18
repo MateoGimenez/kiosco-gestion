@@ -1,4 +1,5 @@
 // Textos claros para los errores de la API que pueden aparecer en varias pantallas.
+import { getAccessChannel } from './accessChannel';
 import { ApiError } from './api';
 
 const MESSAGES_BY_CODE: Record<string, string> = {
@@ -128,8 +129,16 @@ const MESSAGES_BY_CODE: Record<string, string> = {
   FORBIDDEN: 'No tenés permiso para hacer esto. Si lo necesitás, pedíselo al dueño.',
 };
 
+/** `LOCAL_ONLY` cuando la persona entró desde afuera del local (etapa 9). */
+const LOCAL_ONLY_REMOTE =
+  'Esto solo se puede hacer desde el local. Si estás en el local, entrá con la dirección del local (no la de Tailscale).';
+
 /** Mensaje para mostrar: el nuestro si el `code` es conocido; si no, el que mandó la API. */
 export function friendlyMessage(error: unknown): string {
-  if (error instanceof ApiError) return MESSAGES_BY_CODE[error.code] ?? error.message;
+  if (error instanceof ApiError) {
+    // Desde afuera, "conectate al WiFi" no sirve: se explica cómo hacerlo en el local.
+    if (error.code === 'LOCAL_ONLY' && getAccessChannel() === 'REMOTE') return LOCAL_ONLY_REMOTE;
+    return MESSAGES_BY_CODE[error.code] ?? error.message;
+  }
   return 'Ocurrió un error inesperado. Probá de nuevo en un momento.';
 }

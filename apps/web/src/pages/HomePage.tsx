@@ -7,12 +7,10 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { LoadingState } from '../components/LoadingState';
 import { Notice } from '../components/Notice';
 import { api } from '../lib/api';
+import type { HealthResponse } from '../lib/health';
 import { useAuth } from '../lib/auth-context';
 import { ROLE_LABELS } from '../lib/roles';
-
-interface HealthResponse {
-  status: string;
-}
+import { isManagerOrOwner, useIsRemote, useRole } from '../lib/useRole';
 
 export function HomePage() {
   const { state } = useAuth();
@@ -27,6 +25,8 @@ export function HomePage() {
       void navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.state, location.pathname, navigate]);
+  const remote = useIsRemote();
+  const role = useRole();
   const user = state.status === 'authenticated' ? state.session.user : null;
   const health = useQuery({
     queryKey: ['health'],
@@ -41,11 +41,28 @@ export function HomePage() {
       </div>
       {notice && <Notice variant="info">{notice}</Notice>}
       <StaleCashNotice />
-      <div>
-        <Link className="btn btn--primary btn--large" to="/vender">
-          Ir a vender
-        </Link>
-      </div>
+      {remote ? (
+        // Desde afuera no se vende: en su lugar, lo que sí se hace desde el celular.
+        isManagerOrOwner(role) && (
+          <nav className="home-links" aria-label="Accesos rápidos">
+            <Link className="btn btn--primary btn--large" to="/reportes">
+              Reportes
+            </Link>
+            <Link className="btn btn--secondary btn--large" to="/pricing">
+              Precios
+            </Link>
+            <Link className="btn btn--secondary btn--large" to="/compras">
+              Compras
+            </Link>
+          </nav>
+        )
+      ) : (
+        <div>
+          <Link className="btn btn--primary btn--large" to="/vender">
+            Ir a vender
+          </Link>
+        </div>
+      )}
       <section className="panel" aria-labelledby="health-title">
         <h2 id="health-title">Estado del sistema</h2>
         {health.isPending && <LoadingState label="Comprobando conexión…" />}

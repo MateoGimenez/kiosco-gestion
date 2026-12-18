@@ -6,11 +6,13 @@ export interface NavItem {
   to: string;
   label: string;
   roles?: readonly UserRole[];
+  /** Desde afuera del local no se muestra (por ejemplo, Vender). */
+  hideWhenRemote?: boolean;
 }
 
 // Las opciones de cada módulo se suman acá a medida que existan sus pantallas.
 export const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/vender', label: 'Vender' },
+  { to: '/vender', label: 'Vender', hideWhenRemote: true },
   { to: '/ventas', label: 'Ventas', roles: ['OWNER', 'MANAGER'] },
   { to: '/caja', label: 'Caja', roles: ['OWNER', 'MANAGER'] },
   { to: '/', label: 'Inicio' },
@@ -32,6 +34,12 @@ export const SYSTEM_ITEMS: readonly NavItem[] = [
   { to: '/configuracion', label: 'Configuración', roles: ['OWNER'] },
 ];
 
-export function visibleNavItems(items: readonly NavItem[], role: UserRole | null): NavItem[] {
-  return items.filter((item) => !item.roles || (role !== null && item.roles.includes(role)));
+export function visibleNavItems(
+  items: readonly NavItem[],
+  role: UserRole | null,
+  remote = false,
+): NavItem[] {
+  return items
+    .filter((item) => !(remote && item.hideWhenRemote))
+    .filter((item) => !item.roles || (role !== null && item.roles.includes(role)));
 }

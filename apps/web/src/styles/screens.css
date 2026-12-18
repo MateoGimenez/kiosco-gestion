@@ -248,3 +248,13 @@ a.btn {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+
+/* Inicio desde afuera: accesos grandes que se apilan en el celular */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.home-links .btn {
+  flex: 1 1 10rem;
+}

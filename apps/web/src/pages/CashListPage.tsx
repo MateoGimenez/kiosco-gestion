@@ -87,8 +87,15 @@ export function CashListPage() {
         )}
         {current.isSuccess && !open && (
           <p>
-            No hay ninguna caja abierta. Se abre desde <Link to="/vender">Vender</Link>. Sin caja
-            abierta no se pueden registrar ingresos ni salidas.
+            No hay ninguna caja abierta.{' '}
+            {remote ? (
+              'La caja se abre desde el local.'
+            ) : (
+              <>
+                Se abre desde <Link to="/vender">Vender</Link>.
+              </>
+            )}{' '}
+            Sin caja abierta no se pueden registrar ingresos ni salidas.
           </p>
         )}
         {current.isSuccess && open && (

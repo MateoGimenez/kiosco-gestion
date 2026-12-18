@@ -7,7 +7,7 @@ interface LoginErrorContent {
 }
 
 /** Texto del error según el `code` de la API (nunca según su mensaje). */
-export function loginErrorContent(error: unknown): LoginErrorContent {
+export function loginErrorContent(error: unknown, remote = false): LoginErrorContent {
   if (!(error instanceof ApiError)) {
     return { title: 'No pudimos entrar', body: 'Ocurrió un error inesperado. Probá de nuevo.' };
   }
@@ -30,17 +30,23 @@ export function loginErrorContent(error: unknown): LoginErrorContent {
         const minutes = Math.max(1, Math.ceil(seconds / 60));
         body = `Probá de nuevo en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`;
       }
+      // El bloqueo es por puerta: desde afuera se aclara que en el local se puede seguir entrando.
+      if (remote) body += ' En el local podés seguir entrando.';
       return { title: 'Demasiados intentos: el acceso está bloqueado', body };
     }
     case 'LOGIN_RATE_LIMITED':
       return {
         title: 'Demasiados intentos seguidos',
-        body: 'Esperá un momento y probá de nuevo.',
+        body: remote
+          ? 'Esperá un momento y probá de nuevo. En el local podés seguir entrando.'
+          : 'Esperá un momento y probá de nuevo.',
       };
     case 'LOCAL_ONLY':
       return {
         title: 'Tu usuario solo puede entrar desde el local',
-        body: 'Conectate al WiFi del local y probá de nuevo.',
+        body: remote
+          ? 'Entrá desde el local, con la dirección del local (no la de Tailscale).'
+          : 'Conectate al WiFi del local y probá de nuevo.',
       };
     case 'NETWORK_ERROR':
       return { title: 'No hay conexión con el sistema', body: error.message };
