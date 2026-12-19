@@ -1,0 +1,25 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "B1. Usuario de Windows con espacios y acentos",
+                           "resultado":  "paso",
+                           "detalle":  "13 verificaciones correctas | Notas: Usuario de Windows de prueba: \"José Pérez Ñandú\" (administrador, contraseña al azar); Rutas del usuario: TEMP=C:\\Users\\JOSPRE~1\\AppData\\Local\\Temp (nombre largo C:\\Users\\José Pérez Ñandú\\AppData\\Local\\Temp) ESCRITORIO=C:\\Users\\José Pérez Ñandú\\Desktop. El nombre corto 8.3 es normal en Windows. | 1 capturas",
+                           "minutos":  2.4,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B2. Carpeta okupada (FOLDER_NOT_SAFE)",
+                           "resultado":  "paso",
+                           "detalle":  "18 verificaciones correctas | Notas: Creación por el usuario estándar: creada=True ; Creación de C:\\KioscoCopias por el usuario estándar: creada=True ",
+                           "minutos":  2.5,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B3. Instalación interrumpida y vuelta a ejecutar",
+                           "resultado":  "paso",
+                           "detalle":  "9 verificaciones correctas | Notas: Se corta la instalación en paso 2 (32%): Preparando la base de datos (paso 2 de 4); Después de cortar: instalacion.json fase=COPIANDO, progreso estado=corriendo; Segunda ejecución por la interfaz: 4 clics, texto de bienvenida: Bienvenido a Kiosco | La instalación anterior quedó a medias. Tus datos están a salvo. Tocá Continuar para terminarla. Windows te va a pedir permiso: tocá Sí. | Continuar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close | 7 capturas",
+                           "minutos":  1.5,
+                           "clics":  null
+                       }
+                   ]
+}

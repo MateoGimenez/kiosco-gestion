@@ -1,0 +1,32 @@
+2026-12-19 04:09:19.551   Log opened. (Time zone: UTC+00:00)
+2026-12-19 04:09:19.551   Setup version: Inno Setup version 7.1.1 (64-bit)
+2026-12-19 04:09:19.551   Original Setup EXE: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe
+2026-12-19 04:09:19.551   Setup command line: /SL5="$3018C,89267614,1438720,D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe" 
+2026-12-19 04:09:19.551   Windows version: 10.0.20348
+2026-12-19 04:09:19.551   Windows architecture: x64 (64-bit)
+2026-12-19 04:09:19.551   Machine types supported by system: x86 x64
+2026-12-19 04:09:19.551   User privileges: Administrative
+2026-12-19 04:09:19.598   Administrative install mode: No
+2026-12-19 04:09:19.598   Install mode root key: HKEY_CURRENT_USER
+2026-12-19 04:09:19.598   64-bit install mode: Yes
+2026-12-19 04:09:19.598   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-19 04:09:19.630   Created protected temporary directory: C:\Users\RUNNER~1\AppData\Local\Temp\is-2SBWTQUEY9.tmp
+2026-12-19 04:09:19.630   -- DLL function import --
+2026-12-19 04:09:19.630   Function and DLL name: GetTickCount@kernel32.dll
+2026-12-19 04:09:19.630   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-12-19 04:09:19.630   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 04:09:19.630   -- DLL function import --
+2026-12-19 04:09:19.630   Function and DLL name: ExitProcess@kernel32.dll
+2026-12-19 04:09:19.630   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-12-19 04:09:19.630   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 04:09:21.417   Extracting temporary file: C:\Users\RUNNER~1\AppData\Local\Temp\is-2SBWTQUEY9.tmp\lanzar-worker.ps1
+2026-12-19 04:10:39.290   Starting the installation process.
+2026-12-19 04:10:39.353   Creating directory: \\?\C:\Users\RUNNER~1\AppData\Local\Temp\is-2SBWTQUEY9.tmp\kiosco-app
+2026-12-19 04:10:39.415   Installation process succeeded.
+2026-12-19 04:10:39.415   Need to restart Windows? No
+2026-12-19 04:10:42.591   -- Run entry --
+2026-12-19 04:10:42.591   Run as: Original user
+2026-12-19 04:10:42.591   Type: Exec
+2026-12-19 04:10:42.591   Filename: C:\Program Files\Kiosco\launcher\Kiosco.exe
+2026-12-19 04:10:42.700   Deinitializing Setup.
+2026-12-19 04:10:42.731   Log closed.

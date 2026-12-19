@@ -1,0 +1,46 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno)",
+                           "resultado":  "paso",
+                           "detalle":  "26 verificaciones correctas | Notas: Clics del camino normal: 4 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 2 clics aparte.; Edge en modo aplicación abrió: True | 8 capturas",
+                           "minutos":  2.1,
+                           "clics":  4
+                       },
+                       {
+                           "nombre":  "3. Primer uso por la API y datos de ejemplo",
+                           "resultado":  "paso",
+                           "detalle":  "15 verificaciones correctas | Notas: No se pudo instalar playwright-core: solo hay la captura inicial del asistente. | 2 capturas",
+                           "minutos":  0.3,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "4. Actualización con datos cargados y vuelta atrás",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: instalacion.json tiene la versión nueva y fase LISTA (version=0.1.1 esperada=0.1.1               ); Quedó la copia previa a actualizar (actualizacion\\kiosco.dump); Con la migración que falla: resultado UPDATE_ROLLED_BACK (estado=corriendo codigo= código de salida 0); Después de la vuelta atrás, instalacion.json tiene la versión anterior y fase LISTA (version=0.1.1 fase=LISTA) | Notas: Versión instalada 0.1.0; nueva 0.1.1               ; rota 0.1.2               ",
+                           "minutos":  5.4,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "5. Servicio detenido: Reparar y pantallas del lanzador",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: Descriptor de seguridad de la tarea \\Kiosco\\Reparar (sddl=); La tarea Reparar corre como SYSTEM sin disparadores (usuario=SYSTEM); Descriptor de seguridad de la tarea \\Kiosco\\Informe (sddl=); La tarea Informe corre como SYSTEM sin disparadores (usuario=SYSTEM) | Notas: Texto del lanzador a los 65 s: Kiosco no está respondiendo | Tus datos están guardados. Tocá Reparar: tarda uno o dos minutos. | Reparar | Reintentar | Guardar informe para soporte | Kiosco | System Menu Bar | System | Minimize | Maximize | Close | 10 capturas",
+                           "minutos":  0.2,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "6. Desinstalar conservando los datos y volver a instalar",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: Reinstalar en silencio termina bien (código 0, progreso ok) (código 14 estado ?); Después de reinstalar, health ok; El dueño sigue entrando con su contraseña (estado 0); needsSetup sigue en false (no pide el asistente) | Notas: Se reinstala con KioscoSetup.exe (versión que había: 0.1.1) | 1 capturas",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "7. Informe para soporte sin secretos",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0.1,
+                           "clics":  null
+                       }
+                   ]
+}
