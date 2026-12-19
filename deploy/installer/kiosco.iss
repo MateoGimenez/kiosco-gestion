@@ -475,12 +475,26 @@ begin
   else if N >= 100 then begin Result := 'DISK_SPACE'; Extra := IntToStr(N - 100); end;
 end;
 
+// ¿Sigue vivo el proceso con permisos? (lanzar-worker.ps1 deja su PID en worker.pid)
+function WorkerAlive: Boolean;
+var
+  Pid: String;
+  Rc: Integer;
+begin
+  Result := True;
+  Pid := Trim(ReadText(ExpandConstant('{tmp}') + '\worker.pid'));
+  if StrToIntDef(Pid, 0) = 0 then Exit;
+  if Exec(PsExe, '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "if (Get-Process -Id ' + Pid + ' -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"', '', SW_HIDE, ewWaitUntilTerminated, Rc) then
+    Result := Rc = 0;
+end;
+
 // Corre el worker y muestra el avance. Deja ErrCode vacío si todo salió bien.
 procedure RunWorkerFlow;
 var
   ResFile, Args, Res, J, Estado, Dots: String;
   Rc, Pct, Disp, Target, PasoN, Tick, I, N: Integer;
-  Started, LastPctTick, Final, FinalTick: Cardinal;
+  Started, LastPctTick, Final, FinalTick, LastChangeTick, LastCheck: Cardinal;
+  LastTs, Ts: String;
   Done: Boolean;
 begin
   ErrCode := '';
@@ -516,6 +530,9 @@ begin
   try
     Started := GetTickCount;
     LastPctTick := Started;
+    LastChangeTick := Started;
+    LastCheck := Started;
+    LastTs := '';
     Disp := 0;
     Pct := 0;
     PasoN := 1;
@@ -537,6 +554,8 @@ begin
         Estado := JsonGet(J, 'estado');
         N := StrToIntDef(JsonGet(J, 'paso'), PasoN);
         if N > PasoN then PasoN := N;
+        Ts := JsonGet(J, 'ts');
+        if Ts <> LastTs then begin LastTs := Ts; LastChangeTick := GetTickCount; end;
         Target := StrToIntDef(JsonGet(J, 'porcentaje'), 0) * 10;
         if Target > Disp then begin Disp := Target; LastPctTick := GetTickCount; end;
         if (Estado = 'ok') or (Estado = 'error') then
@@ -553,6 +572,12 @@ begin
       for I := 1 to (Tick div 2) mod 4 do Dots := Dots + '.';
       PageProgress.SetText(StepText(PasoN), 'Esto puede tardar unos minutos. No apagues la PC' + Dots);
       PageProgress.SetProgress(Disp, 1000);
+      // Si el avance no cambia en 3 minutos y el proceso con permisos ya no existe, no se espera más.
+      if (not Done) and ((GetTickCount - LastChangeTick) > 180000) and ((GetTickCount - LastCheck) > 15000) then
+      begin
+        LastCheck := GetTickCount;
+        if not WorkerAlive then Done := True;
+      end;
       if (GetTickCount - Started) > MaxWaitMs then Done := True;
     end;
   finally
@@ -576,6 +601,7 @@ begin
     Exit;
   end;
   if Res = 'uac' then begin ErrCode := 'UAC_DENIED'; Exit; end;
+  if (Res = 'gone') or (Res = 'fail') then begin ErrCode := 'INTERRUPTED'; Exit; end;
   if Copy(Res, 1, 5) = 'exit:' then
   begin
     N := StrToIntDef(Copy(Res, 6, 10), 1);
@@ -750,6 +776,21 @@ begin
   end;
 end;
 
+// Red de seguridad: si el script terminó con error y progreso.json no dice ok ni error, se deja "error" (solo ASCII).
+procedure EnsureFinalState(Rc: Integer);
+var
+  F, J, Estado: String;
+begin
+  F := StateDir + '\progreso.json';
+  J := ReadText(F);
+  Estado := '';
+  if (J <> '') and (JsonGet(J, 'runId') = ExpandConstant('{param:RUNID|manual}')) then Estado := JsonGet(J, 'estado');
+  if (Estado = 'ok') or (Estado = 'error') then Exit;
+  if (Rc = 0) and (Estado = 'ok') then Exit;
+  SaveStringToFile(F, '{"runId":"' + ExpandConstant('{param:RUNID|manual}') + '","estado":"error","paso":4,"total":4,"mensaje":"","detalle":"","porcentaje":0,' +
+    '"error":{"codigo":"INTERRUPTED","quePaso":"","datosASalvo":"","queHacer":"","extra":""},"ts":"' + GetDateTimeString('yyyy-mm-dd"T"hh:nn:ss', '-', ':') + 'Z"}', False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Rc: Integer;
@@ -760,6 +801,7 @@ begin
     // Pasos 2 a 4 desde la carpeta ya instalada (en Program Files solo escriben administradores).
     Rc := RunInstallScript(WorkerInstallDir + '\scripts\install.ps1', 'Instalar');
     Log('install.ps1 -Fase Instalar terminó con código ' + IntToStr(Rc));
+    EnsureFinalState(Rc);
   end;
 end;
 

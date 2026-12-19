@@ -10,7 +10,7 @@ $script:SidSystem = '*S-1-5-18'       # SYSTEM
 $script:SidUsers  = '*S-1-5-32-545'   # Usuarios
 $script:EnDash = [string][char]0x2013
 $script:NombreBaseServicio = 'Kiosco ' + $script:EnDash + ' Base de datos'
-$script:NombreApiServicio  = 'Kiosco ' + $script:EnDash + ' Sistema de gesti' + [char]0xF3 + 'n'
+$script:NombreApiServicio  = 'Kiosco ' + $script:EnDash + ' Sistema de gestión'
 $script:NombreFirewall = 'Kiosco ' + $script:EnDash + ' tablets y celulares del local'
 # Program Files de 64 bits aunque el proceso que llama sea de 32 bits (WOW64).
 $script:ProgFiles = $env:ProgramW6432
@@ -87,20 +87,20 @@ function Get-KioscoErrorInfo {
 function Get-KioscoErrorTexts {
   param([string]$Codigo, [string]$Extra = '')
   $t = @{
-    UAC_DENIED = @('Windows no dio permiso para instalar.', 'No se cambi' + [char]0xF3 + ' nada en tu PC.', 'Toc' + [char]0xE1 + ' Reintentar y, cuando Windows pregunte, toc' + [char]0xE1 + ' S' + [char]0xED + '.')
-    WINDOWS_UNSUPPORTED = @('Kiosco necesita Windows 10 (versi' + [char]0xF3 + 'n 1809 o m' + [char]0xE1 + 's nueva) u 11, de 64 bits.', 'No se cambi' + [char]0xF3 + ' nada en tu PC.', 'Us' + [char]0xE1 + ' otra PC.')
-    DISK_SPACE = @("Falta espacio en el disco C: (hacen falta $Extra GB libres).", 'No se cambi' + [char]0xF3 + ' nada.', 'Liber' + [char]0xE1 + ' espacio y toc' + [char]0xE1 + ' Reintentar.')
-    MANUAL_INSTALL_FOUND = @('Esta PC tiene una instalaci' + [char]0xF3 + 'n de Kiosco hecha a mano. Para cuidar esos datos, el instalador no sigue.', 'No cambi' + [char]0xF3 + ' nada.', 'Llam' + [char]0xE1 + ' a soporte.')
-    FOLDER_NOT_SAFE = @('Encontramos una carpeta de Kiosco que no cre' + [char]0xF3 + ' este instalador. Por seguridad no seguimos.', 'No se cambi' + [char]0xF3 + ' nada.', 'Llam' + [char]0xE1 + ' a soporte.')
-    NO_FREE_PORT = @('Otro programa est' + [char]0xE1 + ' usando lo que Kiosco necesita para atender.', 'Tus datos no se tocaron.', 'Cerr' + [char]0xE1 + ' los dem' + [char]0xE1 + 's programas y toc' + [char]0xE1 + ' Reintentar.')
-    DB_INIT_FAILED = @('No pudimos preparar la base de datos.', 'Todav' + [char]0xED + 'a no hab' + [char]0xED + 'a datos tuyos.', 'Toc' + [char]0xE1 + ' Reintentar; si vuelve a pasar, guard' + [char]0xE1 + ' el informe y llam' + [char]0xE1 + ' a soporte.')
-    START_FAILED = @('Kiosco qued' + [char]0xF3 + ' instalado pero no arranc' + [char]0xF3 + '.', 'Tus datos est' + [char]0xE1 + 'n a salvo.', 'Toc' + [char]0xE1 + ' Reintentar.')
-    INTERRUPTED = @('La instalaci' + [char]0xF3 + 'n anterior qued' + [char]0xF3 + ' a medias (por ejemplo, se apag' + [char]0xF3 + ' la PC).', 'Tus datos est' + [char]0xE1 + 'n a salvo.', 'Toc' + [char]0xE1 + ' Continuar para terminarla.')
-    DATA_WITHOUT_SECRETS = @('Encontramos datos de una instalaci' + [char]0xF3 + 'n anterior, pero falta su configuraci' + [char]0xF3 + 'n.', 'No tocamos nada.', 'Llam' + [char]0xE1 + ' a soporte.')
-    DOWNGRADE = @("Ya ten" + [char]0xE9 + "s una versi" + [char]0xF3 + "n m" + [char]0xE1 + "s nueva de Kiosco ($Extra).", 'No se cambi' + [char]0xF3 + ' nada.', 'No hace falta instalar esta.')
-    UPDATE_ROLLED_BACK = @('No se pudo actualizar. Volvimos a la versi' + [char]0xF3 + 'n anterior.', 'Tus datos quedaron como estaban antes de empezar.', 'Pod' + [char]0xE9 + 's seguir trabajando.')
-    UPDATE_ROLLBACK_FAILED = @('No se pudo actualizar ni volver a la versi' + [char]0xF3 + 'n anterior.', 'Tus datos est' + [char]0xE1 + 'n guardados en una copia hecha antes de empezar.', 'No borres nada y llam' + [char]0xE1 + ' a soporte.')
-    REPAIR_FAILED = @('No pudimos arreglarlo solos.', 'Tus datos no se tocaron.', 'Guard' + [char]0xE1 + ' el informe y mand' + [char]0xE1 + 'selo a soporte.')
+    UAC_DENIED = @('Windows no dio permiso para instalar.', 'No se cambió nada en tu PC.', 'Tocá Reintentar y, cuando Windows pregunte, tocá Sí.')
+    WINDOWS_UNSUPPORTED = @('Kiosco necesita Windows 10 (versión 1809 o más nueva) u 11, de 64 bits.', 'No se cambió nada en tu PC.', 'Usá otra PC.')
+    DISK_SPACE = @("Falta espacio en el disco C: (hacen falta $Extra GB libres).", 'No se cambió nada.', 'Liberá espacio y tocá Reintentar.')
+    MANUAL_INSTALL_FOUND = @('Esta PC tiene una instalación de Kiosco hecha a mano. Para cuidar esos datos, el instalador no sigue.', 'No cambió nada.', 'Llamá a soporte.')
+    FOLDER_NOT_SAFE = @('Encontramos una carpeta de Kiosco que no creó este instalador. Por seguridad no seguimos.', 'No se cambió nada.', 'Llamá a soporte.')
+    NO_FREE_PORT = @('Otro programa está usando lo que Kiosco necesita para atender.', 'Tus datos no se tocaron.', 'Cerrá los demás programas y tocá Reintentar.')
+    DB_INIT_FAILED = @('No pudimos preparar la base de datos.', 'Todavía no había datos tuyos.', 'Tocá Reintentar; si vuelve a pasar, guardá el informe y llamá a soporte.')
+    START_FAILED = @('Kiosco quedó instalado pero no arrancó.', 'Tus datos están a salvo.', 'Tocá Reintentar.')
+    INTERRUPTED = @('La instalación anterior quedó a medias (por ejemplo, se apagó la PC).', 'Tus datos están a salvo.', 'Tocá Continuar para terminarla.')
+    DATA_WITHOUT_SECRETS = @('Encontramos datos de una instalación anterior, pero falta su configuración.', 'No tocamos nada.', 'Llamá a soporte.')
+    DOWNGRADE = @("Ya tenés una versión más nueva de Kiosco ($Extra).", 'No se cambió nada.', 'No hace falta instalar esta.')
+    UPDATE_ROLLED_BACK = @('No se pudo actualizar. Volvimos a la versión anterior.', 'Tus datos quedaron como estaban antes de empezar.', 'Podés seguir trabajando.')
+    UPDATE_ROLLBACK_FAILED = @('No se pudo actualizar ni volver a la versión anterior.', 'Tus datos están guardados en una copia hecha antes de empezar.', 'No borres nada y llamá a soporte.')
+    REPAIR_FAILED = @('No pudimos arreglarlo solos.', 'Tus datos no se tocaron.', 'Guardá el informe y mandáselo a soporte.')
   }
   if (-not $t.ContainsKey($Codigo)) { $Codigo = 'START_FAILED' }
   $v = $t[$Codigo]
@@ -549,7 +549,7 @@ function Register-KioscoTask {
 function Register-KioscoTasks {
   param($P)
   Register-KioscoTask -Nombre 'Reparar' -Script (Join-Path $P.Scripts 'reparar.ps1') -Descripcion 'Arregla Kiosco sin tocar los datos.'
-  Register-KioscoTask -Nombre 'Informe' -Script (Join-Path $P.Scripts 'informe.ps1') -Descripcion ('Arma el informe para soporte (sin contrase' + [char]0xF1 + 'as).')
+  Register-KioscoTask -Nombre 'Informe' -Script (Join-Path $P.Scripts 'informe.ps1') -Descripcion ('Arma el informe para soporte (sin contraseñas).')
 }
 
 # ---------------------------------------------------------------- WinSW

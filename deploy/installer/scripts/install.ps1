@@ -48,6 +48,19 @@ function Set-P {
   Set-Progreso -RunId $RunId -Estado 'corriendo' -Paso $Paso -Mensaje $script:PasoMensajes[$Paso] -Porcentaje $Pct -Detalle $Detalle
 }
 
+# Diagnóstico: últimas 50 líneas (redactadas) de los registros de la API, a instalacion-pasos.log.
+function Write-ApiLogTail {
+  foreach ($n in @('kiosco-api.err.log', 'kiosco-api.wrapper.log')) {
+    try {
+      $f = Join-Path $P.Logs $n
+      if (Test-Path -LiteralPath $f) {
+        $t = (Get-Content -LiteralPath $f -Tail 50 -ErrorAction Stop) -join "`n"
+        Write-Paso ("--- ultimas 50 lineas de ${n} ---`n" + (ConvertTo-Redacted $t))
+      } else { Write-Paso "No hay $n" }
+    } catch { Write-Paso ("No se pudo leer ${n}: " + $_.Exception.Message) }
+  }
+}
+
 function Set-Fallo {
   param([string]$Codigo, [string]$Extra = '')
   $t = Get-KioscoErrorTexts -Codigo $Codigo -Extra $Extra
@@ -433,7 +446,7 @@ function Invoke-Instalar {
     $script:Paso = 4
     Set-P 4 82 'Iniciando Kiosco'
     Start-ServiceSafe 'kiosco-api'
-    if (-not (Wait-KioscoHealth -Port $ports.api -TimeoutSec 90)) { Stop-Kiosco 'START_FAILED' }
+    if (-not (Wait-KioscoHealth -Port $ports.api -TimeoutSec 90)) { Write-ApiLogTail; Stop-Kiosco 'START_FAILED' '' 'la API no respondio /api/health en 90 s' }
     Set-P 4 92 'Revisando las herramientas'
     $r = Invoke-Native -File (Join-Path $P.AgeDir 'age.exe') -Arguments @('--version') -TimeoutSec 30
     $ageV = [string](Get-Prop $piezas 'age' '1.3.2')
@@ -516,16 +529,34 @@ function Invoke-Rollback {
 }
 
 # ---------------------------------------------------------------- principal
+# Cierre garantizado: cualquier salida con falla deja progreso.json en estado "error" con su código.
+$script:Fallo = $false
+function Close-Progress {
+  if (-not $script:PuedeEscribir) { return }
+  if ($Fase -eq 'Previa' -and -not $script:Fallo) { return }
+  try {
+    $j = Read-JsonFile (Join-Path $P.Estado 'progreso.json')
+    if ((Get-Prop $j 'runId') -eq $RunId -and (Get-Prop $j 'estado') -eq 'corriendo') {
+      $codigo = 'INTERRUPTED'; if ($script:Paso -ge 3) { $codigo = 'START_FAILED' }
+      Set-Fallo $codigo
+    }
+  } catch { Write-Paso ('Close-Progress: ' + $_.Exception.Message) }
+}
 try {
-  if ($Fase -eq 'Previa') { Invoke-Previa } else { Invoke-Instalar }
-  exit 0
-} catch {
-  $info = Get-KioscoErrorInfo $_ 'INTERRUPTED'
-  Write-Paso ("Error ($Fase): $($info.Codigo) $(ConvertTo-Redacted $info.Detalle)")
-  if ($script:PuedeEscribir) { try { Set-Fallo $info.Codigo $info.Extra } catch { } }
-  $c = 1
-  if ($script:CodigosSalida.ContainsKey($info.Codigo)) { $c = $script:CodigosSalida[$info.Codigo] }
-  # Falta de espacio: 100 + GB necesarios (el asistente lo muestra en el mensaje).
-  if ($info.Codigo -eq 'DISK_SPACE') { $gb = 0.0; if ([double]::TryParse($info.Extra, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$gb)) { $c = 100 + [int][math]::Ceiling($gb) } }
-  exit $c
+  try {
+    if ($Fase -eq 'Previa') { Invoke-Previa } else { Invoke-Instalar }
+    exit 0
+  } catch {
+    $script:Fallo = $true
+    $info = Get-KioscoErrorInfo $_ 'INTERRUPTED'
+    Write-Paso ("Error ($Fase): $($info.Codigo) $(ConvertTo-Redacted $info.Detalle)")
+    if ($script:PuedeEscribir) { try { Set-Fallo $info.Codigo $info.Extra } catch { Write-Paso ('Set-Fallo: ' + $_.Exception.Message) } }
+    $c = 1
+    if ($script:CodigosSalida.ContainsKey($info.Codigo)) { $c = $script:CodigosSalida[$info.Codigo] }
+    # Falta de espacio: 100 + GB necesarios (el asistente lo muestra en el mensaje).
+    if ($info.Codigo -eq 'DISK_SPACE') { $gb = 0.0; if ([double]::TryParse($info.Extra, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$gb)) { $c = 100 + [int][math]::Ceiling($gb) } }
+    exit $c
+  }
+} finally {
+  Close-Progress
 }
