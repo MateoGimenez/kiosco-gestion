@@ -31,7 +31,7 @@ Se abre la pantalla de bienvenida.
 
 ![Progreso de la instalación](img/03-progreso.png)
 
-**5. Listo.** Cuando termine, aparece la pantalla de **Listo**. Dejá marcada la casilla **Abrir Kiosco** y tocá el botón para terminar.
+**5. Listo.** Cuando termine, aparece la pantalla de **Listo**. Dejá marcada la casilla **Abrir Kiosco** y tocá **Listo**.
 
 ![Pantalla de listo](img/04-listo.png)
 
@@ -49,11 +49,11 @@ Se abre la pantalla de bienvenida.
 
   ![Paso 3: clave de recuperación](img/07-asistente-clave.png)
 
-**7. Elegí cómo empezar.** Aparecen tres caminos. Cada uno es separado, así que no se mezclan con tus datos reales:
+**7. Elegí cómo empezar.** Aparecen tres caminos:
 
 - **Importar productos desde Excel**, si ya tenés una lista de productos en una planilla.
 - **Cargar el primer producto**, si querés empezar de a uno.
-- **Probar con datos de ejemplo**, para aprender sin tocar nada real.
+- **Probar con datos de ejemplo**, para aprender sin tocar nada real. Se abre en otra ventana con una franja que lo avisa, y nada de lo que hagas ahí se mezcla con tus datos.
 
 ![Los tres caminos](img/08-tres-caminos.png)
 
