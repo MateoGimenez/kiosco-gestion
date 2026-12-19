@@ -1,0 +1,180 @@
+[05:11:19] Corrida del grupo A - PowerShell 5.1.26100.34029 - usuario runneradmin - administrador: True
+[05:11:19] Sistema: Microsoft Windows Server 2025 Datacenter 10.0.26100 - sesión interactiva: True - sesión 
+[05:11:19] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0)
+[05:11:19] Variantes: nueva 0.1.1, rota 0.1.2
+[05:11:20] === ESCENARIO: 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) (máximo 24 min) ===
+[05:11:21]   puertos 3700 y 5491 ocupados por el proceso 7544
+[05:11:28]   PostgreSQL ajeno: servicio postgresql-x64-17, puerto 5432, marcador creado
+[05:11:29]   UI: doble clic en KioscoSetup.exe
+[05:11:30]   UI: apareció el asistente a los 1 s
+[05:11:31]   UI: bienvenida: Opciones avanzadas | Bienvenido a Kiosco | Vamos a instalar Kiosco en esta PC. Tarda unos minutos y no tenés que hacer nada más.
+
+Cuando toques Instalar, Windows te va a pedir permiso: tocá Sí. | Instalar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[05:11:31]   captura: 01-1-bienvenida.png
+[05:11:32]   captura: 01-2-opciones-avanzadas.png
+[05:11:32]   UI: opciones avanzadas abierta: (ventana nativa TSetupForm)
+[05:11:32]   [OK]    Opciones avanzadas se cierra con Cancelar antes de seguir
+[05:11:32]   UI: clic en "Instalar" (mensaje). La pregunta de Windows no aparece en el runner (UAC desactivado): se cuenta como 1 clic igual.
+[05:11:47]   UI: página de progreso, paso 1 de 4 (texto: paso 1 de 4)
+[05:11:48]   captura: 01-3-progreso-paso1.png
+[05:12:16]   UI: página de progreso, paso 2 de 4 (texto: paso 2 de 4)
+[05:12:17]   captura: 01-3-progreso-paso2.png
+[05:13:14]   UI: página de progreso, paso 4 de 4 (texto: paso 4 de 4)
+[05:13:15]   captura: 01-3-progreso-paso4.png
+[05:13:19]   UI: la API responde y el asistente de primer uso esta disponible a los 1.8 min
+[05:13:21]   captura: 01-4-final.png
+[05:13:21]   UI: casilla "Abrir Kiosco": desconocido (encontrada)
+[05:13:21]   UI: clic en el boton final (Listo)
+[05:13:26]   nota: El lanzador abrio pero cerro tan rapido (la API ya respondia) que no se alcanzo a capturar su ventana.
+[05:13:30]   captura: 01-6-edge-modo-app.png
+[05:13:30]   nota: Clics del camino normal: 4 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 2 clics aparte.
+[05:13:30]   [OK]    El asistente real llegó a la página final
+[05:13:30]   [OK]    Páginas de progreso vistas: pasos 1 a 4
+[05:13:30]   [OK]    Se abrió el lanzador al tocar Listo con "Abrir Kiosco" (casilla: desconocido)
+[05:13:30]   nota: Edge en modo aplicación abrió: True
+[05:13:30]   [OK]    Clics <= 5
+[05:13:30]   [OK]    Menos de 5 minutos hasta que /api/health responde y el asistente de primer uso está disponible
+[05:13:30]   [OK]    instalacion.json: fase LISTA
+[05:13:30]   [OK]    GET /api/health responde ok
+[05:13:30]   [OK]    GET /api/setup/status: needsSetup true
+[05:13:30]   [OK]    Servicio kiosco-db corriendo con NT SERVICE\kiosco-db (sc.exe qc)
+[05:13:30]   [OK]    Servicio kiosco-api corriendo con NT SERVICE\kiosco-api (sc.exe qc)
+[05:13:30]   [OK]    Eligió otro puerto para la API (no 3700)
+[05:13:30]   [OK]    Eligió otro puerto para la base (no 5491)
+[05:13:30]   [OK]    El proceso que ocupaba 3700 y 5491 sigue vivo (no se le tocó nada)
+[05:13:30]   [OK]    El PostgreSQL ajeno (postgresql-x64-17) sigue corriendo
+[05:13:30]   [OK]    El PostgreSQL ajeno conserva su marcador en el puerto 5432
+[05:13:30]   [OK]    El PostgreSQL ajeno sigue en su puerto y el de Kiosco es otro
+[05:13:30]   [OK]    No se agregó nada al PATH (máquina ni usuario)
+[05:13:30]   [OK]    ACL de config: sin herencia y Usuarios no leen
+[05:13:30]   [OK]    ACL de secretos: sin herencia y Usuarios no leen
+[05:13:30]   [OK]    ACL de db: sin herencia y Usuarios no leen
+[05:13:30]   [OK]    ACL de config\kiosco.env: Usuarios no leen
+[05:13:30]   [OK]    ACL de ProgramData\Kiosco: Usuarios solo atraviesan (no listan)
+[05:17:32]   Invoke-AsUser: la tarea programada no termino (LastTaskResult=267011 estado=Ready ultimaEjecucion=11/30/1999 00:00:00); se prueba con Start-Process -Credential
+[05:17:46]   [OK]    Usuario estándar de Windows: NO puede leer secretos, config, db ni listar ProgramData\Kiosco
+[05:17:46]   [OK]    Usuario estándar de Windows: SÍ puede leer estado\instalacion.json
+[05:17:46]   [OK]    Usuario estándar de Windows: no puede escribir en Program Files\Kiosco
+[05:17:46]   proceso terminado: msedge.exe 5436
+[05:17:46]   proceso terminado: msedge.exe 6148
+[05:17:46]   proceso terminado: msedge.exe 4980
+[05:17:46]   proceso terminado: msedge.exe 7200
+[05:17:47]   proceso terminado: msedge.exe 4272
+[05:17:47]   proceso terminado: msedge.exe 4424
+[05:17:47]   proceso terminado: msedge.exe 8904
+[05:17:47]   proceso terminado: msedge.exe 2312
+[05:17:47] === 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) -> paso (1.8 min) ===
+[05:17:47] === ESCENARIO: 3. Primer uso por la API y datos de ejemplo (máximo 14 min) ===
+[05:17:51]   captura (Edge headless): 03-asistente-pantalla-inicial-headless.png
+[05:17:51]   nota: No se pudo instalar playwright-core: solo hay la captura inicial del asistente.
+[05:17:51]   [OK]    setup/status antes: needsSetup true y fromThisPc true
+[05:17:51]   [OK]    Primer uso: backup-key, complete (201) y queda la sesión de dueño
+[05:17:51]   [OK]    setup/status después: needsSetup false
+[05:17:52]   [OK]    El dueño puede volver a entrar con usuario y contraseña (login 200)
+[05:17:52]   [OK]    Completar el asistente por segunda vez responde 404
+[05:17:52]   [OK]    demo/start devuelve una URL
+[05:17:54]   [OK]    La URL del ejemplo responde /api/health
+[05:17:55]   [OK]    El puerto del ejemplo es distinto al de la API real
+[05:17:55]   [OK]    El ejemplo dice isDemo true
+[05:17:58]   captura (Edge headless): 03-demo-pantalla-inicial-headless.png
+[05:17:58]   [OK]    El login de ejemplo (usuario de ejemplo) entra
+[05:17:59]   [OK]    Se creó un producto en el ejemplo
+[05:17:59]   [OK]    El producto del ejemplo SÍ está en el ejemplo
+[05:17:59]   [OK]    El producto del ejemplo NO aparece en la base real
+[05:17:59]   [OK]    La venta del ejemplo no suma ventas en la base real
+[05:17:59]   [OK]    El ejemplo no reconoce la sesión real (otra cookie y otro host)
+[05:17:59] === 3. Primer uso por la API y datos de ejemplo -> paso (0.2 min) ===
+[05:17:59] === ESCENARIO: 4. Actualización con datos cargados y vuelta atrás (máximo 50 min) ===
+[05:17:59]   datos antes: versión 0.1.0, ventas 1
+[05:17:59]   nota: Versión instalada 0.1.0; nueva 0.1.1; rota 0.1.2
+[05:17:59]   instalando en silencio: KioscoSetup-nueva.exe (runId nueva)
+[05:19:19]   worker terminó: código 0, estado ok, 1.3 min
+[05:19:19]   [OK]    Actualización a la versión nueva: el instalador termina con código 0
+[05:19:19]   [OK]    progreso.json dice ok
+[05:19:19]   [OK]    instalacion.json tiene la versión nueva y fase LISTA
+[05:19:19]   [OK]    GET /api/health ok después de actualizar
+[05:19:19]   [OK]    La actualización no abrió ventanas ni preguntó nada (modo silencioso)
+[05:19:19]   [OK]    El dueño sigue entrando con su contraseña
+[05:19:19]   [OK]    needsSetup sigue en false (no pide el asistente)
+[05:19:19]   [OK]    El producto cargado sigue estando
+[05:19:19]   [OK]    La cantidad de ventas es la misma
+[05:19:19]   [OK]    Mismos puertos (API y base)
+[05:19:19]   [OK]    Mismos secretos (secretos.json idéntico)
+[05:19:19]   [OK]    Al terminar bien la actualización se borraron actualizacion\kiosco.dump y actualizacion\anterior
+[05:19:19]   instalando en silencio: KioscoSetup-rota.exe (runId rota)
+[05:21:16]   worker terminó: código 0, estado error, 2 min
+[05:21:16]   [OK]    Con la migración que falla: resultado UPDATE_ROLLED_BACK
+[05:21:16]   [OK]    Después de la vuelta atrás, instalacion.json tiene la versión anterior y fase LISTA
+[05:21:16]   [OK]    La versión anterior abre (health ok)
+[05:21:16]   [OK]    El dueño sigue entrando con su contraseña
+[05:21:17]   [OK]    needsSetup sigue en false (no pide el asistente)
+[05:21:17]   [OK]    El producto cargado sigue estando
+[05:21:17]   [OK]    La cantidad de ventas es la misma
+[05:21:17]   [OK]    Mismos puertos (API y base)
+[05:21:17]   [OK]    Mismos secretos (secretos.json idéntico)
+[05:21:17]   [OK]    Después de la vuelta atrás tampoco quedan actualizacion\kiosco.dump ni actualizacion\anterior
+[05:21:17]   [OK]    No quedó la base kiosco_fallida
+[05:21:17] === 4. Actualización con datos cargados y vuelta atrás -> paso (3.3 min) ===
+[05:21:17] === ESCENARIO: 5. Servicio detenido: Reparar y pantallas del lanzador (máximo 18 min) ===
+[05:21:21]   [OK]    Con kiosco-api detenido, /api/health no responde
+[05:21:21]   [OK]    schtasks /run /tn \Kiosco\Reparar se acepta
+[05:21:29]   [OK]    reparacion.json termina con estado ok
+[05:21:29]   [OK]    Después de Reparar, health ok
+[05:21:29]   [OK]    Descriptor de seguridad de la tarea \Kiosco\Reparar: Usuarios solo leen y ejecutan
+[05:21:30]   [OK]    La tarea Reparar corre como SYSTEM sin disparadores
+[05:21:30]   [OK]    Descriptor de seguridad de la tarea \Kiosco\Informe: Usuarios solo leen y ejecutan
+[05:21:30]   [OK]    La tarea Informe corre como SYSTEM sin disparadores
+[05:25:31]   Invoke-AsUser: la tarea programada no termino (LastTaskResult=267011 estado=Ready ultimaEjecucion=11/30/1999 00:00:00); se prueba con Start-Process -Credential
+[05:25:32]   [OK]    Usuario estándar: schtasks /change falla (no puede modificar la tarea)
+[05:25:32]   [OK]    Usuario estándar: schtasks /run funciona (puede ejecutarla)
+[05:25:40]   [OK]    La reparación pedida por el usuario estándar termina ok
+[05:25:41]   lanzador --captura=abriendo: ok
+[05:25:41]   lanzador --captura=abriendo-lento: ok
+[05:25:42]   lanzador --captura=problema: ok
+[05:25:42]   lanzador --captura=reparando: ok
+[05:25:43]   lanzador --captura=reparado: ok
+[05:25:43]   lanzador --captura=error: ok
+[05:25:44]   lanzador --captura=ocupado: ok
+[05:25:44]   lanzador --captura=noinstalado: ok
+[05:25:45]   lanzador --captura=informe: ok
+[05:25:45]   [OK]    Kiosco.exe --captura= generó las 9 pantallas
+[05:25:45]   lanzador abierto con el servicio detenido; se espera ~65 s para la pantalla de problema
+[05:26:52]   captura: 05-lanzador-problema-real-65s.png
+[05:26:52]   nota: Texto del lanzador a los 65 s: Kiosco no está respondiendo | Tus datos están guardados. Tocá Reparar: tarda uno o dos minutos. | Reparar | Reintentar | Guardar informe para soporte | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[05:26:52]   [OK]    A los 65 s el lanzador muestra la pantalla de problema (Reparar / Reintentar / informe)
+[05:26:53] === 5. Servicio detenido: Reparar y pantallas del lanzador -> paso (0.1 min) ===
+[05:26:53] === ESCENARIO: 6. Desinstalar conservando los datos y volver a instalar (máximo 24 min) ===
+[05:26:55]   captura: 06-desinstalar-pregunta.png
+[05:26:55]   [OK]    La pregunta de desinstalación tiene las dos casillas
+[05:26:55]   [OK]    Las dos casillas están sin marcar
+[05:26:58]   [OK]    Al cancelar no se desinstaló nada (servicios y health siguen)
+[05:27:04]   [OK]    unins000.exe /VERYSILENT termina
+[05:27:04]   [OK]    Se fueron los servicios kiosco-api y kiosco-db
+[05:27:04]   [OK]    Se fueron las tareas programadas \Kiosco\*
+[05:27:05]   [OK]    Se fue la regla de firewall
+[05:27:05]   [OK]    Se fue Program Files\Kiosco
+[05:27:05]   [OK]    Se fueron los accesos directos
+[05:27:05]   [OK]    Quedó ProgramData\Kiosco con los datos y los secretos
+[05:27:05]   [OK]    Quedó C:\KioscoCopias
+[05:27:05]   [OK]    El PostgreSQL ajeno no se tocó al desinstalar
+[05:27:05]   nota: Se reinstala con KioscoSetup-nueva.exe (versión que había: 0.1.1)
+[05:27:05]   instalando en silencio: KioscoSetup-nueva.exe (runId reinstalar)
+[05:27:55]   worker terminó: código 0, estado ok, 0.8 min
+[05:27:55]   [OK]    Reinstalar en silencio termina bien (código 0, progreso ok)
+[05:27:55]   [OK]    Después de reinstalar, health ok
+[05:27:56]   [OK]    El dueño sigue entrando con su contraseña
+[05:27:56]   [OK]    needsSetup sigue en false (no pide el asistente)
+[05:27:56]   [OK]    El producto cargado sigue estando
+[05:27:56]   [OK]    La cantidad de ventas es la misma
+[05:27:56]   [OK]    Mismos puertos (API y base)
+[05:27:56]   [OK]    Mismos secretos (secretos.json idéntico)
+[05:27:56] === 6. Desinstalar conservando los datos y volver a instalar -> paso (0.8 min) ===
+[05:27:56] === ESCENARIO: 7. Informe para soporte sin secretos (máximo 10 min) ===
+[05:27:56]   [OK]    schtasks /run /tn \Kiosco\Informe se acepta
+[05:28:00]   [OK]    La tarea Informe generó el .zip
+[05:28:02]   nota: El informe trae 16 archivos: sistema.txt, estado\desinstalacion.log, estado\instalacion-pasos.log, estado\instalacion.json, estado\progreso.json, estado\reparacion-pasos.log, estado\reparacion.json, estado\reparaciones.log, registros\instalador-20261219051132-161640-65196.log, registros\instalador-nueva.log, registros\instalador-reinstalar.log, registros\instalador-rota.log, registros\kiosco-api.err.log, registros\kiosco-api.out.log, registros\kiosco-api.wrapper.log, registros\base\postgresql-Sat.log
+[05:28:02]   [OK]    El informe no contiene ningún valor de secretos.json, AGE-SECRET-KEY ni JWT_SECRET=<valor>
+[05:28:02]   [OK]    El informe no trae archivos de config, secretos ni db
+[05:28:03]   [OK]    Ninguna contraseña de secretos.json aparece en logs, db\log, estado, el registro del instalador ni el historial de PowerShell (20 archivos revisados)
+[05:28:03] === 7. Informe para soporte sin secretos -> paso (0.1 min) ===
+[05:28:03] Fin. Resultados en D:\a\_temp\resultados
