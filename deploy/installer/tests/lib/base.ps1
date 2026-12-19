@@ -208,6 +208,20 @@ public static class KioscoWin {
     }, IntPtr.Zero);
     return r;
   }
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  // Ventanas de primer nivel visibles: "hwnd|clase|texto|x|y|ancho|alto"
+  public static System.Collections.Generic.List<string> Ventanas() {
+    var r = new System.Collections.Generic.List<string>();
+    EnumWindows(delegate (IntPtr h, IntPtr l) {
+      if (!IsWindowVisible(h)) return true;
+      var c = new System.Text.StringBuilder(256); var t = new System.Text.StringBuilder(512);
+      GetClassName(h, c, 256); GetWindowText(h, t, 512);
+      RECT q; GetWindowRect(h, out q);
+      r.Add(h.ToInt64() + "|" + c + "|" + t + "|" + q.Left + "|" + q.Top + "|" + (q.Right - q.Left) + "|" + (q.Bottom - q.Top));
+      return true;
+    }, IntPtr.Zero);
+    return r;
+  }
   public static void Click(int x, int y) {
     SetCursorPos(x, y);
     System.Threading.Thread.Sleep(80);

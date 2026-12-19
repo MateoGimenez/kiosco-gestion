@@ -140,3 +140,34 @@ function Close-VentanasKiosco {
   }
   Stop-ProcesosPorLinea -Texto 'Kiosco\Edge' -Nombre 'msedge.exe'
 }
+
+# Ventana de primer nivel visible por su título exacto, con la API nativa (no depende de UI Automation).
+# Devuelve @{ Hwnd; Clase; Rect = @(x,y,ancho,alto) } o $null.
+function Find-VentanaNativa {
+  param([string]$Titulo)
+  try {
+    foreach ($l in [KioscoWin]::Ventanas()) {
+      $f = $l -split '\|'
+      if ($f.Count -ge 7 -and $f[2].Trim() -eq $Titulo) {
+        return @{ Hwnd = [IntPtr][int64]$f[0]; Clase = $f[1]; Rect = @([int]$f[3], [int]$f[4], [int]$f[5], [int]$f[6]) }
+      }
+    }
+  } catch { }
+  return $null
+}
+
+# Clic (BM_CLICK) en un botón hijo de una ventana nativa, por su texto. Devuelve $true si lo encontró.
+function Click-BotonNativo {
+  param([IntPtr]$Hwnd, [string]$Texto)
+  try {
+    foreach ($l in [KioscoWin]::Hijos($Hwnd)) {
+      $f = $l -split '\|'
+      if ($f.Count -ge 7 -and $f[1].Replace('&', '').Trim() -eq $Texto -and $f[0] -like '*Button*') {
+        # El identificador del hijo no viene en la lista: se busca de nuevo con su rectángulo y se hace clic en su centro.
+        [KioscoWin]::Click([int]([int]$f[2] + [int]$f[4] / 2), [int]([int]$f[3] + [int]$f[5] / 2))
+        return $true
+      }
+    }
+  } catch { }
+  return $false
+}

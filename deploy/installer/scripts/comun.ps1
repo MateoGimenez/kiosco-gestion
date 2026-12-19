@@ -118,13 +118,39 @@ function ConvertTo-AsciiJson {
   return $sb.ToString()
 }
 
+# Reemplazo atómico con MoveFileEx (el tmp se crea en la MISMA carpeta). Reintenta 5 veces (el asistente visible puede tener
+# el archivo abierto un instante). Una falla final se anota y se lanza: no se traga.
+if (-not ('KioscoNative' -as [type])) {
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class KioscoNative {
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+  public static extern bool MoveFileEx(string existing, string target, int flags);
+}
+'@
+}
+
+function Move-FileReplace {
+  param([string]$Tmp, [string]$Path)
+  $err = 0
+  for ($i = 0; $i -lt 5; $i++) {
+    # MOVEFILE_REPLACE_EXISTING (1) | MOVEFILE_WRITE_THROUGH (8)
+    if ([KioscoNative]::MoveFileEx($Tmp, $Path, 9)) { return }
+    $err = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+    Start-Sleep -Milliseconds 100
+  }
+  Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue
+  throw "No se pudo escribir $(Split-Path -Leaf $Path) (error de Windows $err)"
+}
+
 function Write-JsonAtomic {
   param([string]$Path, $Object)
   $dir = Split-Path -Parent $Path
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
   $tmp = "$Path.$([Guid]::NewGuid().ToString('N')).tmp"
   [IO.File]::WriteAllText($tmp, (ConvertTo-AsciiJson $Object), (New-Object Text.UTF8Encoding($false)))
-  if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($tmp, $Path, $null) } else { [IO.File]::Move($tmp, $Path) }
+  Move-FileReplace -Tmp $tmp -Path $Path
 }
 
 function Read-JsonFile {
@@ -166,7 +192,7 @@ function Set-Progreso {
     runId = $RunId; estado = $Estado; paso = $Paso; total = 4; mensaje = $Mensaje; detalle = $Detalle
     porcentaje = $Porcentaje; error = $ErrorInfo; ts = (Get-IsoNow)
   }
-  try { Write-JsonAtomic -Path (Join-Path $p.Estado 'progreso.json') -Object $obj } catch { }
+  try { Write-JsonAtomic -Path (Join-Path $p.Estado 'progreso.json') -Object $obj } catch { Write-Paso ('progreso.json: ' + $_.Exception.Message) }
   Write-Paso ("[{0}] paso {1}/4 {2}% {3} {4}" -f $Estado, $Paso, $Porcentaje, $Mensaje, $Detalle)
 }
 
@@ -221,7 +247,7 @@ function Initialize-Secrets {
   # El archivo se crea dentro de secretos\ (solo Administradores y SYSTEM); sin BOM.
   $tmp = Join-Path $P.Secretos ('s-' + [Guid]::NewGuid().ToString('N') + '.tmp')
   [IO.File]::WriteAllText($tmp, ($h | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
-  if (Test-Path -LiteralPath $P.SecretosJson) { [IO.File]::Replace($tmp, $P.SecretosJson, $null) } else { [IO.File]::Move($tmp, $P.SecretosJson) }
+  Move-FileReplace -Tmp $tmp -Path $P.SecretosJson
   return (Read-JsonFile $P.SecretosJson)
 }
 

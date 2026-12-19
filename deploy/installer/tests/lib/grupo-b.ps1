@@ -34,6 +34,9 @@ function Test-UsuarioConAcentos {
   $texto = @'
 Salida ('USUARIO=' + $env:USERNAME)
 Salida ('TEMP=' + $env:TEMP)
+Add-Type -MemberDefinition '[DllImport("kernel32.dll", CharSet=CharSet.Unicode)] public static extern uint GetLongPathName(string s, System.Text.StringBuilder b, uint n);' -Name LP -Namespace K
+$sb = New-Object Text.StringBuilder 1024; [void][K.LP]::GetLongPathName($env:TEMP, $sb, 1024); Salida ('TEMPLARGO=' + $sb.ToString())
+$sb2 = New-Object Text.StringBuilder 1024; [void][K.LP]::GetLongPathName($env:LOCALAPPDATA, $sb2, 1024); Salida ('LOCALLARGO=' + $sb2.ToString())
 Salida ('LOCALAPPDATA=' + $env:LOCALAPPDATA)
 Salida ('ESCRITORIO=' + [Environment]::GetFolderPath('Desktop'))
 $log = Join-Path $env:TEMP 'kiosco-setup-acentos.log'
@@ -48,11 +51,11 @@ foreach ($w in @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'kiosco-worker*' -
   Set-Metricas -Minutos (((Get-Date) - $t0).TotalMinutes)
   if ($null -eq $txt) { [void](Check 'La instalación como ese usuario terminó a tiempo' $false 'la tarea no terminó'); return }
   $linea = { param($k) $m = [regex]::Match($txt, ('(?m)^' + $k + '=(.*)$')); if ($m.Success) { $m.Groups[1].Value.Trim() } else { '' } }
-  $temp = & $linea 'TEMP'; $local = & $linea 'LOCALAPPDATA'; $esc = & $linea 'ESCRITORIO'; $exit = & $linea 'EXIT'
-  Add-Nota ('Rutas del usuario: TEMP=' + $temp + ' ESCRITORIO=' + $esc)
+  $temp = & $linea 'TEMP'; $local = & $linea 'LOCALAPPDATA'; $tempL = & $linea 'TEMPLARGO'; $localL = & $linea 'LOCALLARGO'; if (-not $tempL) { $tempL = $temp }; if (-not $localL) { $localL = $local }; $esc = & $linea 'ESCRITORIO'; $exit = & $linea 'EXIT'
+  Add-Nota ('Rutas del usuario: TEMP=' + $temp + ' (nombre largo ' + $tempL + ') ESCRITORIO=' + $esc + '. El nombre corto 8.3 es normal en Windows.')
   $conAcento = { param($s) ($s -match ' ') -and ($s -match '[^\x00-\x7F]') }
-  [void](Check '%TEMP% tiene espacios y acentos' (& $conAcento $temp) $temp)
-  [void](Check '%LOCALAPPDATA% tiene espacios y acentos' (& $conAcento $local) $local)
+  [void](Check '%TEMP% (nombre largo) tiene espacios y acentos' (& $conAcento $tempL) ('corto ' + $temp + ', largo ' + $tempL))
+  [void](Check '%LOCALAPPDATA% (nombre largo) tiene espacios y acentos' (& $conAcento $localL) ('corto ' + $local + ', largo ' + $localL))
   [void](Check 'El escritorio del usuario tiene espacios y acentos' (& $conAcento $esc) $esc)
   [void](Check 'La instalación como ese usuario termina con código 0' ($exit -eq '0') ('EXIT=' + $exit + ' ' + $txt.Replace("`r`n", ' ')))
   $prog = Get-ProgresoActual
@@ -102,11 +105,29 @@ function Test-CarpetaOkupada {
   if (-not (Reset-Kiosco)) { Stop-NoSePudo 'No se pudo dejar la máquina limpia para probar la carpeta okupada.' }
   $std = New-UsuarioLocal -Nombre 'kioscoestandar'
   $script:OkupadaN = 0
+  $script:OkupadaOmitidas = 0
   $variante = {
-    param([string]$Nombre, [scriptblock]$Preparar, [scriptblock]$Limpiar, [string]$CarpetaOcupada)
+    param([string]$Nombre, [scriptblock]$Preparar, [scriptblock]$Limpiar, [string]$CarpetaOcupada, [bool]$PorUsuarioEstandar = $false)
     $script:OkupadaN++
     Write-Log ('  --- variante: ' + $Nombre)
+    $script:UltimoAsUser = ''
     & $Preparar
+    if ($PorUsuarioEstandar) {
+      $dueno = ''
+      if (Test-Path -LiteralPath $CarpetaOcupada) { try { $dueno = [string](Get-Acl -LiteralPath $CarpetaOcupada).Owner } catch { } }
+      $okDueno = ($dueno -like '*\kioscoestandar')
+      if (-not $okDueno) {
+        $motivo = 'la carpeta no quedo creada por el usuario estandar (dueño: "' + $dueno + '"; existe: ' + (Test-Path -LiteralPath $CarpetaOcupada) + '). ' + $script:UltimoAsUser
+        Write-Log ('  NO SE PUDO PROBAR la variante: ' + $motivo)
+        if ($script:Esc) { [void]$script:Esc.Lineas.Add('NO SE PUDO PROBAR: ' + $Nombre + ' - ' + $motivo) }
+        Add-Nota ('Variante "' + $Nombre + '" no se pudo probar: ' + $motivo)
+        $script:OkupadaOmitidas++
+        & $Limpiar
+        return
+      }
+      Write-Log ('  dueño de la carpeta creada: ' + $dueno)
+      [void](Check ($Nombre + ': la carpeta quedó con el usuario estándar como dueño') $okDueno $dueno)
+    }
     $antes = @()
     if (Test-Path -LiteralPath $CarpetaOcupada) { $antes = @(Get-ChildItem -LiteralPath $CarpetaOcupada -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) }
     $res = Install-Silencioso -Exe $script:Ctx.Setup -RunId ('okupada' + $script:OkupadaN) -TimeoutMin 6
@@ -121,9 +142,9 @@ function Test-CarpetaOkupada {
   $pdd = $script:PD
   # 1. Creada por OTRO usuario (estándar): el dueño de la carpeta no es Administradores.
   & $variante 'Carpeta creada por un usuario estándar' {
-    $t = Invoke-AsUser -Usuario $std -TimeoutSec 120 -Texto ('New-Item -ItemType Directory -Force -Path "' + $pdd + '" | Out-Null; Salida (''creada='' + (Test-Path -LiteralPath "' + $pdd + '"))')
+    $t = Invoke-AsUser -Usuario $std -TimeoutSec 60 -Texto ('New-Item -ItemType Directory -Force -Path "' + $pdd + '" | Out-Null; Salida (''creada='' + (Test-Path -LiteralPath "' + $pdd + '"))')
     Add-Nota ('Creación por el usuario estándar: ' + ($t -replace "[\r\n]+", ' '))
-  } { Remove-Item -LiteralPath $pdd -Recurse -Force -ErrorAction SilentlyContinue } $pdd
+  } { Remove-Item -LiteralPath $pdd -Recurse -Force -ErrorAction SilentlyContinue } $pdd $true
   # 2. Creada por un administrador pero con escritura para Usuarios.
   & $variante 'Carpeta con escritura para Usuarios' {
     New-Item -ItemType Directory -Force -Path $pdd | Out-Null
@@ -139,9 +160,10 @@ function Test-CarpetaOkupada {
   } $pdd
   # 4. C:\KioscoCopias creada por un usuario estándar.
   & $variante 'C:\KioscoCopias creada por un usuario estándar' {
-    $t = Invoke-AsUser -Usuario $std -TimeoutSec 120 -Texto 'New-Item -ItemType Directory -Force -Path "C:\KioscoCopias" | Out-Null; Salida (''creada='' + (Test-Path -LiteralPath "C:\KioscoCopias"))'
+    $t = Invoke-AsUser -Usuario $std -TimeoutSec 60 -Texto 'New-Item -ItemType Directory -Force -Path "C:\KioscoCopias" | Out-Null; Salida (''creada='' + (Test-Path -LiteralPath "C:\KioscoCopias"))'
     Add-Nota ('Creación de C:\KioscoCopias por el usuario estándar: ' + ($t -replace "[\r\n]+", ' '))
-  } { Remove-Item -LiteralPath 'C:\KioscoCopias' -Recurse -Force -ErrorAction SilentlyContinue } 'C:\KioscoCopias'
+  } { Remove-Item -LiteralPath 'C:\KioscoCopias' -Recurse -Force -ErrorAction SilentlyContinue } 'C:\KioscoCopias' $true
+  if ($script:OkupadaOmitidas -ge 2) { Add-Nota ('Las variantes con usuario estandar no se pudieron probar (' + $script:OkupadaOmitidas + ' de 2).') }
   Remove-UsuarioLocal $std
 }
 

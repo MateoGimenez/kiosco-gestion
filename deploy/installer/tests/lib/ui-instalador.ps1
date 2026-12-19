@@ -48,40 +48,44 @@ function Invoke-InstaladorUI {
 
   # Opciones avanzadas: abrir, capturar y cerrar sin cambiar nada (no cuenta en los clics del camino normal).
   if ($ConAvanzadas) {
-    $link = Find-Elemento $w '^Opciones avanzadas$'
-    $metodo = $null
-    if ($link) { $metodo = Click-Elemento $link -SoloMouse }
+    $buscarAdv = { $v = Find-Ventana -Nombre 'Opciones avanzadas'; if ($v) { @{ Uia = $v; Nativa = $null } } else { $n = Find-VentanaNativa -Titulo 'Opciones avanzadas'; if ($n) { @{ Uia = $null; Nativa = $n } } else { $null } } }
     $adv = $null
-    if ($metodo) { $adv = Wait-Until -TimeoutSec 8 -Condicion { Find-Ventana -Nombre 'Opciones avanzadas' } }
+    $link = Find-Elemento $w '^Opciones avanzadas$'
+    if ($link) { [void](Click-Elemento $link -SoloMouse); $adv = Wait-Until -TimeoutSec 8 -Condicion $buscarAdv }
     if (-not $adv) {
-      # UI Automation no ve el vínculo: se busca el control nativo (TNewStaticText / TNewLinkLabel) por su texto y se hace clic en su centro.
+      # El vínculo es un TNewStaticText: se lo busca como control nativo y se hace clic en su centro.
       $hijos = @()
       try { $hijos = @([KioscoWin]::Hijos([IntPtr]$w.Current.NativeWindowHandle)) } catch { }
-      Write-Log ('  UI: controles nativos del asistente: ' + (($hijos | Where-Object { $_ -match '\|1$' } | ForEach-Object { ($_ -split '\|')[0] + '=' + ($_ -split '\|')[1] }) -join ' ; '))
       foreach ($h in $hijos) {
         $f = $h -split '\|'
         if ($f.Count -ge 7 -and $f[1].Trim() -eq 'Opciones avanzadas' -and $f[6] -eq '1') {
           Set-VentanaAlFrente $w
           [KioscoWin]::Click([int]([int]$f[2] + [int]$f[4] / 2), [int]([int]$f[3] + [int]$f[5] / 2))
-          $adv = Wait-Until -TimeoutSec 8 -Condicion { Find-Ventana -Nombre 'Opciones avanzadas' }
-          if ($adv) { $metodo = 'control nativo ' + $f[0]; break }
+          $adv = Wait-Until -TimeoutSec 8 -Condicion $buscarAdv
+          if ($adv) { break }
         }
       }
     }
     if ($adv) {
       $r.ClicsAvanzadas = 1
-      Start-Sleep -Milliseconds 500
-      [void](Save-CapturaVentana -Nombre ($Prefijo + '-2-opciones-avanzadas') -Ventana $adv)
-      $txtAdv = Get-TextoVentana $adv
-      Write-Log ('  UI: opciones avanzadas: ' + $txtAdv)
-      $cancel = Find-Elemento $adv '^Cancelar$' 'Button'
-      if ($cancel) { [void](Click-Elemento $cancel) } else { Add-Nota 'No se encontro el boton Cancelar de Opciones avanzadas.' }
+      Start-Sleep -Milliseconds 600
+      $adv = & $buscarAdv
+      if ($adv.Uia) { [void](Save-CapturaVentana -Nombre ($Prefijo + '-2-opciones-avanzadas') -Ventana $adv.Uia); $txtAdv = Get-TextoVentana $adv.Uia }
+      else { [void](Save-Captura -Nombre ($Prefijo + '-2-opciones-avanzadas') -Rect $adv.Nativa.Rect); $txtAdv = '(ventana nativa ' + $adv.Nativa.Clase + ')' }
+      Write-Log ('  UI: opciones avanzadas abierta: ' + $txtAdv)
+      # Cancelar: sin cambiar nada.
+      $cancelo = $false
+      if ($adv.Uia) { $cancel = Find-Elemento $adv.Uia '^Cancelar$' 'Button'; if ($cancel) { [void](Click-Elemento $cancel); $cancelo = $true } }
+      if (-not $cancelo -and $adv.Nativa) { $cancelo = Click-BotonNativo -Hwnd $adv.Nativa.Hwnd -Texto 'Cancelar' }
+      if (-not $cancelo) { Add-Nota 'No se encontro el boton Cancelar de Opciones avanzadas.' }
       $r.ClicsAvanzadas++
-      [void](Wait-Until -TimeoutSec 8 -Condicion { -not (Find-Ventana -Nombre 'Opciones avanzadas') })
+      $cerrada = Wait-Until -TimeoutSec 10 -Condicion { -not (& $buscarAdv) }
+      [void](Check 'Opciones avanzadas se cierra con Cancelar antes de seguir' ([bool]$cerrada))
+      if (-not $cerrada) { $r.Motivo = 'El dialogo Opciones avanzadas no se cerro con Cancelar.'; Save-Captura -Nombre ($Prefijo + '-2-opciones-avanzadas-sigue-abierta') | Out-Null; return $r }
       $r.AvanzadasTexto = $txtAdv
     } else {
       $r.AvanzadasTexto = ''
-      Add-Nota 'No se pudo abrir "Opciones avanzadas" desde la bienvenida (ni UI Automation ni la busqueda de controles nativos lo abrieron; revisar corrida.log, lista de controles).'
+      Add-Nota 'No se pudo abrir "Opciones avanzadas" desde la bienvenida (ni UI Automation ni control nativo).'
       Save-Captura -Nombre ($Prefijo + '-2-opciones-avanzadas-NO-ABRIO') | Out-Null
     }
     $w = Find-VentanaAsistente

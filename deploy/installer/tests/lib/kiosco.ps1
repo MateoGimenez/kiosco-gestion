@@ -326,6 +326,7 @@ function Remove-UsuarioLocal {
 
 # Corre un texto de PowerShell como ese usuario (tarea programada con su contraseña, perfil cargado).
 # Dentro del texto se puede usar: Salida 'algo' (deja líneas que se devuelven al terminar). $null = no terminó.
+$script:UltimoAsUser = ''
 function Invoke-AsUser {
   param($Usuario, [string]$Texto, [switch]$Elevado, [int]$TimeoutSec = 900)
   Initialize-CiDir
@@ -348,9 +349,23 @@ function Invoke-AsUser {
     Register-ScheduledTask -TaskName $nombreTarea -Action $act -User $cuenta -Password $Usuario.Clave -RunLevel $nivel -Settings $set -Force | Out-Null
     Start-ScheduledTask -TaskName $nombreTarea
     $listo = Wait-Until -TimeoutSec $TimeoutSec -CadaMs 1000 -Condicion { Test-Path -LiteralPath $fin }
+    if (-not $listo) {
+      # Diagnóstico de la tarea y, como plan B, otro inicio de sesión (Start-Process -Credential).
+      $diag = ''
+      try { $inf = Get-ScheduledTaskInfo -TaskName $nombreTarea; $diag = 'LastTaskResult=' + $inf.LastTaskResult + ' estado=' + (Get-ScheduledTask -TaskName $nombreTarea).State + ' ultimaEjecucion=' + $inf.LastRunTime } catch { $diag = 'sin datos de la tarea: ' + $_.Exception.Message }
+      try { Stop-ScheduledTask -TaskName $nombreTarea } catch { }
+      $script:UltimoAsUser = 'la tarea programada no termino (' + $diag + ')'
+      Write-Log ('  Invoke-AsUser: ' + $script:UltimoAsUser + '; se prueba con Start-Process -Credential')
+      try {
+        $cred = New-Object Management.Automation.PSCredential($cuenta, (ConvertTo-SecureString $Usuario.Clave -AsPlainText -Force))
+        $pp = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $ps1 + '"') -Credential $cred -WorkingDirectory $script:CiDir -LoadUserProfile -WindowStyle Hidden -PassThru
+        $listo2 = Wait-Until -TimeoutSec ([math]::Min(90, $TimeoutSec)) -CadaMs 1000 -Condicion { Test-Path -LiteralPath $fin }
+        if ($listo2) { $listo = $true; $script:UltimoAsUser = '' } else { try { $pp.Kill() } catch { }; $script:UltimoAsUser += ' | Start-Process -Credential tampoco termino' }
+      } catch { $script:UltimoAsUser += ' | Start-Process -Credential fallo: ' + $_.Exception.Message }
+    }
     $texto = ''
     if (Test-Path -LiteralPath $out) { $texto = [IO.File]::ReadAllText($out, [Text.Encoding]::UTF8) }
-    if (-not $listo) { try { Stop-ScheduledTask -TaskName $nombreTarea } catch { }; return $null }
+    if (-not $listo) { return $null }
     return $texto
   } finally {
     Unregister-ScheduledTask -TaskName $nombreTarea -Confirm:$false -ErrorAction SilentlyContinue

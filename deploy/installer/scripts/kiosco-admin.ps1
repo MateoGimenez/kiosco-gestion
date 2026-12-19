@@ -28,7 +28,7 @@ function Assert-KeyOutsideC {
   $root = [IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $KeyFile).ProviderPath).TrimEnd('\').ToUpper()
   if ($root -eq $env:SystemDrive.ToUpper()) { throw "La clave privada está en el disco de la PC ($root). Usá el pendrive y borrá esa copia." }
 }
-$nodeEnv = @{ KIOSCO_ENV_FILE = $P.EnvFile; NODE_ENV = 'production'; MIGRATION_DATABASE_URL = (Get-DbUrl 'kiosco_owner' $sec.kiosco_owner $dbPort 'kiosco') }
+$nodeEnv = @{ PRISMA_TARGET = 'migrate'; KIOSCO_ENV_FILE = $P.EnvFile; NODE_ENV = 'production'; MIGRATION_DATABASE_URL = (Get-DbUrl 'kiosco_owner' $sec.kiosco_owner $dbPort 'kiosco') }
 
 switch ($Comando) {
   'set-backup-key' {
@@ -52,9 +52,9 @@ switch ($Comando) {
     if ($KeyPrompt) { $a += '--key-prompt' } else { Assert-KeyOutsideC; $a += @('--key', $KeyFile) }
     if ($Copia -ne '') { $a += @('--file', $Copia) }
     # Interactivo cuando es con papel: hereda la consola.
-    $env:KIOSCO_ENV_FILE = $P.EnvFile; $env:MIGRATION_DATABASE_URL = $nodeEnv.MIGRATION_DATABASE_URL
+    $env:PRISMA_TARGET = 'migrate'; $env:KIOSCO_ENV_FILE = $P.EnvFile; $env:MIGRATION_DATABASE_URL = $nodeEnv.MIGRATION_DATABASE_URL
     try { & $P.Node @a; if ($LASTEXITCODE -ne 0) { throw 'La prueba de restauración falló.' } }
-    finally { Remove-Item Env:\MIGRATION_DATABASE_URL -ErrorAction SilentlyContinue; Remove-Item Env:\KIOSCO_ENV_FILE -ErrorAction SilentlyContinue }
+    finally { Remove-Item Env:\MIGRATION_DATABASE_URL -ErrorAction SilentlyContinue; Remove-Item Env:\PRISMA_TARGET -ErrorAction SilentlyContinue; Remove-Item Env:\KIOSCO_ENV_FILE -ErrorAction SilentlyContinue }
     Write-Host 'La prueba de restauración salió bien.'
   }
   'restaurar' {

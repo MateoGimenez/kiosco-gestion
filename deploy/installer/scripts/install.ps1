@@ -325,7 +325,7 @@ function Write-EnvFile {
   )
   $tmp = Join-Path $P.Config ('e-' + [Guid]::NewGuid().ToString('N') + '.tmp')
   [IO.File]::WriteAllText($tmp, ($L -join "`r`n") + "`r`n", (New-Object Text.UTF8Encoding($false)))
-  if (Test-Path -LiteralPath $P.EnvFile) { [IO.File]::Replace($tmp, $P.EnvFile, $null) } else { [IO.File]::Move($tmp, $P.EnvFile) }
+  Move-FileReplace -Tmp $tmp -Path $P.EnvFile
 }
 
 function Update-DemoDatabase {
@@ -381,7 +381,7 @@ function Invoke-Instalar {
     $migro = $true
     $ownerUrl = Get-DbUrl 'kiosco_owner' $sec.kiosco_owner $ports.db 'kiosco'
     Invoke-Migrate $ownerUrl
-    Invoke-NodeCli 'db-grants' @() @{ MIGRATION_DATABASE_URL = $ownerUrl } | Out-Null
+    Invoke-NodeCli 'db-grants' @() @{ PRISMA_TARGET = 'migrate'; MIGRATION_DATABASE_URL = $ownerUrl } | Out-Null
     $seedMarker = Join-Path $P.Config 'seed-production.ok'
     if (-not (Test-Path -LiteralPath $seedMarker)) {
       Invoke-NodeCli 'seed-production' @() @{ DATABASE_URL = $ownerUrl } | Out-Null
@@ -471,7 +471,7 @@ function Invoke-Rollback {
       Invoke-NodeCli 'db-setup' @('--secrets', $P.SecretosJson, '--port', "$dbPort") | Out-Null
       $r = Invoke-Native -File (Join-Path $P.PgBin 'pg_restore.exe') -Arguments @('--no-owner', '--role=kiosco_owner', '--exit-on-error', '-h', '127.0.0.1', '-p', "$dbPort", '-U', 'kiosco_owner', '-d', 'kiosco', '-w', $dump) -Env @{ PGPASSWORD = $sec.kiosco_owner } -TimeoutSec 3600
       if ($r.Code -ne 0) { throw 'pg_restore fallo' }
-      Invoke-NodeCli 'db-grants' @() @{ MIGRATION_DATABASE_URL = (Get-DbUrl 'kiosco_owner' $sec.kiosco_owner $dbPort 'kiosco') } | Out-Null
+      Invoke-NodeCli 'db-grants' @() @{ PRISMA_TARGET = 'migrate'; MIGRATION_DATABASE_URL = (Get-DbUrl 'kiosco_owner' $sec.kiosco_owner $dbPort 'kiosco') } | Out-Null
       Invoke-Psql -Sql 'DROP DATABASE IF EXISTS kiosco_fallida WITH (FORCE);' -Password $sec.postgres -Port $dbPort | Out-Null
     }
     Set-KioscoPermissions $P
