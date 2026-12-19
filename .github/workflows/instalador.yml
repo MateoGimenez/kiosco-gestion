@@ -34,6 +34,21 @@ jobs:
     env:
       # El Wine de la imagen de Inno Setup necesita llamadas que el perfil seccomp por defecto de Docker bloquea en el runner.
       KIOSCO_DOCKER_OPTS: --security-opt seccomp=unconfined
+    # Base vacía solo para la prueba rápida de la app empaquetada (se borra al terminar).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kiosco
+          POSTGRES_PASSWORD: kiosco_ci
+          POSTGRES_DB: kiosco_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kiosco -d kiosco_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,6 +72,9 @@ jobs:
 
       - name: Armar el instalador
         run: npm run instalador
+
+      - name: Prueba rápida de la app empaquetada (arranca y ofrece el primer uso)
+        run: deploy/installer/tests/smoke-staging.sh 'postgresql://kiosco:kiosco_ci@127.0.0.1:5432/kiosco_smoke?schema=public'
 
       # Variantes para probar la actualización (reusan el staging y solo recompilan Inno):
       #   nueva = versión mayor; rota = versión aún mayor + una migración que falla a propósito.

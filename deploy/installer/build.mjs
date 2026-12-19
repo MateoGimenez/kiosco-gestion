@@ -421,6 +421,12 @@ async function main() {
   cpSync(join(RAIZ, 'apps/web/dist'), join(app, 'apps/web/dist'), { recursive: true });
   const nm = buildProdModules();
   cpSync(nm, join(app, 'node_modules'), { recursive: true });
+  // npm deja dentro de cada workspace las versiones que chocan con las de la raíz (por ejemplo ipaddr.js 2.x de la API,
+  // mientras express usa la 1.x en la raíz). Sin estas carpetas, la API carga la versión equivocada y no arranca.
+  for (const ws of ['apps/api', 'packages/shared']) {
+    const wsNm = join(dirname(nm), ws, 'node_modules');
+    if (existsSync(wsNm)) cpSync(wsNm, join(app, ws, 'node_modules'), { recursive: true });
+  }
   const enginesDir = join(app, 'node_modules/@prisma/engines');
   mkdirSync(enginesDir, { recursive: true });
   writeFileSync(join(enginesDir, 'schema-engine-windows.exe'), seExe);
