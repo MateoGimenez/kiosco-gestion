@@ -1,0 +1,1 @@
+Edge: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe Node: v22.24.0 Servicios postgresql: postgresql-x64-14=Stopped

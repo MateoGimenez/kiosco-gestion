@@ -1,0 +1,103 @@
+2026-12-19 06:17:02 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 06:17:02 Modo: nueva (version nueva 0.1.0, anterior )
+2026-12-19 06:17:02 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 06:17:55 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 06:17:56 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 06:17:56 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 06:17:56 [corriendo] paso 2/4 32% Preparando la base de datos (paso 2 de 4) Creando la base de datos
+2026-12-19 06:18:01 initdb (es-AR): codigo 0
+2026-12-19 06:18:01 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 06:18:27 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 06:18:28 db-setup: código 0
+2026-12-19 06:18:28 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 06:18:32 migrate deploy: código 0
+2026-12-19 06:18:32 db-grants: código 0
+2026-12-19 06:18:32 seed-production: código 0
+2026-12-19 06:18:32 [corriendo] paso 2/4 56% Preparando la base de datos (paso 2 de 4) Cargando los datos de ejemplo
+2026-12-19 06:18:36 db-setup: código 0
+2026-12-19 06:18:39 migrate deploy: código 0
+2026-12-19 06:18:41 seed-demo: código 0
+2026-12-19 06:18:41 [corriendo] paso 2/4 60% Preparando la base de datos (paso 2 de 4) Listo
+2026-12-19 06:18:41 [corriendo] paso 3/4 62% Configurando el sistema (paso 3 de 4) Escribiendo la configuracion
+2026-12-19 06:18:41 [corriendo] paso 3/4 66% Configurando el sistema (paso 3 de 4) Registrando el programa
+2026-12-19 06:18:45 [corriendo] paso 3/4 72% Configurando el sistema (paso 3 de 4) Protegiendo el acceso
+2026-12-19 06:18:47 [corriendo] paso 3/4 76% Configurando el sistema (paso 3 de 4) Preparando la reparacion
+2026-12-19 06:18:48 [corriendo] paso 3/4 80% Configurando el sistema (paso 3 de 4) Listo
+2026-12-19 06:18:48 [corriendo] paso 4/4 82% Revisando que todo funcione (paso 4 de 4) Iniciando Kiosco
+2026-12-19 06:18:57 [corriendo] paso 4/4 92% Revisando que todo funcione (paso 4 de 4) Revisando las herramientas
+2026-12-19 06:18:57 [corriendo] paso 4/4 96% Revisando que todo funcione (paso 4 de 4) Revisando el idioma de la base
+2026-12-19 06:18:57 [ok] paso 4/4 100% Revisando que todo funcione (paso 4 de 4) 
+2026-12-19 06:23:41 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 06:23:41 Modo: actualizar (version nueva 0.1.1, anterior 0.1.0)
+2026-12-19 06:23:41 [corriendo] paso 1/4 3% Copiando archivos (paso 1 de 4) Guardando una copia de tus datos
+2026-12-19 06:23:42 [corriendo] paso 1/4 4% Copiando archivos (paso 1 de 4) Guardando la version anterior
+2026-12-19 06:23:43 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 06:24:23 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 06:24:34 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 06:24:34 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 06:24:34 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 06:24:44 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 06:24:45 db-setup: código 0
+2026-12-19 06:24:45 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 06:24:46 migrate deploy: código 0
+2026-12-19 06:24:46 db-grants: código 0
+2026-12-19 06:24:46 [corriendo] paso 2/4 56% Preparando la base de datos (paso 2 de 4) Cargando los datos de ejemplo
+2026-12-19 06:24:47 db-setup: código 0
+2026-12-19 06:24:49 migrate deploy: código 0
+2026-12-19 06:24:51 seed-demo: código 0
+2026-12-19 06:24:51 [corriendo] paso 2/4 60% Preparando la base de datos (paso 2 de 4) Listo
+2026-12-19 06:24:51 [corriendo] paso 3/4 62% Configurando el sistema (paso 3 de 4) Escribiendo la configuracion
+2026-12-19 06:24:52 [corriendo] paso 3/4 66% Configurando el sistema (paso 3 de 4) Registrando el programa
+2026-12-19 06:25:02 [corriendo] paso 3/4 72% Configurando el sistema (paso 3 de 4) Protegiendo el acceso
+2026-12-19 06:25:03 [corriendo] paso 3/4 76% Configurando el sistema (paso 3 de 4) Preparando la reparacion
+2026-12-19 06:25:04 [corriendo] paso 3/4 80% Configurando el sistema (paso 3 de 4) Listo
+2026-12-19 06:25:04 [corriendo] paso 4/4 82% Revisando que todo funcione (paso 4 de 4) Iniciando Kiosco
+2026-12-19 06:25:05 [corriendo] paso 4/4 92% Revisando que todo funcione (paso 4 de 4) Revisando las herramientas
+2026-12-19 06:25:05 [corriendo] paso 4/4 96% Revisando que todo funcione (paso 4 de 4) Revisando el idioma de la base
+2026-12-19 06:25:10 Se borraron la copia previa y los programas anteriores
+2026-12-19 06:25:10 [ok] paso 4/4 100% Revisando que todo funcione (paso 4 de 4) 
+2026-12-19 06:25:12 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 06:25:12 Modo: actualizar (version nueva 0.1.2, anterior 0.1.1)
+2026-12-19 06:25:12 [corriendo] paso 1/4 3% Copiando archivos (paso 1 de 4) Guardando una copia de tus datos
+2026-12-19 06:25:13 [corriendo] paso 1/4 4% Copiando archivos (paso 1 de 4) Guardando la version anterior
+2026-12-19 06:25:15 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 06:26:41 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 06:26:51 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 06:26:51 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 06:26:51 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 06:27:01 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 06:27:01 db-setup: código 0
+2026-12-19 06:27:01 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 06:27:02 migrate deploy: código 1
+2026-12-19 06:27:02 migrate falló: 18 migrations found in prisma/migrations | Applying migration `***`
+2026-12-19 06:27:02 Error en paso 2: DB_INIT_FAILED Fallaron las migraciones
+2026-12-19 06:27:02 Vuelta atras: empieza
+2026-12-19 06:27:07 Vuelta atras: se restaura la base desde la copia
+2026-12-19 06:27:08 db-setup: código 0
+2026-12-19 06:27:10 db-grants: código 0
+2026-12-19 06:27:18 Se borraron la copia previa y los programas anteriores
+2026-12-19 06:27:18 Vuelta atras: terminada
+2026-12-19 06:27:18 [error] paso 2/4 50% Preparando la base de datos (paso 2 de 4) 
+2026-12-19 06:33:10 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 06:33:10 Modo: reparar (version nueva 0.1.1, anterior 0.1.1)
+2026-12-19 06:33:10 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 06:33:51 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 06:33:52 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 06:33:52 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 06:33:52 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 06:33:56 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 06:33:56 db-setup: código 0
+2026-12-19 06:33:56 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 06:33:57 migrate deploy: código 0
+2026-12-19 06:33:57 db-grants: código 0
+2026-12-19 06:33:57 [corriendo] paso 2/4 56% Preparando la base de datos (paso 2 de 4) Cargando los datos de ejemplo
+2026-12-19 06:33:57 [corriendo] paso 2/4 60% Preparando la base de datos (paso 2 de 4) Listo
+2026-12-19 06:33:57 [corriendo] paso 3/4 62% Configurando el sistema (paso 3 de 4) Escribiendo la configuracion
+2026-12-19 06:33:57 [corriendo] paso 3/4 66% Configurando el sistema (paso 3 de 4) Registrando el programa
+2026-12-19 06:34:02 [corriendo] paso 3/4 72% Configurando el sistema (paso 3 de 4) Protegiendo el acceso
+2026-12-19 06:34:03 [corriendo] paso 3/4 76% Configurando el sistema (paso 3 de 4) Preparando la reparacion
+2026-12-19 06:34:04 [corriendo] paso 3/4 80% Configurando el sistema (paso 3 de 4) Listo
+2026-12-19 06:34:04 [corriendo] paso 4/4 82% Revisando que todo funcione (paso 4 de 4) Iniciando Kiosco
+2026-12-19 06:34:05 [corriendo] paso 4/4 92% Revisando que todo funcione (paso 4 de 4) Revisando las herramientas
+2026-12-19 06:34:05 [corriendo] paso 4/4 96% Revisando que todo funcione (paso 4 de 4) Revisando el idioma de la base
+2026-12-19 06:34:05 [ok] paso 4/4 100% Revisando que todo funcione (paso 4 de 4) 

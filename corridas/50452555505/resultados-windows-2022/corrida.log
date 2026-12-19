@@ -1,0 +1,115 @@
+[06:16:38] Corrida del grupo B - PowerShell 5.1.20348.6016 - usuario runneradmin - administrador: True
+[06:16:39] Sistema: Microsoft Windows Server 2022 Datacenter 10.0.20348 - sesión interactiva: True - sesión 
+[06:16:39] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0)
+[06:16:39] Variantes: nueva 0.1.1, rota 0.1.2
+[06:16:39] === ESCENARIO: B1. Usuario de Windows con espacios y acentos (máximo 24 min) ===
+[06:16:39]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[06:16:44]   máquina limpia: True
+[06:16:44]   nota: Usuario de Windows de prueba: "José Pérez Ñandú" (administrador, contraseña al azar)
+[06:18:51]   nota: Rutas del usuario: TEMP=C:\Users\JOSPRE~1\AppData\Local\Temp (nombre largo C:\Users\José Pérez Ñandú\AppData\Local\Temp) ESCRITORIO=C:\Users\José Pérez Ñandú\Desktop. El nombre corto 8.3 es normal en Windows.
+[06:18:51]   [OK]    %TEMP% (nombre largo) tiene espacios y acentos
+[06:18:51]   [OK]    %LOCALAPPDATA% (nombre largo) tiene espacios y acentos
+[06:18:51]   [OK]    El escritorio del usuario tiene espacios y acentos
+[06:18:51]   [OK]    La instalación como ese usuario termina con código 0
+[06:18:51]   [OK]    progreso.json dice ok (runId acentos)
+[06:18:51]   [OK]    GET /api/health ok
+[06:18:51]   [OK]    instalacion.json: fase LISTA
+[06:18:51]   [OK]    setup/status: needsSetup true
+[06:18:51]   [OK]    Servicio kiosco-db corriendo con NT SERVICE\kiosco-db
+[06:18:51]   [OK]    Servicio kiosco-api corriendo con NT SERVICE\kiosco-api
+[06:18:55]   [OK]    Kiosco.exe --captura=abriendo como ese usuario genera la imagen
+[06:18:55]   [OK]    El informe de usuario se arma en su escritorio (con acentos)
+[06:18:55]   [OK]    El informe de usuario no contiene secretos
+[06:18:55] === B1. Usuario de Windows con espacios y acentos -> paso (2.1 min) ===
+[06:18:56] === ESCENARIO: B2. Carpeta okupada (FOLDER_NOT_SAFE) (máximo 14 min) ===
+[06:18:56]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[06:19:08]   máquina limpia: True
+[06:19:08]   --- variante: Carpeta creada por un usuario estándar
+[06:20:09]   Invoke-AsUser: la tarea programada no termino (LastTaskResult=267011 estado=Ready ultimaEjecucion=11/30/1999 00:00:00); se prueba con Start-Process -Credential
+[06:20:16]   nota: Creación por el usuario estándar: creada=True 
+[06:20:16]   dueño de la carpeta creada: runnervm4wwbs\kioscoestandar
+[06:20:16]   [OK]    Carpeta creada por un usuario estándar: la carpeta quedó con el usuario estándar como dueño
+[06:20:16]   instalando en silencio: KioscoSetup.exe (runId okupada1)
+[06:20:17]   worker terminó: código 11, estado (sin progreso), 0 min
+[06:20:17]   [OK]    Carpeta creada por un usuario estándar: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[06:20:17]   [OK]    Carpeta creada por un usuario estándar: no se escribió nada en la carpeta okupada
+[06:20:17]   [OK]    Carpeta creada por un usuario estándar: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[06:20:17]   [OK]    Carpeta creada por un usuario estándar: no se registró ningún servicio
+[06:20:17]   --- variante: Carpeta con escritura para Usuarios
+[06:20:17]   instalando en silencio: KioscoSetup.exe (runId okupada2)
+[06:20:19]   worker terminó: código 11, estado (sin progreso), 0 min
+[06:20:19]   [OK]    Carpeta con escritura para Usuarios: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[06:20:19]   [OK]    Carpeta con escritura para Usuarios: no se escribió nada en la carpeta okupada
+[06:20:19]   [OK]    Carpeta con escritura para Usuarios: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[06:20:19]   [OK]    Carpeta con escritura para Usuarios: no se registró ningún servicio
+[06:20:19]   --- variante: Carpeta con un enlace (junction) adentro
+[06:20:19]   instalando en silencio: KioscoSetup.exe (runId okupada3)
+[06:20:20]   worker terminó: código 11, estado (sin progreso), 0 min
+[06:20:20]   [OK]    Carpeta con un enlace (junction) adentro: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[06:20:20]   [OK]    Carpeta con un enlace (junction) adentro: no se escribió nada en la carpeta okupada
+[06:20:20]   [OK]    Carpeta con un enlace (junction) adentro: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[06:20:20]   [OK]    Carpeta con un enlace (junction) adentro: no se registró ningún servicio
+[06:20:20]   --- variante: C:\KioscoCopias creada por un usuario estándar
+[06:21:21]   Invoke-AsUser: la tarea programada no termino (LastTaskResult=267011 estado=Ready ultimaEjecucion=11/30/1999 00:00:00); se prueba con Start-Process -Credential
+[06:21:22]   nota: Creación de C:\KioscoCopias por el usuario estándar: creada=True 
+[06:21:22]   dueño de la carpeta creada: runnervm4wwbs\kioscoestandar
+[06:21:22]   [OK]    C:\KioscoCopias creada por un usuario estándar: la carpeta quedó con el usuario estándar como dueño
+[06:21:22]   instalando en silencio: KioscoSetup.exe (runId okupada4)
+[06:21:23]   worker terminó: código 11, estado (sin progreso), 0 min
+[06:21:23]   [OK]    C:\KioscoCopias creada por un usuario estándar: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[06:21:23]   [OK]    C:\KioscoCopias creada por un usuario estándar: no se escribió nada en la carpeta okupada
+[06:21:23]   [OK]    C:\KioscoCopias creada por un usuario estándar: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[06:21:23]   [OK]    C:\KioscoCopias creada por un usuario estándar: no se registró ningún servicio
+[06:21:23] === B2. Carpeta okupada (FOLDER_NOT_SAFE) -> paso (2.5 min) ===
+[06:21:23] === ESCENARIO: B3. Instalación interrumpida y vuelta a ejecutar (máximo 28 min) ===
+[06:21:23]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[06:21:26]   máquina limpia: True
+[06:22:19]   [OK]    La instalación llegó al paso 2 (según progreso.json)
+[06:22:23]   nota: Se corta la instalación en paso 2 (32%): Preparando la base de datos (paso 2 de 4)
+[06:22:23]   proceso terminado: powershell.exe 3664
+[06:22:23]   proceso terminado: powershell.exe 5188
+[06:22:25]   nota: Después de cortar: instalacion.json fase=COPIANDO, progreso estado=corriendo
+[06:22:25]   [OK]    Quedó marcada como incompleta (no LISTA)
+[06:22:25]   UI: doble clic en KioscoSetup.exe
+[06:22:26]   UI: apareció el asistente a los 1 s
+[06:22:26]   UI: bienvenida: Bienvenido a Kiosco | La instalación anterior quedó a medias. Tus datos están a salvo. Tocá Continuar para terminarla.
+
+Windows te va a pedir permiso: tocá Sí. | Continuar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[06:22:27]   captura: B3-1-bienvenida.png
+[06:22:27]   UI: clic en "Continuar" (mensaje). La pregunta de Windows no aparece en el runner (UAC desactivado): se cuenta como 1 clic igual.
+[06:22:39]   UI: página de progreso, paso 1 de 4 (texto: paso 1 de 4)
+[06:22:40]   captura: B3-3-progreso-paso1.png
+[06:23:34]   UI: página de progreso, paso 2 de 4 (texto: paso 2 de 4)
+[06:23:35]   captura: B3-3-progreso-paso2.png
+[06:23:47]   UI: la API responde y el asistente de primer uso esta disponible a los 1.4 min
+[06:23:49]   UI: página de progreso, paso 4 de 4 (texto: no visible en UI Automation; se usa progreso.json)
+[06:23:49]   captura: B3-3-progreso-paso4.png
+[06:23:50]   captura: B3-4-final.png
+[06:23:50]   UI: casilla "Abrir Kiosco": desconocido (encontrada)
+[06:23:50]   UI: clic en el boton final (Listo)
+[06:23:51]   captura: B3-5-lanzador.png
+[06:23:56]   captura: B3-6-edge-modo-app.png
+[06:23:56]   nota: Segunda ejecución por la interfaz: 4 clics, texto de bienvenida: Bienvenido a Kiosco | La instalación anterior quedó a medias. Tus datos están a salvo. Tocá Continuar para terminarla.
+
+Windows te va a pedir permiso: tocá Sí. | Continuar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[06:23:56]   [OK]    La segunda ejecución por la interfaz llegó al final sin pedir nada más que Continuar
+[06:23:56]   [OK]    GET /api/health ok
+[06:23:56]   [OK]    instalacion.json: fase LISTA
+[06:23:56]   [OK]    progreso.json dice ok
+[06:23:56]   [OK]    setup/status: needsSetup true
+[06:23:56]   [OK]    Servicio kiosco-db corriendo
+[06:23:56]   [OK]    Servicio kiosco-api corriendo
+[06:23:56]   proceso terminado: msedge.exe 5096
+[06:23:56]   proceso terminado: msedge.exe 6564
+[06:23:56]   proceso terminado: msedge.exe 4644
+[06:23:56]   proceso terminado: msedge.exe 6696
+[06:23:56]   proceso terminado: msedge.exe 2000
+[06:23:56]   proceso terminado: msedge.exe 7372
+[06:23:56]   proceso terminado: msedge.exe 6004
+[06:23:56]   proceso terminado: msedge.exe 5428
+[06:23:56]   proceso terminado: msedge.exe 7496
+[06:23:56]   proceso terminado: msedge.exe 4936
+[06:23:56]   proceso terminado: msedge.exe 3784
+[06:23:56]   proceso terminado: msedge.exe 196
+[06:23:56] === B3. Instalación interrumpida y vuelta a ejecutar -> paso (1.5 min) ===
+[06:23:57] Fin. Resultados en D:\a\_temp\resultados
