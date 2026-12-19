@@ -2,6 +2,39 @@
 
 Lo que se agrega en cada etapa del proyecto. El plan completo está en [`docs/plan.md`](docs/plan.md).
 
+## Instalador para Windows
+
+2026-12-19. Decisiones en el [ADR 009](docs/decisiones/009-instalador-windows.md). Pendiente de la prueba en una PC con Windows (ADR 009, sección 15).
+
+### Agregado
+
+- **Un solo archivo para instalar: `KioscoSetup.exe`.** Se abre, se toca **Instalar**, Windows pide permiso (**Sí**) y al final se puede abrir Kiosco. Se ven 4 pasos de avance. No hace falta consola ni conocimientos de computación, y no se toca otro programa que ya tengas instalado.
+- **Asistente de primer uso.** Al abrir Kiosco por primera vez: el nombre del kiosco y el dueño; la carpeta donde se guardan las copias (con una explicación para Google Drive); y la **clave de recuperación** de las copias, que se imprime o se guarda en un pendrive. Para confirmar, la persona escribe los últimos 6 caracteres de la clave.
+- **Tres caminos para empezar:** importar productos desde Excel, cargar el primer producto, o probar con datos de ejemplo. Los datos de ejemplo están separados de los datos reales.
+- **Ícono "Kiosco" en el escritorio** y botón **Reparar** si Kiosco no abre. Reparar no borra datos.
+- **Actualizar** con el instalador nuevo: se guarda una copia antes y, si algo falla, se vuelve a la versión anterior.
+- **Desinstalar** desde Aplicaciones de Windows. Por defecto se conservan los datos y las copias.
+- **Acceso desde tablets y celulares**, apagado de fábrica. El dueño lo prende desde **Sistema → Configuración**, sin reiniciar la PC.
+- **Informe para soporte**: un archivo con datos técnicos, sin contraseñas ni claves.
+
+### Cambios
+
+- Las contraseñas internas de la base de datos y la clave que firma las sesiones se generan al azar en cada instalación. Ya no hace falta anotarlas en papel.
+- La carpeta de copias, la clave de las copias y el acceso desde otros dispositivos se guardan en la configuración del sistema, y no solo en el archivo de configuración.
+
+### Documentación
+
+- Hoja para el cliente: [`docs/cliente/instalar-kiosco.md`](docs/cliente/instalar-kiosco.md).
+- Manual de instalación (`docs/instalacion/`): el recuadro del inicio explica que la instalación normal es con `KioscoSetup.exe`. Las guías 01 a 13 quedan como referencia técnica para soporte. Se agrega cómo regenerar el instalador con `npm run instalador`.
+- `docs/modelo-datos.md`: columnas nuevas de la configuración y acciones nuevas de la auditoría.
+
+### Pendiente
+
+- Prueba del instalador en una PC con Windows 10 y 11 (ADR 009, sección 15).
+- Firma de código del instalador y del lanzador (ADR 009, pregunta abierta 1). Sin firma, Windows muestra "Editor desconocido".
+- Revisión de seguridad del ADR 009 (`seguridad`).
+- Datos de contacto de soporte en la hoja para el cliente.
+
 ## Etapa 8: Instalación, copias de seguridad, importación y auditoría
 
 Aprobada por el dueño el 2026-12-13 (importación y auditoría probadas; la verificación en una PC con Windows, ADR 006 sección 10, queda para antes de la entrega). Revisión final de `seguridad` sin críticos ni altos.

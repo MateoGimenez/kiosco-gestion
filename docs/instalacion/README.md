@@ -1,5 +1,10 @@
 # Instalación del sistema en la PC del kiosco (Windows)
 
+> [!IMPORTANT]
+> **Desde ahora, la instalación normal es con `KioscoSetup.exe`.** El kiosquero instala solo, sin consola ni comandos. Para entregar la hoja al cliente, usá [`docs/cliente/instalar-kiosco.md`](../cliente/instalar-kiosco.md). Las decisiones están en el [ADR 009](../decisiones/009-instalador-windows.md).
+>
+> Las guías **01 a 13** de esta carpeta quedan como **referencia técnica para soporte**: restaurar una copia, la prueba mensual y el cambio de la clave de las copias están en la [guía 10](10-restaurar-una-copia.md) (y en el ADR 009, sección 11). Para el resto, seguí una guía solo si soporte te la pide.
+
 Para: **quien instala** el sistema (el desarrollador o la persona de confianza que sigue esta guía). **No** es para el personal del kiosco: para ellos está el [manual de uso](../manual/README.md).
 
 Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC de Windows del kiosco, cómo actualizarlo, cómo restaurar una copia y qué hacer si se corta la luz. Las decisiones técnicas están en el [ADR 006](../decisiones/006-instalacion-windows-y-backups.md).
@@ -21,6 +26,22 @@ Esta carpeta explica, paso a paso, cómo dejar el sistema funcionando en la PC d
 > **Todos los comandos de instalación se corren en PowerShell como administrador**, parados en la carpeta `C:\kiosco\app`. Motivo: el archivo `.env` (con las claves) solo lo pueden leer los administradores y la cuenta del servicio.
 >
 > Para abrirla: tocá Inicio, escribí `PowerShell`, clic derecho sobre **Windows PowerShell** (o **PowerShell**) y elegí **Ejecutar como administrador**.
+
+## Para el desarrollador: regenerar `KioscoSetup.exe`
+
+Un solo comando arma el instalador desde la raíz del repositorio:
+
+```bash
+npm run instalador
+```
+
+- **En Windows:** hace falta tener **Inno Setup 7** instalado.
+- **En Linux o macOS:** hace falta **Docker**. El compilador de Inno corre dentro de un contenedor.
+- El resultado queda en `build/instalador/KioscoSetup.exe`.
+- El comando baja y verifica las piezas, compila el monorepo y arma la carpeta de la app para Windows x64. Las opciones para saltear pasos (`--skip-install`, `--skip-build`, `--skip-iscc`) están en el encabezado de `deploy/installer/build.mjs`.
+
+> [!NOTE]
+> Para la entrega a un cliente, el ADR 009 (sección 1) pide armar el instalador en un equipo Windows de CI. El comando de arriba sirve para probar en el equipo del desarrollador.
 
 ## Orden de las guías
 
