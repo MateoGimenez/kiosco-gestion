@@ -334,11 +334,21 @@ function Test-ServicioDetenidoReparar {
   foreach ($t in @('Reparar', 'Informe')) {
     $sddl = Get-SddlTarea $t
     $dacl = $sddl; $iD = $sddl.IndexOf('D:'); if ($iD -ge 0) { $dacl = $sddl.Substring($iD) }; $iS = $dacl.IndexOf('S:'); if ($iS -ge 0) { $dacl = $dacl.Substring(0, $iS) }
-    $aces = @([regex]::Matches($dacl, '\(([^)]*)\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
-    $esperado = @('A;;FA;;;BA', 'A;;FA;;;SY', 'A;;GRGX;;;BU') | Sort-Object
-    [void](Check ('Descriptor de seguridad de la tarea \Kiosco\' + $t) (($aces -join ',') -eq ($esperado -join ',')) ('sddl=' + $sddl + ' ' + $script:UltimoSddlInfo))
+    $aces = @([regex]::Matches($dacl, '\(([^)]*)\)') | ForEach-Object { $_.Groups[1].Value })
+    # Windows guarda GRGX ya traducido (0x1200a9) y suma permisos heredados de la carpeta \Kiosco y uno de lectura para
+    # SYSTEM. Lo que importa (ADR 009 sección 10): Usuarios (BU) tiene SOLO leer y ejecutar, y ninguna otra cuenta que no
+    # sea Administradores o SYSTEM tiene permisos.
+    $soloLectura = @('GRGX', 'GR', 'GX', '0x1200a9', '0x120089', 'FR', 'FX')
+    $buOk = @($aces | Where-Object { $_ -match ';;;BU$' }).Count -ge 1
+    $ajenos = @($aces | Where-Object {
+        $partes = $_ -split ';'
+        $quien = $partes[5]; $derechos = $partes[2]
+        ($quien -notin @('BA', 'SY')) -and -not ($quien -eq 'BU' -and $derechos -in $soloLectura)
+      })
+    [void](Check ('Descriptor de seguridad de la tarea \Kiosco\' + $t + ': Usuarios solo leen y ejecutan') ($buOk -and $ajenos.Count -eq 0) ('sddl=' + $sddl + ' ajenos=' + ($ajenos -join ',') + ' ' + $script:UltimoSddlInfo))
     $task = Get-ScheduledTask -TaskPath '\Kiosco\' -TaskName $t -ErrorAction SilentlyContinue
-    [void](Check ('La tarea ' + $t + ' corre como SYSTEM sin disparadores') ($task -and ([string]$task.Principal.UserId -match 'SYSTEM|S-1-5-18') -and (@($task.Triggers | Where-Object { $_ } | Measure-Object).Count -eq 0)) ('usuario=' + $(if ($task) { $task.Principal.UserId } else { 'no existe' })))
+    $disparadores = if ($task) { ($task.Triggers | Measure-Object).Count } else { -1 }
+    [void](Check ('La tarea ' + $t + ' corre como SYSTEM sin disparadores') ($task -and ([string]$task.Principal.UserId -match 'SYSTEM|S-1-5-18') -and $disparadores -eq 0) ('usuario=' + $(if ($task) { $task.Principal.UserId } else { 'no existe' }) + ' disparadores=' + $disparadores))
   }
   # Usuario estándar: puede ejecutar la tarea pero no modificarla.
   try {
