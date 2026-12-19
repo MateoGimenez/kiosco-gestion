@@ -472,6 +472,7 @@ begin
   else if N = 19 then Result := 'INTERRUPTED'
   else if N = 20 then Result := 'DB_INIT_FAILED'
   else if N = 21 then Result := 'START_FAILED'
+  else if N = 22 then Result := 'UPDATE_ROLLBACK_FAILED'
   else if N >= 100 then begin Result := 'DISK_SPACE'; Extra := IntToStr(N - 100); end;
 end;
 

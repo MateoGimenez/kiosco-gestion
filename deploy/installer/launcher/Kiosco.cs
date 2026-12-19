@@ -366,7 +366,7 @@ namespace KioscoLauncher
             {
                 string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kiosco", "Edge");
                 var psi = new ProcessStartInfo(edge,
-                    "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check");
+                    "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --disable-features=Translate,msEdgeTranslate");
                 psi.UseShellExecute = false;
                 Process.Start(psi);
                 Log.Write("Edge abierto");

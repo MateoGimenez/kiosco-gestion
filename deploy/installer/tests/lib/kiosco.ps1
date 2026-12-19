@@ -49,8 +49,8 @@ function Get-VersionExe {
   param([string]$Exe)
   try {
     $v = (Get-Item -LiteralPath $Exe).VersionInfo
-    $parts = ([string]$v.FileVersion).Split('.')
-    if ($parts.Count -ge 3) { return ($parts[0] + '.' + $parts[1] + '.' + $parts[2]) }
+    $parts = ([string]$v.FileVersion).Trim().Split('.') | ForEach-Object { $_.Trim() }
+    if (@($parts).Count -ge 3) { return ($parts[0] + '.' + $parts[1] + '.' + $parts[2]) }
   } catch { }
   return ''
 }
@@ -171,12 +171,22 @@ function Get-LecturaDeUsuarios {
 }
 
 function Get-SddlTarea {
+  # Descriptor de seguridad por COM (Schedule.Service). Se prueban varios juegos de banderas y se anota qué devolvió.
   param([string]$Nombre)
+  $script:UltimoSddlInfo = ''
   try {
     $svc = New-Object -ComObject Schedule.Service
     $svc.Connect()
-    return [string]$svc.GetFolder('\Kiosco').GetTask($Nombre).GetSecurityDescriptor(0)
-  } catch { return '' }
+    $t = $svc.GetFolder('\Kiosco').GetTask($Nombre)
+    foreach ($f in @(0xF, 4, 0)) {
+      try {
+        $x = [string]$t.GetSecurityDescriptor($f)
+        $script:UltimoSddlInfo += ('flags ' + $f + ' -> "' + $x + '"; ')
+        if ($x) { return $x }
+      } catch { $script:UltimoSddlInfo += ('flags ' + $f + ' fallo: ' + $_.Exception.Message + '; ') }
+    }
+  } catch { $script:UltimoSddlInfo = 'COM fallo: ' + $_.Exception.Message }
+  return ''
 }
 
 # ---------------------------------------------------------------- API con sesión
@@ -327,6 +337,7 @@ function Remove-UsuarioLocal {
 # Corre un texto de PowerShell como ese usuario (tarea programada con su contraseña, perfil cargado).
 # Dentro del texto se puede usar: Salida 'algo' (deja líneas que se devuelven al terminar). $null = no terminó.
 $script:UltimoAsUser = ''
+$script:UltimoSddlInfo = ''
 function Invoke-AsUser {
   param($Usuario, [string]$Texto, [switch]$Elevado, [int]$TimeoutSec = 900)
   Initialize-CiDir

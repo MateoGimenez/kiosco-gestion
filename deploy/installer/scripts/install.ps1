@@ -40,7 +40,7 @@ $script:Paso = 1
 $script:Pct = 0
 $script:PuedeEscribir = $false
 # Códigos de salida de la Fase Previa (el instalador los traduce a mensajes cuando todavía no se escribió nada).
-$script:CodigosSalida = @{ FOLDER_NOT_SAFE = 11; MANUAL_INSTALL_FOUND = 12; DISK_SPACE = 13; DOWNGRADE = 14; DATA_WITHOUT_SECRETS = 15; UPDATE_ROLLED_BACK = 16; UAC_DENIED = 17; NO_FREE_PORT = 18; INTERRUPTED = 19; DB_INIT_FAILED = 20; START_FAILED = 21 }
+$script:CodigosSalida = @{ FOLDER_NOT_SAFE = 11; MANUAL_INSTALL_FOUND = 12; DISK_SPACE = 13; DOWNGRADE = 14; DATA_WITHOUT_SECRETS = 15; UPDATE_ROLLED_BACK = 16; UAC_DENIED = 17; NO_FREE_PORT = 18; INTERRUPTED = 19; DB_INIT_FAILED = 20; START_FAILED = 21; UPDATE_ROLLBACK_FAILED = 22 }
 
 function Set-P {
   param([int]$Paso, [int]$Pct, [string]$Detalle = '')
@@ -465,8 +465,13 @@ function Invoke-Instalar {
     $info = Get-KioscoErrorInfo $_ $(if ($script:Paso -ge 3) { 'START_FAILED' } else { 'DB_INIT_FAILED' })
     Write-Paso ("Error en paso $($script:Paso): $($info.Codigo) $(ConvertTo-Redacted $info.Detalle)")
     if ($modo -eq 'actualizar') {
-      $codigo = Invoke-Rollback -VersionAnterior $versionAnterior -Migro $migro
+      # El resultado va por variable de script: la salida de la función puede traer ruido de otros comandos.
+      $script:ResultadoRollback = 'UPDATE_ROLLBACK_FAILED'
+      Invoke-Rollback -VersionAnterior $versionAnterior -Migro $migro | Out-Null
+      $codigo = [string]$script:ResultadoRollback
       Set-Fallo $codigo
+      if ($codigo -eq 'UPDATE_ROLLED_BACK') { exit 16 }
+      exit 22
     } else {
       if ($info.Codigo -eq 'START_FAILED' -or $script:Paso -ge 3) { Write-InstalacionJson -P $P -Fase 'INCOMPLETA' -Version $Version -ApiPort 0 -RunId $RunId -Extra @{ modo = $modo } }
       Set-Fallo $info.Codigo $info.Extra
@@ -521,10 +526,12 @@ function Invoke-Rollback {
     try { Set-ItemProperty -LiteralPath $script:UninstallKey -Name DisplayVersion -Value $VersionAnterior } catch { }
     Remove-UpdateLeftovers
     Write-Paso 'Vuelta atras: terminada'
-    return 'UPDATE_ROLLED_BACK'
+    $script:ResultadoRollback = 'UPDATE_ROLLED_BACK'
+    return
   } catch {
     Write-Paso ('Vuelta atras fallo: ' + (ConvertTo-Redacted $_.Exception.Message))
-    return 'UPDATE_ROLLBACK_FAILED'
+    $script:ResultadoRollback = 'UPDATE_ROLLBACK_FAILED'
+    return
   }
 }
 

@@ -231,7 +231,7 @@ function Get-FotoDatos {
   param($Cli, [string]$Nombre)
   $inst = Get-Instalacion
   return @{
-    Version = [string](Get-Prop $inst 'version' ''); Api = [int](Get-Prop $inst 'apiPort' 0); Db = [int](Get-Prop $inst 'dbPort' 0)
+    Version = ([string](Get-Prop $inst 'version' '')).Trim(); Api = [int](Get-Prop $inst 'apiPort' 0); Db = [int](Get-Prop $inst 'dbPort' 0)
     Config = (Get-PuertosConfig); Secretos = (Get-HashArchivo (Join-Path $script:PD 'secretos\secretos.json'))
     Ventas = (Get-CantidadVentas $Cli); Producto = (Test-ProductoExiste -Cliente $Cli -Nombre $Nombre)
   }
@@ -282,8 +282,7 @@ function Test-ActualizacionConDatos {
   [void](Check 'GET /api/health ok después de actualizar' ($p2 -gt 0 -and (Wait-Until -TimeoutSec 60 -Condicion { Test-Health -Port $p2 })))
   [void](Check 'La actualización no abrió ventanas ni preguntó nada (modo silencioso)' ($null -eq (Find-VentanaAsistente)))
   Test-DatosIguales -Antes $antes -Nombre $nombre -Port $p2
-  $dumpOk = Test-Path -LiteralPath (Join-Path $script:PD 'actualizacion\kiosco.dump')
-  [void](Check 'Quedó la copia previa a actualizar (actualizacion\kiosco.dump)' $dumpOk)
+  [void](Check 'Al terminar bien la actualización se borraron actualizacion\kiosco.dump y actualizacion\anterior' ((-not (Test-Path -LiteralPath (Join-Path $script:PD 'actualizacion\kiosco.dump'))) -and (-not (Test-Path -LiteralPath (Join-Path $script:PD 'actualizacion\anterior')))))
 
   # 4b: actualización con migración que falla: vuelta atrás.
   if (-not (Test-Path -LiteralPath $script:Ctx.SetupRota)) { Stop-NoSePudo ('No está KioscoSetup-rota.exe (' + $script:Ctx.SetupRota + '): se probó solo la actualización buena.') }
@@ -297,6 +296,7 @@ function Test-ActualizacionConDatos {
   $p3 = Get-ApiPort
   [void](Check 'La versión anterior abre (health ok)' ($p3 -gt 0 -and (Wait-Until -TimeoutSec 90 -Condicion { Test-Health -Port $p3 })))
   Test-DatosIguales -Antes $antes2 -Nombre $nombre -Port $p3
+  [void](Check 'Después de la vuelta atrás tampoco quedan actualizacion\kiosco.dump ni actualizacion\anterior' ((-not (Test-Path -LiteralPath (Join-Path $script:PD 'actualizacion\kiosco.dump'))) -and (-not (Test-Path -LiteralPath (Join-Path $script:PD 'actualizacion\anterior')))))
   # La base fallida no tiene que quedar.
   try {
     $sec = Read-J (Join-Path $script:PD 'secretos\secretos.json')
@@ -333,11 +333,12 @@ function Test-ServicioDetenidoReparar {
   # Descriptor de seguridad de las dos tareas: exactamente los tres permisos de ADR 009 sección 10.
   foreach ($t in @('Reparar', 'Informe')) {
     $sddl = Get-SddlTarea $t
-    $aces = @([regex]::Matches($sddl, '\(([^)]*)\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+    $dacl = $sddl; $iD = $sddl.IndexOf('D:'); if ($iD -ge 0) { $dacl = $sddl.Substring($iD) }; $iS = $dacl.IndexOf('S:'); if ($iS -ge 0) { $dacl = $dacl.Substring(0, $iS) }
+    $aces = @([regex]::Matches($dacl, '\(([^)]*)\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
     $esperado = @('A;;FA;;;BA', 'A;;FA;;;SY', 'A;;GRGX;;;BU') | Sort-Object
-    [void](Check ('Descriptor de seguridad de la tarea \Kiosco\' + $t) (($aces -join ',') -eq ($esperado -join ',')) ('sddl=' + $sddl))
+    [void](Check ('Descriptor de seguridad de la tarea \Kiosco\' + $t) (($aces -join ',') -eq ($esperado -join ',')) ('sddl=' + $sddl + ' ' + $script:UltimoSddlInfo))
     $task = Get-ScheduledTask -TaskPath '\Kiosco\' -TaskName $t -ErrorAction SilentlyContinue
-    [void](Check ('La tarea ' + $t + ' corre como SYSTEM sin disparadores') ($task -and ([string]$task.Principal.UserId -match 'SYSTEM|S-1-5-18') -and @($task.Triggers).Count -eq 0) ('usuario=' + $(if ($task) { $task.Principal.UserId } else { 'no existe' })))
+    [void](Check ('La tarea ' + $t + ' corre como SYSTEM sin disparadores') ($task -and ([string]$task.Principal.UserId -match 'SYSTEM|S-1-5-18') -and (@($task.Triggers | Where-Object { $_ } | Measure-Object).Count -eq 0)) ('usuario=' + $(if ($task) { $task.Principal.UserId } else { 'no existe' })))
   }
   # Usuario estándar: puede ejecutar la tarea pero no modificarla.
   try {

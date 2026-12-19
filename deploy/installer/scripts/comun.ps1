@@ -102,6 +102,7 @@ function Get-KioscoErrorTexts {
     UPDATE_ROLLBACK_FAILED = @('No se pudo actualizar ni volver a la versión anterior.', 'Tus datos están guardados en una copia hecha antes de empezar.', 'No borres nada y llamá a soporte.')
     REPAIR_FAILED = @('No pudimos arreglarlo solos.', 'Tus datos no se tocaron.', 'Guardá el informe y mandáselo a soporte.')
   }
+  $Codigo = [string]@($Codigo)[-1]
   if (-not $t.ContainsKey($Codigo)) { $Codigo = 'START_FAILED' }
   $v = $t[$Codigo]
   return @{ codigo = $Codigo; quePaso = $v[0]; datosASalvo = $v[1]; queHacer = $v[2]; extra = $Extra }
