@@ -337,9 +337,13 @@ begin
   else
   begin
     ReadInstalled;
-    if DirExists('C:\kiosco') then Code := 'MANUAL_INSTALL_FOUND'
-    else if RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Services\kiosco-api', 'ImagePath', Img) and
-            (Pos('c:\kiosco\', Lowercase(Img)) > 0) then Code := 'MANUAL_INSTALL_FOUND'
+    if FileExists('C:\kiosco\app\apps\api\dist\server.mjs') or DirExists('C:\kiosco\data\uploads') or DirExists('C:\kiosco\data\backup-tmp') or
+       (RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Services\kiosco-api', 'ImagePath', Img) and (Pos('c:\kiosco\', Lowercase(Img)) > 0)) then
+    begin
+      // Solo una instalación manual de verdad frena (ADR 006 1.1); una carpeta C:\kiosco con otra cosa, no.
+      Code := 'MANUAL_INSTALL_FOUND';
+      Log('MANUAL_INSTALL_FOUND: hay datos o programas de una instalación manual en C:\kiosco (o el servicio kiosco-api apunta ahí)');
+    end
     else if Modo = 'bajar' then
     begin
       Code := 'DOWNGRADE';

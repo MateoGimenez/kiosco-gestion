@@ -163,7 +163,7 @@ class ZipFile {
       let off = cd.readUInt32LE(p + 42);
       const name = cd.toString('utf8', p + 46, p + 46 + nlen);
       // Campo extra zip64 (lo usan los .conda): reemplaza, en orden, los valores que valen 0xFFFFFFFF.
-      for (let x = p + 46 + nlen, end = x + xlen; x + 4 <= end;) {
+      for (let x = p + 46 + nlen, end = x + xlen; x + 4 <= end; ) {
         const id = cd.readUInt16LE(x),
           len = cd.readUInt16LE(x + 2);
         if (id === 1) {
@@ -279,7 +279,7 @@ function readVcRuntime(condaPath) {
   const tar = zstdDecompressSync(z.read(pkgName));
   z.close();
   const out = {};
-  for (let p = 0; p + 512 <= tar.length;) {
+  for (let p = 0; p + 512 <= tar.length; ) {
     const hdr = tar.subarray(p, p + 512);
     if (hdr.every((b) => b === 0)) break;
     let name = hdr.toString('utf8', 0, 100).replace(/\0.*$/, '');

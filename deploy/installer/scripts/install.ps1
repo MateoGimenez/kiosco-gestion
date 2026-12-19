@@ -129,12 +129,18 @@ function Invoke-Previa {
 
   # Instalación manual vieja (decisión f: no se migra).
   $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\kiosco-api'
-  $manual = Test-Path -LiteralPath 'C:\kiosco'
-  if (-not $manual -and (Test-Path -LiteralPath $svcKey)) {
+  # Solo frena una instalación manual de verdad (ADR 006 1.1): la API compilada, los datos de la instalación manual o un
+  # servicio kiosco-api que apunta a C:\kiosco\. Una carpeta C:\kiosco con otra cosa no frena.
+  $manual = $false
+  $motivoManual = ''
+  if (Test-Path -LiteralPath 'C:\kiosco\app\apps\api\dist\server.mjs') { $manual = $true; $motivoManual = 'existe C:\kiosco\app\apps\api\dist\server.mjs' }
+  elseif (Test-Path -LiteralPath 'C:\kiosco\data\uploads') { $manual = $true; $motivoManual = 'existe C:\kiosco\data\uploads' }
+  elseif (Test-Path -LiteralPath 'C:\kiosco\data\backup-tmp') { $manual = $true; $motivoManual = 'existe C:\kiosco\data\backup-tmp' }
+  elseif (Test-Path -LiteralPath $svcKey) {
     $img = [string](Get-ItemProperty -LiteralPath $svcKey -ErrorAction SilentlyContinue).ImagePath
-    if ($img -match '(?i)^"?c:\\kiosco\\') { $manual = $true }
+    if ($img -match '(?i)^"?c:\\kiosco\\') { $manual = $true; $motivoManual = 'el servicio kiosco-api apunta a C:\kiosco\' }
   }
-  if ($manual) { Stop-Kiosco 'MANUAL_INSTALL_FOUND' '' 'existe C:\kiosco o el servicio kiosco-api apunta ahi' }
+  if ($manual) { Stop-Kiosco 'MANUAL_INSTALL_FOUND' '' $motivoManual }
 
   # Carpetas de otros: se revisan ANTES de escribir nada (ADR 009 "Para seguridad" 1).
   foreach ($d in @($P.Data, $P.Copias)) { if (-not (Test-FolderSafe $d)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "${d}: $($script:MotivoUltimo)" } }
