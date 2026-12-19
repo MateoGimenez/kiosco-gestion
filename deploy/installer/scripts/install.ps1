@@ -19,7 +19,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'comun.ps1')
 Set-Location -LiteralPath $env:SystemRoot
 
-if ($InstallDir -eq '') { $InstallDir = Join-Path $env:ProgramFiles 'Kiosco' }
+if ($InstallDir -eq '') { $InstallDir = Join-Path $script:ProgFiles 'Kiosco' }
 $P = Get-KioscoPaths -InstallDir $InstallDir
 $piezas = Read-JsonFile (Join-Path $PSScriptRoot 'piezas.json')
 if ($Version -eq '') { $Version = [string](Get-Prop $piezas 'version' '0.0.0') }
@@ -97,9 +97,9 @@ function Invoke-Previa {
   $script:Mutex = $mutex
 
   # Programas solo bajo Program Files: así heredan "solo administradores escriben".
-  $pf = $env:ProgramFiles.TrimEnd('\') + '\'
-  if (-not ($P.Install.TrimEnd('\') + '\').StartsWith($pf, [StringComparison]::OrdinalIgnoreCase)) { Stop-Kiosco 'FOLDER_NOT_SAFE' }
-  if (Test-Path -LiteralPath $P.Install) { if (Test-ReparsePoint $P.Install) { Stop-Kiosco 'FOLDER_NOT_SAFE' } }
+  $pf = $script:ProgFiles.TrimEnd('\') + '\'
+  if (-not ($P.Install.TrimEnd('\') + '\').StartsWith($pf, [StringComparison]::OrdinalIgnoreCase)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "la carpeta de programas $($P.Install) no esta dentro de $pf" }
+  if (Test-Path -LiteralPath $P.Install) { if (Test-ReparsePoint $P.Install) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$($P.Install) es un enlace" } }
 
   # Instalación manual vieja (decisión f: no se migra).
   $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\kiosco-api'
@@ -108,12 +108,12 @@ function Invoke-Previa {
     $img = [string](Get-ItemProperty -LiteralPath $svcKey -ErrorAction SilentlyContinue).ImagePath
     if ($img -match '(?i)^"?c:\\kiosco\\') { $manual = $true }
   }
-  if ($manual) { Stop-Kiosco 'MANUAL_INSTALL_FOUND' }
+  if ($manual) { Stop-Kiosco 'MANUAL_INSTALL_FOUND' '' 'existe C:\kiosco o el servicio kiosco-api apunta ahi' }
 
   # Carpetas de otros: se revisan ANTES de escribir nada (ADR 009 "Para seguridad" 1).
-  foreach ($d in @($P.Data, $P.Copias)) { if (-not (Test-FolderSafe $d)) { Stop-Kiosco 'FOLDER_NOT_SAFE' } }
-  if ((Test-Path -LiteralPath $P.Install) -and (Test-Path -LiteralPath $P.Install -PathType Container) -and -not (Test-FolderSafe $P.Install)) { Stop-Kiosco 'FOLDER_NOT_SAFE' }
-  if ((Test-Path -LiteralPath (Join-Path $P.Db 'PG_VERSION')) -and -not (Test-Path -LiteralPath $P.SecretosJson)) { Stop-Kiosco 'DATA_WITHOUT_SECRETS' }
+  foreach ($d in @($P.Data, $P.Copias)) { if (-not (Test-FolderSafe $d)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "${d}: $($script:MotivoUltimo)" } }
+  if ((Test-Path -LiteralPath $P.Install) -and (Test-Path -LiteralPath $P.Install -PathType Container) -and -not (Test-FolderSafe $P.Install)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$($P.Install): $($script:MotivoUltimo)" }
+  if ((Test-Path -LiteralPath (Join-Path $P.Db 'PG_VERSION')) -and -not (Test-Path -LiteralPath $P.SecretosJson)) { Stop-Kiosco 'DATA_WITHOUT_SECRETS' '' 'hay db sin secretos.json' }
 
   # Espacio: 2 GB (al actualizar, 2 GB + 2 veces la base).
   $prev = if (Test-Path -LiteralPath $P.Estado) { Get-InstalledState $P } else { $null }

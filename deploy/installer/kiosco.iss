@@ -43,6 +43,8 @@ SetupLogging=yes
 ; Sin permisos al arrancar; el worker se relanza con /ALLUSERS y pide permiso a Windows una sola vez.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
+; Instalador de 64 bits: los PowerShell, sc.exe y rutas ({sys}, Program Files) son los nativos, sin WOW64.
+SetupArchitecture=x64
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -231,6 +233,11 @@ begin
     if X < Y then begin Result := -1; Exit; end;
     if X > Y then begin Result := 1; Exit; end;
   end;
+end;
+
+function WorkerLogPath: String;
+begin
+  Result := ExpandConstant('{tmp}') + '\kiosco-worker.log';
 end;
 
 function MakeRunId: String;
@@ -475,7 +482,7 @@ begin
   RunId := MakeRunId;
   ResFile := ExpandConstant('{tmp}') + '\worker.res';
   DeleteFile(ResFile);
-  Args := '/ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=' + RunId;
+  Args := '/ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=' + RunId + ' /LOG="' + WorkerLogPath + '"';
   if AdvChanged then
   begin
     if AdvDir <> '' then Args := Args + ' /DIR="' + AdvDir + '"';
@@ -723,7 +730,12 @@ begin
   ExtractTemporaryFile('install.ps1');
   ExtractTemporaryFile('piezas.json');
   Rc := RunInstallScript(ExpandConstant('{tmp}') + '\install.ps1', 'Previa');
-  if Rc <> 0 then ExitProcess(Rc);
+  if Rc <> 0 then
+  begin
+    // El motivo concreto (qué carpeta o chequeo, sin secretos) queda en el registro de Inno.
+    Log('install.ps1 -Fase Previa terminó con código ' + IntToStr(Rc) + '. Motivo: ' + ReadText(ExpandConstant('{tmp}') + '\motivo.txt'));
+    ExitProcess(Rc);
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

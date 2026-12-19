@@ -11,6 +11,9 @@ $script:EnDash = [string][char]0x2013
 $script:NombreBaseServicio = 'Kiosco ' + $script:EnDash + ' Base de datos'
 $script:NombreApiServicio  = 'Kiosco ' + $script:EnDash + ' Sistema de gesti' + [char]0xF3 + 'n'
 $script:NombreFirewall = 'Kiosco ' + $script:EnDash + ' tablets y celulares del local'
+# Program Files de 64 bits aunque el proceso que llama sea de 32 bits (WOW64).
+$script:ProgFiles = $env:ProgramW6432
+if (-not $script:ProgFiles) { $script:ProgFiles = $env:ProgramFiles }
 $script:UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C2D7A-8B3E-4C59-9A1D-0E2F4B6C8D10}_is1'
 
 function Get-KioscoPaths {
@@ -18,7 +21,7 @@ function Get-KioscoPaths {
   if ($InstallDir -eq '') {
     # Los scripts viven en <InstallDir>\scripts
     $InstallDir = Split-Path -Parent $PSScriptRoot
-    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'node'))) { $InstallDir = Join-Path $env:ProgramFiles 'Kiosco' }
+    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'node'))) { $InstallDir = Join-Path $script:ProgFiles 'Kiosco' }
   }
   $pd = Join-Path $env:ProgramData 'Kiosco'
   $p = [ordered]@{
@@ -60,7 +63,14 @@ function Test-IsAdmin {
 # ---------------------------------------------------------------- errores con código
 # Las funciones lanzan "KIOSCO_ERR|CODIGO|extra"; el que las llama lo convierte con Get-KioscoErrorInfo.
 function Stop-Kiosco {
-  param([string]$Codigo, [string]$Extra = '')
+  param([string]$Codigo, [string]$Extra = '', [string]$Motivo = '')
+  # Diagnóstico: motivo concreto (qué chequeo o carpeta; sin secretos) a la salida estándar y a motivo.txt junto al script.
+  $cs = Get-PSCallStack
+  $donde = ''
+  if ($cs.Count -gt 1) { $donde = ' [{0}:{1}]' -f (Split-Path -Leaf ([string]$cs[1].ScriptName)), $cs[1].ScriptLineNumber }
+  $m = "$Codigo $Motivo$donde".Trim()
+  Write-Output "MOTIVO: $m"
+  try { [IO.File]::AppendAllText((Join-Path $PSScriptRoot 'motivo.txt'), $m + [Environment]::NewLine, (New-Object Text.UTF8Encoding($false))) } catch { }
   throw "KIOSCO_ERR|$Codigo|$Extra"
 }
 
@@ -248,13 +258,14 @@ function Test-TreeHasLinks {
 # y no hay enlaces adentro (ADR 009 sección 2 y "Para seguridad" 1). Las cuentas de servicio propias se aceptan.
 function Test-FolderSafe {
   param([string]$Path)
+  $script:MotivoUltimo = ''
   if (-not (Test-Path -LiteralPath $Path)) { return $true }
   try {
-    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
-    if (Test-TreeHasLinks $Path) { return $false }
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { $script:MotivoUltimo = "$Path no es una carpeta"; return $false }
+    if (Test-TreeHasLinks $Path) { $script:MotivoUltimo = "$Path tiene enlaces"; return $false }
     $acl = Get-Acl -LiteralPath $Path
     $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
-    if ($owner -ne 'S-1-5-32-544' -and $owner -ne 'S-1-5-18' -and $owner -ne 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464') { return $false }
+    if ($owner -ne 'S-1-5-32-544' -and $owner -ne 'S-1-5-18' -and $owner -ne 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464') { $script:MotivoUltimo = "$Path tiene due$([char]0xF1)o $owner"; return $false }
     $writeBits = [int][Security.AccessControl.FileSystemRights]::WriteData -bor [int][Security.AccessControl.FileSystemRights]::AppendData `
       -bor [int][Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [int][Security.AccessControl.FileSystemRights]::Delete `
       -bor [int][Security.AccessControl.FileSystemRights]::ChangePermissions -bor [int][Security.AccessControl.FileSystemRights]::TakeOwnership
@@ -265,10 +276,11 @@ function Test-FolderSafe {
       $sid = $ace.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
       if ($sid -eq 'S-1-5-18' -or $sid -eq 'S-1-5-32-544' -or $sid -eq 'S-1-3-0') { continue }
       if ($sid -like 'S-1-5-80-*') { continue }   # cuentas de servicio (kiosco-api, kiosco-db, TrustedInstaller)
+      $script:MotivoUltimo = "$Path permite escribir a $sid"
       return $false
     }
     return $true
-  } catch { return $false }
+  } catch { $script:MotivoUltimo = "$Path error: $($_.Exception.Message)"; return $false }
 }
 
 # Crea una carpeta que NACE con el descriptor de seguridad pedido (sin herencia): no hay ventana en la que otro pueda entrar.
