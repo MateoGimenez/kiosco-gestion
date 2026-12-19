@@ -19,6 +19,7 @@ function Set-Rep {
 
 function Set-PortInFile {
   param([string]$Path, [string]$Pattern, [string]$Replacement)
+  if (Test-ReparsePoint $Path) { throw "$Path es un enlace" }
   $txt = [IO.File]::ReadAllText($Path)
   $new = [regex]::Replace($txt, $Pattern, $Replacement)
   if ($new -ne $txt) { [IO.File]::WriteAllText($Path, $new, (New-Object Text.UTF8Encoding($false))) }

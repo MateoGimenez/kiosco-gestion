@@ -20,6 +20,19 @@ Set-StrictMode -Version Latest
 Set-Location -LiteralPath $env:SystemRoot
 
 if ($InstallDir -eq '') { $InstallDir = Join-Path $script:ProgFiles 'Kiosco' }
+# El instalador visible no es de fiar: todo lo que llega por parámetros se valida acá (ADR 009 "Para seguridad").
+function Stop-Parametro {
+  param([string]$Motivo)
+  $motivoFile = Join-Path $PSScriptRoot 'motivo.txt'
+  try { [IO.File]::AppendAllText($motivoFile, "FOLDER_NOT_SAFE $Motivo`r`n", (New-Object Text.UTF8Encoding($false))) } catch { }
+  exit 11
+}
+if ($RunId -notmatch '^[A-Za-z0-9-]{1,40}$') { Stop-Parametro 'RunId invalido' }
+foreach ($n in @($ApiPort, $DbPort)) { if ($n -ne 0 -and ($n -lt 1024 -or $n -gt 65000)) { Stop-Parametro 'puerto fuera de rango' } }
+if ($InstallDir -match '\.\.|~|^\\\\' -or $InstallDir -notmatch '^[A-Za-z]:\\') { Stop-Parametro "carpeta de programas invalida: $InstallDir" }
+try { $InstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\') } catch { Stop-Parametro 'carpeta de programas ilegible' }
+$pfCheck = $script:ProgFiles.TrimEnd('\') + '\'
+if (-not ($InstallDir + '\').StartsWith($pfCheck, [StringComparison]::OrdinalIgnoreCase)) { Stop-Parametro "la carpeta de programas $InstallDir no esta dentro de $pfCheck" }
 $P = Get-KioscoPaths -InstallDir $InstallDir
 $piezas = Read-JsonFile (Join-Path $PSScriptRoot 'piezas.json')
 if ($Version -eq '') { $Version = [string](Get-Prop $piezas 'version' '0.0.0') }
@@ -136,8 +149,10 @@ function Invoke-Previa {
     } elseif ((Get-Prop $prev 'modo' '') -eq 'actualizar') { $modo = 'actualizar' }
     else { $modo = 'continuar' }
   }
-  # Carpetas de datos: la raíz NACE sin herencia; después el resto (sin enlaces).
+  # Carpetas de datos: la raíz NACE sin herencia; después el resto (sin enlaces). Copias se crea (o se revalida) acá mismo,
+  # justo después de revisarla, para que no quede un hueco hasta la fase siguiente.
   New-LockedDirectory $P.Data
+  New-LockedDirectory $P.Copias
   foreach ($d in @($P.Estado, $P.Informes, $P.Logs, $P.Config, $P.Secretos, $P.Actualizacion)) { New-SafeSubfolder $d }
   Set-FolderAcl -Path $P.Secretos -Rules @("$($script:SidAdmin):(OI)(CI)F", "$($script:SidSystem):(OI)(CI)F")
   Set-FolderAcl -Path $P.Estado -Rules @("$($script:SidAdmin):(OI)(CI)F", "$($script:SidSystem):(OI)(CI)F", "$($script:SidUsers):(OI)(CI)RX")
@@ -208,6 +223,16 @@ function Invoke-ActualizarPrevia {
 }
 
 # ---------------------------------------------------------------- Fase Instalar
+# M5: la copia en claro (kiosco.dump) y los programas viejos se borran apenas la actualización sale bien (o se vuelve atrás bien).
+# Solo se conservan si la vuelta atrás falló (UPDATE_ROLLBACK_FAILED): ahí soporte los necesita.
+function Remove-UpdateLeftovers {
+  try {
+    Remove-Item -LiteralPath (Join-Path $P.Actualizacion 'kiosco.dump') -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $P.Anterior) { if (-not (Test-TreeHasLinks $P.Anterior)) { Remove-Item -LiteralPath $P.Anterior -Recurse -Force -ErrorAction SilentlyContinue } }
+    Write-Paso 'Se borraron la copia previa y los programas anteriores'
+  } catch { Write-Paso ('No se pudieron borrar los restos de la actualizacion: ' + $_.Exception.Message) }
+}
+
 function Resolve-Ports {
   $envOld = Read-EnvFile $P.EnvFile
   $oldDb = 0
@@ -352,7 +377,7 @@ function Invoke-Instalar {
     # ---- Paso 1: carpetas y permisos (los archivos ya los copió el instalador)
     Set-P 1 20 'Preparando carpetas'
     foreach ($d in @($P.Uploads, $P.BackupTmp, $P.Restaurar, $P.Logs, $P.Config, $P.Secretos, $P.Actualizacion, $P.Informes, (Join-Path $P.Data 'demo'), $P.DemoUploads)) { New-SafeSubfolder $d }
-    if (-not (Test-Path -LiteralPath $P.Copias)) { New-LockedDirectory $P.Copias }
+    if (-not (Test-FolderSafe $P.Install)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$($P.Install): $($script:MotivoUltimo)" }
     foreach ($f in @($P.Node, (Join-Path $P.PgBin 'postgres.exe'), (Join-Path $P.Winsw 'kiosco-api.exe'), (Join-Path $P.Api 'dist\server.mjs'))) {
       if (-not (Test-Path -LiteralPath $f)) { throw "Falta $f" }
     }
@@ -421,6 +446,7 @@ function Invoke-Instalar {
     if (($regional -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1).Trim() -ne 'true,true') { throw 'La verificacion regional fallo' }
     Remove-Item -LiteralPath (Join-Path $P.Actualizacion 'estado.json') -Force -ErrorAction SilentlyContinue
     Write-InstalacionJson -P $P -Fase 'LISTA' -Version $Version -ApiPort $ports.api -RunId $RunId -Extra @{ dbPort = $ports.db; demoPort = $ports.demo; remotePort = $ports.remote; modo = $modo; installDir = $P.Install }
+    if ($modo -eq 'actualizar') { Remove-UpdateLeftovers }
     Set-Progreso -RunId $RunId -Estado 'ok' -Paso 4 -Mensaje $script:PasoMensajes[4] -Porcentaje 100
   } catch {
     $info = Get-KioscoErrorInfo $_ $(if ($script:Paso -ge 3) { 'START_FAILED' } else { 'DB_INIT_FAILED' })
@@ -480,6 +506,7 @@ function Invoke-Rollback {
     Write-InstalacionJson -P $P -Fase 'LISTA' -Version $VersionAnterior -ApiPort $apiPort -RunId $RunId -Extra @{ modo = 'reparar'; installDir = $P.Install }
     Remove-Item -LiteralPath (Join-Path $P.Actualizacion 'estado.json') -Force -ErrorAction SilentlyContinue
     try { Set-ItemProperty -LiteralPath $script:UninstallKey -Name DisplayVersion -Value $VersionAnterior } catch { }
+    Remove-UpdateLeftovers
     Write-Paso 'Vuelta atras: terminada'
     return 'UPDATE_ROLLED_BACK'
   } catch {

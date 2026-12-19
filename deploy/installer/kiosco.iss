@@ -144,6 +144,17 @@ begin
   Result := D;
 end;
 
+// La carpeta de programas solo puede estar dentro de Program Files: sin "..", "~" ni rutas de red (ahí solo escriben administradores).
+function SafeProgramDir(const D: String): Boolean;
+var
+  Full: String;
+begin
+  Result := False;
+  if (Pos('..', D) > 0) or (Pos('~', D) > 0) or (Copy(D, 1, 2) = '\\') then Exit;
+  Full := Lowercase(ExpandFileName(D)) + '\';
+  Result := Pos(Lowercase(ExpandConstant('{commonpf64}')) + '\', Full) = 1;
+end;
+
 function GetDefaultDir(Param: String): String;
 begin
   // El proceso visible no instala nada: su "carpeta" es una temporal que Windows borra sola.
@@ -235,11 +246,6 @@ begin
     if X < Y then begin Result := -1; Exit; end;
     if X > Y then begin Result := 1; Exit; end;
   end;
-end;
-
-function WorkerLogPath: String;
-begin
-  Result := ExpandConstant('{tmp}') + '\kiosco-worker.log';
 end;
 
 function MakeRunId: String;
@@ -413,7 +419,7 @@ begin
       Dir := Trim(E1.Text);
       while (Length(Dir) > 3) and (Dir[Length(Dir)] = '\') do Dir := Copy(Dir, 1, Length(Dir) - 1);
       // Los programas solo pueden ir dentro de Program Files: ahí solo escriben los administradores.
-      if Pos(Lowercase(ExpandConstant('{commonpf64}')) + '\', Lowercase(Dir) + '\') <> 1 then
+      if not SafeProgramDir(Dir) then
         MsgBox('La carpeta de los programas tiene que estar dentro de ' + ExpandConstant('{commonpf64}') + '. Se deja la carpeta de siempre.', mbInformation, MB_OK)
       else
         AdvDir := Dir;
@@ -484,7 +490,7 @@ begin
   RunId := MakeRunId;
   ResFile := ExpandConstant('{tmp}') + '\worker.res';
   DeleteFile(ResFile);
-  Args := '/ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=' + RunId + ' /LOG="' + WorkerLogPath + '"';
+  Args := '/ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=' + RunId;
   if AdvChanged then
   begin
     if AdvDir <> '' then Args := Args + ' /DIR="' + AdvDir + '"';
@@ -727,6 +733,7 @@ begin
   begin
     ExitProcess(17);
   end;
+  if not SafeProgramDir(WorkerInstallDir) then ExitProcess(11);
   // Revisión de carpetas, espacio y (si hace falta) copia de los datos: ANTES de copiar nada.
   ExtractTemporaryFile('comun.ps1');
   ExtractTemporaryFile('install.ps1');
@@ -736,6 +743,9 @@ begin
   begin
     // El motivo concreto (qué carpeta o chequeo, sin secretos) queda en el registro de Inno.
     Log('install.ps1 -Fase Previa terminó con código ' + IntToStr(Rc) + '. Motivo: ' + ReadText(ExpandConstant('{tmp}') + '\motivo.txt'));
+    // El registro del worker (SetupLogging) se copia a ProgramData\Kiosco\logs (carpeta bloqueada) si ya existe.
+    if DirExists(ExpandConstant('{commonappdata}') + '\Kiosco\logs') then
+      FileCopy(ExpandConstant('{log}'), ExpandConstant('{commonappdata}') + '\Kiosco\logs\instalador-' + ExpandConstant('{param:RUNID|manual}') + '.log', False);
     ExitProcess(Rc);
   end;
 end;

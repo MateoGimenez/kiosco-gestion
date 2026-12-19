@@ -16,14 +16,14 @@ Try-Step 'borrar kiosco-api' {
   if (Test-ServiceExists 'kiosco-api') {
     $exe = Join-Path $P.Winsw 'kiosco-api.exe'
     if (Test-Path -LiteralPath $exe) { Invoke-Native -File $exe -Arguments @('uninstall') | Out-Null }
-    if (Test-ServiceExists 'kiosco-api') { & sc.exe delete kiosco-api | Out-Null }
+    if (Test-ServiceExists 'kiosco-api') { & (Join-Path $script:Sys32 'sc.exe') delete kiosco-api | Out-Null }
   }
 }
 Try-Step 'borrar kiosco-db' {
   if (Test-ServiceExists 'kiosco-db') {
     $pgctl = Join-Path $P.PgBin 'pg_ctl.exe'
     if (Test-Path -LiteralPath $pgctl) { Invoke-Native -File $pgctl -Arguments @('unregister', '-N', 'kiosco-db') | Out-Null }
-    if (Test-ServiceExists 'kiosco-db') { & sc.exe delete kiosco-db | Out-Null }
+    if (Test-ServiceExists 'kiosco-db') { & (Join-Path $script:Sys32 'sc.exe') delete kiosco-db | Out-Null }
   }
 }
 Try-Step 'borrar tareas' {

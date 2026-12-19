@@ -4,6 +4,7 @@
 Set-StrictMode -Version Latest
 
 # ---------------------------------------------------------------- constantes
+$script:Sys32 = Join-Path $env:SystemRoot 'System32'
 $script:SidAdmin  = '*S-1-5-32-544'   # Administradores
 $script:SidSystem = '*S-1-5-18'       # SYSTEM
 $script:SidUsers  = '*S-1-5-32-545'   # Usuarios
@@ -118,30 +119,17 @@ function ConvertTo-AsciiJson {
   return $sb.ToString()
 }
 
-# Reemplazo atómico con MoveFileEx (el tmp se crea en la MISMA carpeta). Reintenta 5 veces (el asistente visible puede tener
-# el archivo abierto un instante). Una falla final se anota y se lanza: no se traga.
-if (-not ('KioscoNative' -as [type])) {
-  Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class KioscoNative {
-  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-  public static extern bool MoveFileEx(string existing, string target, int flags);
-}
-'@
-}
-
+# Reemplazo del archivo: el tmp se crea en la MISMA carpeta y se mueve encima con 5 reintentos de 100 ms (el asistente
+# visible puede tenerlo abierto un instante; tolera que falte un momento). Sin Add-Type: no compila nada en C:\Windows\Temp.
 function Move-FileReplace {
   param([string]$Tmp, [string]$Path)
-  $err = 0
+  $ultimo = ''
   for ($i = 0; $i -lt 5; $i++) {
-    # MOVEFILE_REPLACE_EXISTING (1) | MOVEFILE_WRITE_THROUGH (8)
-    if ([KioscoNative]::MoveFileEx($Tmp, $Path, 9)) { return }
-    $err = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+    try { Move-Item -LiteralPath $Tmp -Destination $Path -Force -ErrorAction Stop; return } catch { $ultimo = $_.Exception.Message }
     Start-Sleep -Milliseconds 100
   }
   Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue
-  throw "No se pudo escribir $(Split-Path -Leaf $Path) (error de Windows $err)"
+  throw "No se pudo escribir $(Split-Path -Leaf $Path): $ultimo"
 }
 
 function Write-JsonAtomic {
@@ -254,7 +242,7 @@ function Initialize-Secrets {
 # ---------------------------------------------------------------- permisos y carpetas seguras
 function Invoke-Icacls {
   param([string[]]$Arguments)
-  $out = & icacls.exe @Arguments 2>&1
+  $out = & (Join-Path $script:Sys32 'icacls.exe') @Arguments 2>&1
   if ($LASTEXITCODE -ne 0) { throw "icacls fall$([char]0xF3) (c$([char]0xF3)digo $LASTEXITCODE) con: $($Arguments -join ' ')" }
 }
 
@@ -275,7 +263,7 @@ function Test-ReparsePoint {
 function Test-TreeHasLinks {
   param([string]$Path)
   if (Test-ReparsePoint $Path) { return $true }
-  $out = & cmd.exe /c "dir `"$Path`" /AL /S /B 2>nul"
+  $out = & (Join-Path $script:Sys32 'cmd.exe') /c "dir `"$Path`" /AL /S /B 2>nul"
   foreach ($l in @($out)) { if ($l -and "$l".Trim() -ne '') { return $true } }
   return $false
 }
@@ -312,7 +300,11 @@ function Test-FolderSafe {
 # Crea una carpeta que NACE con el descriptor de seguridad pedido (sin herencia): no hay ventana en la que otro pueda entrar.
 function New-LockedDirectory {
   param([string]$Path)
-  if (Test-Path -LiteralPath $Path) { return }
+  if (Test-Path -LiteralPath $Path) {
+    # Ya existía: tiene que ser una carpeta común (no enlace) de Administradores/SYSTEM y sin escritura de otros.
+    if (-not (Test-FolderSafe $Path)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "${Path}: $($script:MotivoUltimo)" }
+    return
+  }
   $sec = New-Object Security.AccessControl.DirectorySecurity
   $sec.SetAccessRuleProtection($true, $false)
   foreach ($sidStr in @('S-1-5-32-544', 'S-1-5-18')) {
@@ -321,7 +313,14 @@ function New-LockedDirectory {
     $sec.AddAccessRule($rule)
   }
   [void][IO.Directory]::CreateDirectory($Path, $sec)
-  if (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue).Count -ne 0) { Stop-Kiosco 'FOLDER_NOT_SAFE' }
+  if (Test-ReparsePoint $Path) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$Path es un enlace" }
+  if (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue).Count -ne 0) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$Path no estaba vacia" }
+}
+
+# M4: antes de cualquier icacls sobre una carpeta con contenido, el árbol no puede tener enlaces.
+function Assert-NoLinks {
+  param([string]$Path)
+  if ((Test-Path -LiteralPath $Path) -and (Test-TreeHasLinks $Path)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$Path tiene enlaces" }
 }
 
 # Carpetas hijas: se crean dentro de una raíz ya bloqueada y se rechaza cualquier enlace.
@@ -342,7 +341,14 @@ function Set-KioscoPermissions {
   $hayDb = Test-ServiceExists 'kiosco-db'
   $adm = "$($script:SidAdmin):(OI)(CI)F"; $sys = "$($script:SidSystem):(OI)(CI)F"
   $subs = @($P.Db, $P.Config, $P.Secretos, $P.Uploads, $P.BackupTmp, $P.Restaurar, $P.Logs, $P.Actualizacion, $P.Estado, (Join-Path $P.Data 'demo'), $P.DemoUploads)
-  foreach ($d in (@($P.Data) + $subs)) { if (Test-Path -LiteralPath $d) { if (Test-ReparsePoint $d) { Stop-Kiosco 'FOLDER_NOT_SAFE' } } }
+  foreach ($d in (@($P.Data) + $subs)) { if (Test-Path -LiteralPath $d) { if (Test-ReparsePoint $d) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$d es un enlace" } } }
+  # Carpetas con contenido que el servicio o el usuario pueden haber llenado: sin enlaces en TODO el árbol.
+  foreach ($d in @($P.Uploads, $P.BackupTmp, $P.Logs, $P.DemoUploads)) { Assert-NoLinks $d }
+  $copiasOk = $false
+  if (Test-Path -LiteralPath $P.Copias) {
+    if (-not (Test-FolderSafe $P.Copias)) { Stop-Kiosco 'FOLDER_NOT_SAFE' '' "$($P.Copias): $($script:MotivoUltimo)" }
+    $copiasOk = $true
+  } else { Write-Paso 'C:\KioscoCopias no existe: no se crea ni se le aplican permisos aca' }
   # Raíz de datos: Usuarios y las cuentas de los servicios solo atraviesan (sin listar ni leer).
   $rootRules = @($adm, $sys, "$($script:SidUsers):(X)")
   if ($hayApi) { $rootRules += "${api}:(X)" }
@@ -365,10 +371,10 @@ function Set-KioscoPermissions {
   }
   $demoDir = Join-Path $P.Data 'demo'
   if (Test-Path -LiteralPath $demoDir) { $r = @($adm, $sys); if ($hayApi) { $r += "${api}:(X)" }; Set-FolderAcl -Path $demoDir -Rules $r }
-  if (Test-Path -LiteralPath $P.BackupTmp) { & attrib.exe +I $P.BackupTmp | Out-Null }
+  if (Test-Path -LiteralPath $P.BackupTmp) { & (Join-Path $script:Sys32 'attrib.exe') +I $P.BackupTmp | Out-Null }
   if (Test-Path -LiteralPath $P.Informes) { Set-FolderAcl -Path $P.Informes -Rules @($adm, $sys, "$($script:SidUsers):(OI)(CI)RX") }
   # C:\KioscoCopias: la API modifica y los Usuarios leen (Google Drive). Solo esta ruta fija.
-  if (Test-Path -LiteralPath $P.Copias) {
+  if ($copiasOk) {
     $r = @($adm, $sys, "$($script:SidUsers):(OI)(CI)RX"); if ($hayApi) { $r += "${api}:(OI)(CI)M" }
     Set-FolderAcl -Path $P.Copias -Rules $r
   }
@@ -460,7 +466,7 @@ function Start-ServiceSafe {
 
 function Invoke-Sc {
   param([string[]]$Arguments)
-  $o = & sc.exe @Arguments 2>&1
+  $o = & (Join-Path $script:Sys32 'sc.exe') @Arguments 2>&1
   if ($LASTEXITCODE -ne 0) { throw "sc.exe fall$([char]0xF3) ($LASTEXITCODE): $($Arguments[0]) $($Arguments[1])" }
 }
 

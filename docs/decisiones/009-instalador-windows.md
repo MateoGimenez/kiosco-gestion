@@ -27,7 +27,7 @@ Hasta hoy la instalación era una guía de consola para el desarrollador (ADR 00
 | Pieza | Versión | Origen y control | Va a |
 |---|---|---|---|
 | App (API + pantallas compiladas, `node_modules` de producción, Prisma CLI y esquema/migraciones) | La etiquetada `vX.Y.Z` | Build de CI (`npm ci`, `npm run build`, `npm prune --omit=dev`) en un **runner Windows**: el motor de migraciones de Prisma es un binario por sistema operativo. Los comandos que hoy corren con `tsx` (`owner:reset`, `db:grants`, `backup:now`, `backup:test-restore`, seeds) se compilan a `.mjs`. | `Program Files\Kiosco\app` |
-| Node.js | 24.x LTS (como `.nvmrc`) | Solo `node.exe` del `.zip` oficial `win-x64`; SHA-256 contra `SHASUMS256.txt` (firma GPG verificada en CI). No se agrega al `PATH`. | `...\node` |
+| Node.js | 24.x LTS (como `.nvmrc`) | Solo `node.exe` del `.zip` oficial `win-x64`; SHA-256 fijado en `deploy/installer/versions.json` (tomado de `SHASUMS256.txt` oficial; el armado falla si no coincide; la firma GPG de ese archivo no se verifica en el código). No se agrega al `PATH`. | `...\node` |
 | PostgreSQL | 16.x (la última 16) | `.zip` de binarios de EDB; se copian solo `bin`, `lib`, `share` (sin pgAdmin ni StackBuilder). SHA-256 fijado en el repo. **Comprobar en VM** si hacen falta las DLL del runtime de Visual C++ (si faltan, se incluye el redistribuible oficial y se instala en silencio). | `...\pgsql` |
 | WinSW | 2.12.0 (`WinSW.NET461.exe`) | SHA-256 fijado (ADR 006 1). | `...\tools\winsw` |
 | `age` | 1.3.2 | SHA-256 fijado (ADR 006 1). | `...\tools\age` |
@@ -142,7 +142,7 @@ C:\KioscoCopias\           la que sube Google Drive (igual que ADR 006 1.1)
 Mismo `.exe`, mismos clics. La bienvenida dice "Vamos a actualizar Kiosco de la versión X a la Y. Antes guardamos una copia de tus datos. Mientras tanto no se puede vender (unos minutos)." Si hay una caja abierta, lo avisa (no lo impide). **Nunca pregunta lo ya respondido.**
 
 1. Detiene `kiosco-api` (espera la parada ordenada).
-2. `pg_dump -Fc` de `kiosco` con `kiosco_owner` a `actualizacion\kiosco.dump` + `pg_restore --list` (si falla, se frena **sin cambiar nada**). Se guarda **solo la última** (la anterior se borra al empezar).
+2. `pg_dump -Fc` de `kiosco` con `kiosco_owner` a `actualizacion\kiosco.dump` + `pg_restore --list` (si falla, se frena **sin cambiar nada**). Se guarda **solo la última** (la anterior se borra al empezar). **Apenas la actualización termina bien** (`health` ok), o la vuelta atrás termina bien, se **borran** `kiosco.dump` y `actualizacion\anterior\`; solo quedan si la vuelta atrás falló (`UPDATE_ROLLBACK_FAILED`), para soporte.
 3. Detiene `kiosco-db`; **mueve** `app`, `node`, `pgsql`, `tools`, `launcher`, `scripts` a `actualizacion\anterior\` (misma unidad: instantáneo); copia los nuevos. Solo se aceptan cambios **menores** de PostgreSQL (16.x); pasar a la 17 necesita otro ADR (`pg_upgrade`).
 4. Inicia `kiosco-db`; migraciones con `kiosco_owner` + `db:grants`. `kiosco_demo` se **borra y se vuelve a crear** con los datos de ejemplo de la versión nueva.
 5. Aplica permisos de la sección 2, inicia `kiosco-api`, `health` = `ok` antes de 90 s.
@@ -261,7 +261,7 @@ Cada error dice **qué pasó, si los datos están a salvo y qué hacer**, con **
 3. **Ventana del primer uso:** mientras no hay dueño, cualquier persona **en la PC** puede crearlo. Con el acceso por red apagado, nadie de afuera llega. "Desde esta PC" incluye cualquier programa que corra en la PC con el usuario diario.
 4. **Clave privada en el navegador:** pasa por la memoria de la API y de Edge (no se puede borrar de forma garantizada; mismo riesgo aceptado que ADR 006 6.7.9). Imprimir deja un archivo temporal en la cola de impresión; "Microsoft Print to PDF" o el selector de archivos pueden terminar en `C:`. Revisar los avisos de la pantalla y decidir si alcanza.
 5. **Contraseñas guardadas en la PC (decisión a):** quien sea administrador de Windows las lee (igual que hoy lee el `.env` y la base: ADR 006 3.3). Ya no hay papel con las de `postgres`/`kiosco_owner`: si se pierde la PC, se restaura en una instalación nueva con la clave de las copias (el dump va sin dueños ni permisos).
-6. **Dump en claro al actualizar:** `actualizacion\kiosco.dump` queda hasta la próxima actualización (solo admins/SYSTEM, fuera de Drive). Decidir si se borra a los N días.
+6. **Dump en claro al actualizar:** `actualizacion\kiosco.dump` (solo admins/SYSTEM, fuera de Drive) **se borra apenas la actualización sale bien** (decisión del Orquestador); solo queda si la vuelta atrás falló, para soporte.
 7. **Puerto "robado":** un programa del usuario diario podría escuchar en `127.0.0.1:<puerto>` antes que la API (por ejemplo, si la API está caída) y mostrar una página falsa de login. Se recomienda que el lanzador verifique que el dueño del puerto es nuestro `node.exe`.
 8. **Trigger de la clave:** depende de `current_user` (función `SECURITY INVOKER`) y de que `kiosco_app` nunca sea dueño de `settings` ni tenga `TRIGGER` (`grants.sql` no lo da). Probarlo.
 9. **Proceso de ejemplo:** entorno explícito (nunca hereda `process.env`), rol sin `CONNECT` a `kiosco`, otro `JWT_SECRET`, otra cookie, otro host. Revisar que `localhost` no esté en los hosts de la app real con `NETWORK_ACCESS_MODE=settings`.

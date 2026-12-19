@@ -1,7 +1,7 @@
 ﻿# Informe para soporte armado por el asistente de instalación (sin permisos de administrador).
 # Junta lo que el usuario puede leer: estado\*.json y estado\*.log, el registro del instalador y datos de Windows.
 # Todo pasa por ConvertTo-Redacted (sin contraseñas, claves ni datos de ventas). Deja el .zip en el Escritorio.
-param([Parameter(Mandatory = $true)][string]$InnoLog, [string]$WorkerLog = '', [Parameter(Mandatory = $true)][string]$Destino)
+param([Parameter(Mandatory = $true)][string]$InnoLog, [Parameter(Mandatory = $true)][string]$Destino)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comun.ps1')
 Add-Type -AssemblyName System.IO.Compression
@@ -35,11 +35,6 @@ try {
     $l = $t -split "`r?`n"
     if ($l.Count -gt 2000) { $l = $l | Select-Object -Last 2000 }
     Add-Text 'instalador.log' ($l -join "`n")
-  }
-  if ($WorkerLog -ne '' -and (Test-Path -LiteralPath $WorkerLog)) {
-    $l = (Read-Shared $WorkerLog) -split "`r?`n"
-    if ($l.Count -gt 2000) { $l = $l | Select-Object -Last 2000 }
-    Add-Text 'instalador-worker.log' ($l -join "`n")
   }
   $os = Get-CimInstance Win32_OperatingSystem
   Add-Text 'sistema.txt' ("Windows: $($os.Caption) $($os.Version) (compilacion $($os.BuildNumber)), $($os.OSArchitecture)`nEspacio libre en C: $(Get-FreeSpaceGB) GB`nFecha: $(Get-IsoNow)")

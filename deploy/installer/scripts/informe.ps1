@@ -46,7 +46,7 @@ try {
   if ($envVals.ContainsKey('DATABASE_URL')) { $lines += 'Puerto de la base: ' + ([string]$envVals['DATABASE_URL'] -replace '^.*:(\d+)/.*$', '$1') }
   $fw = Get-NetFirewallRule -DisplayName $script:NombreFirewall -ErrorAction SilentlyContinue
   if ($fw) { $lines += "Regla de firewall: habilitada=$($fw.Enabled) perfil=$($fw.Profile)" } else { $lines += 'Regla de firewall: no existe' }
-  $out = & netsh.exe int ipv4 show excludedportrange protocol=tcp 2>&1
+  $out = & (Join-Path $script:Sys32 'netsh.exe') int ipv4 show excludedportrange protocol=tcp 2>&1
   $lines += ''; $lines += 'Rangos reservados por Windows:'; $lines += @($out)
   Add-Text 'sistema.txt' ($lines -join "`n")
   # Registros (últimas 2.000 líneas, redactados)
