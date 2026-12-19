@@ -1,0 +1,82 @@
+2026-12-19 04:42:27,162 DEBUG - Starting WinSW in console mode
+2026-12-19 04:42:27,173 INFO  - Installing service 'Kiosco � Sistema de gesti�n (kiosco-api)'...
+2026-12-19 04:42:27,201 INFO  - Service 'Kiosco � Sistema de gesti�n (kiosco-api)' was installed successfully.
+2026-12-19 04:42:40,568 DEBUG - Starting WinSW in service mode
+2026-12-19 04:42:40,582 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:42:40,596 INFO  - Started process 2540
+2026-12-19 04:42:40,598 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:47:25,172 INFO  - Stopping kiosco-api
+2026-12-19 04:47:25,174 DEBUG - ProcessKill 2540
+2026-12-19 04:47:25,176 DEBUG - Stopping process 2540...
+2026-12-19 04:47:25,222 DEBUG - Process 2540 canceled with code 0.
+2026-12-19 04:47:25,224 INFO  - Finished kiosco-api
+2026-12-19 04:48:40,698 DEBUG - Starting WinSW in console mode
+2026-12-19 04:48:40,708 FATAL - Unhandled exception
+System.Exception: Unknown command: refresh
+   at WinSW.Program.Run(String[] argsArray, IServiceConfig config)
+   at WinSW.Program.Main(String[] args)
+2026-12-19 04:48:53,647 DEBUG - Starting WinSW in service mode
+2026-12-19 04:48:53,661 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:48:53,672 INFO  - Started process 5220
+2026-12-19 04:48:53,675 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:49:01,247 INFO  - Stopping kiosco-api
+2026-12-19 04:49:01,247 DEBUG - ProcessKill 5220
+2026-12-19 04:49:01,249 DEBUG - Stopping process 5220...
+2026-12-19 04:49:01,276 DEBUG - Process 5220 canceled with code 0.
+2026-12-19 04:49:01,277 INFO  - Finished kiosco-api
+2026-12-19 04:50:22,970 DEBUG - Starting WinSW in service mode
+2026-12-19 04:50:22,984 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:50:22,996 INFO  - Started process 6684
+2026-12-19 04:50:22,998 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:50:24,832 INFO  - Stopping kiosco-api
+2026-12-19 04:50:24,832 DEBUG - ProcessKill 6684
+2026-12-19 04:50:24,836 DEBUG - Stopping process 6684...
+2026-12-19 04:50:24,858 DEBUG - Process 6684 canceled with code 0.
+2026-12-19 04:50:24,860 INFO  - Finished kiosco-api
+2026-12-19 04:50:29,824 DEBUG - Starting WinSW in console mode
+2026-12-19 04:50:29,834 FATAL - Unhandled exception
+System.Exception: Unknown command: refresh
+   at WinSW.Program.Run(String[] argsArray, IServiceConfig config)
+   at WinSW.Program.Main(String[] args)
+2026-12-19 04:50:36,483 DEBUG - Starting WinSW in service mode
+2026-12-19 04:50:36,499 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:50:36,509 INFO  - Started process 1296
+2026-12-19 04:50:36,513 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:54:42,028 DEBUG - Starting WinSW in console mode
+2026-12-19 04:54:42,038 FATAL - Unhandled exception
+System.Exception: Unknown command: refresh
+   at WinSW.Program.Run(String[] argsArray, IServiceConfig config)
+   at WinSW.Program.Main(String[] args)
+2026-12-19 04:54:42,085 INFO  - Stopping kiosco-api
+2026-12-19 04:54:42,085 DEBUG - ProcessKill 1296
+2026-12-19 04:54:42,089 DEBUG - Stopping process 1296...
+2026-12-19 04:54:42,107 DEBUG - Process 1296 canceled with code 0.
+2026-12-19 04:54:42,111 INFO  - Finished kiosco-api
+2026-12-19 04:54:48,012 DEBUG - Starting WinSW in service mode
+2026-12-19 04:54:48,025 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:54:48,037 INFO  - Started process 3448
+2026-12-19 04:54:48,039 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:54:55,126 INFO  - Stopping kiosco-api
+2026-12-19 04:54:55,126 DEBUG - ProcessKill 3448
+2026-12-19 04:54:55,130 DEBUG - Stopping process 3448...
+2026-12-19 04:54:55,153 DEBUG - Process 3448 canceled with code 0.
+2026-12-19 04:54:55,153 INFO  - Finished kiosco-api
+2026-12-19 04:56:02,252 DEBUG - Starting WinSW in service mode
+2026-12-19 04:56:02,271 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:56:02,282 INFO  - Started process 9916
+2026-12-19 04:56:02,285 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 04:56:09,090 INFO  - Stopping kiosco-api
+2026-12-19 04:56:09,092 DEBUG - ProcessKill 9916
+2026-12-19 04:56:09,094 DEBUG - Stopping process 9916...
+2026-12-19 04:56:09,121 DEBUG - Process 9916 canceled with code 0.
+2026-12-19 04:56:09,123 INFO  - Finished kiosco-api
+2026-12-19 04:56:10,057 DEBUG - Starting WinSW in console mode
+2026-12-19 04:56:10,067 INFO  - Uninstalling service 'Kiosco � Sistema de gesti�n (kiosco-api)'...
+2026-12-19 04:56:10,071 INFO  - Service 'Kiosco � Sistema de gesti�n (kiosco-api)' was uninstalled successfully.
+2026-12-19 04:57:06,928 DEBUG - Starting WinSW in console mode
+2026-12-19 04:57:06,939 INFO  - Installing service 'Kiosco � Sistema de gesti�n (kiosco-api)'...
+2026-12-19 04:57:06,946 INFO  - Service 'Kiosco � Sistema de gesti�n (kiosco-api)' was installed successfully.
+2026-12-19 04:57:13,363 DEBUG - Starting WinSW in service mode
+2026-12-19 04:57:13,377 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:57:13,389 INFO  - Started process 3488
+2026-12-19 04:57:13,397 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender

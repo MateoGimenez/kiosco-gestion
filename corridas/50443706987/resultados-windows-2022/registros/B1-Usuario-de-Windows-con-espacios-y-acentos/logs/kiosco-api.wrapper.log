@@ -1,0 +1,7 @@
+2026-12-19 04:43:25,138 DEBUG - Starting WinSW in console mode
+2026-12-19 04:43:25,153 INFO  - Installing service 'Kiosco � Sistema de gesti�n (kiosco-api)'...
+2026-12-19 04:43:25,185 INFO  - Service 'Kiosco � Sistema de gesti�n (kiosco-api)' was installed successfully.
+2026-12-19 04:43:47,450 DEBUG - Starting WinSW in service mode
+2026-12-19 04:43:47,466 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 04:43:47,477 INFO  - Started process 8008
+2026-12-19 04:43:47,477 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
