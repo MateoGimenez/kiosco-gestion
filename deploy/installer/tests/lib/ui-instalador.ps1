@@ -40,6 +40,11 @@ function Invoke-InstaladorUI {
   $r.TextoBienvenida = Get-TextoVentana $w
   Write-Log ('  UI: bienvenida: ' + $r.TextoBienvenida)
   [void](Save-CapturaVentana -Nombre ($Prefijo + '-1-bienvenida') -Ventana $w)
+  if ($r.TextoBienvenida -match 'No pudimos terminar') {
+    # La página de error ya estaba al abrir, antes de cualquier clic de la prueba: se corta con el motivo claro.
+    $r.Motivo = 'El asistente mostró la página de error apenas se abrió (antes de cualquier clic de la prueba): ' + $r.TextoBienvenida
+    return $r
+  }
 
   # Opciones avanzadas: abrir, capturar y cerrar sin cambiar nada (no cuenta en los clics del camino normal).
   if ($ConAvanzadas) {
@@ -49,13 +54,17 @@ function Invoke-InstaladorUI {
     $adv = $null
     if ($metodo) { $adv = Wait-Until -TimeoutSec 8 -Condicion { Find-Ventana -Nombre 'Opciones avanzadas' } }
     if (-not $adv) {
-      # El control no aparece en UI Automation: se prueba con clics en la zona donde Inno lo dibuja (abajo a la izquierda de la bienvenida).
-      $rect = Get-RectVentana $w
-      if ($rect) {
-        foreach ($dy in @(80, 92, 70)) {
-          [KioscoWin]::Click([int]($rect[0] + 205), [int]($rect[1] + $rect[3] - $dy))
-          $adv = Wait-Until -TimeoutSec 4 -Condicion { Find-Ventana -Nombre 'Opciones avanzadas' }
-          if ($adv) { $metodo = 'mouse-estimado'; break }
+      # UI Automation no ve el vínculo: se busca el control nativo (TNewStaticText / TNewLinkLabel) por su texto y se hace clic en su centro.
+      $hijos = @()
+      try { $hijos = @([KioscoWin]::Hijos([IntPtr]$w.Current.NativeWindowHandle)) } catch { }
+      Write-Log ('  UI: controles nativos del asistente: ' + (($hijos | Where-Object { $_ -match '\|1$' } | ForEach-Object { ($_ -split '\|')[0] + '=' + ($_ -split '\|')[1] }) -join ' ; '))
+      foreach ($h in $hijos) {
+        $f = $h -split '\|'
+        if ($f.Count -ge 7 -and $f[1].Trim() -eq 'Opciones avanzadas' -and $f[6] -eq '1') {
+          Set-VentanaAlFrente $w
+          [KioscoWin]::Click([int]([int]$f[2] + [int]$f[4] / 2), [int]([int]$f[3] + [int]$f[5] / 2))
+          $adv = Wait-Until -TimeoutSec 8 -Condicion { Find-Ventana -Nombre 'Opciones avanzadas' }
+          if ($adv) { $metodo = 'control nativo ' + $f[0]; break }
         }
       }
     }
@@ -72,7 +81,7 @@ function Invoke-InstaladorUI {
       $r.AvanzadasTexto = $txtAdv
     } else {
       $r.AvanzadasTexto = ''
-      Add-Nota 'No se pudo abrir "Opciones avanzadas" desde la bienvenida (UI Automation no ve el vinculo y los clics estimados no lo abrieron).'
+      Add-Nota 'No se pudo abrir "Opciones avanzadas" desde la bienvenida (ni UI Automation ni la busqueda de controles nativos lo abrieron; revisar corrida.log, lista de controles).'
       Save-Captura -Nombre ($Prefijo + '-2-opciones-avanzadas-NO-ABRIO') | Out-Null
     }
     $w = Find-VentanaAsistente

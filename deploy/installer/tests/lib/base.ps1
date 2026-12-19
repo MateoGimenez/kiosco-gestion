@@ -189,6 +189,25 @@ public static class KioscoWin {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  // Lista "clase|texto|x|y|ancho|alto" de todas las ventanas hijas visibles (controles nativos de Delphi/Win32).
+  public static System.Collections.Generic.List<string> Hijos(IntPtr padre) {
+    var r = new System.Collections.Generic.List<string>();
+    EnumChildWindows(padre, delegate (IntPtr h, IntPtr l) {
+      var c = new System.Text.StringBuilder(256); var t = new System.Text.StringBuilder(512);
+      GetClassName(h, c, 256); GetWindowText(h, t, 512);
+      RECT q; GetWindowRect(h, out q);
+      r.Add(c + "|" + t + "|" + q.Left + "|" + q.Top + "|" + (q.Right - q.Left) + "|" + (q.Bottom - q.Top) + "|" + (IsWindowVisible(h) ? 1 : 0));
+      return true;
+    }, IntPtr.Zero);
+    return r;
+  }
   public static void Click(int x, int y) {
     SetCursorPos(x, y);
     System.Threading.Thread.Sleep(80);
@@ -346,7 +365,7 @@ function Save-Registros {
   # Registros del instalador en la carpeta temporal y del lanzador.
   foreach ($t in @($env:TEMP, 'C:\Windows\Temp', 'C:\kiosco-ci')) {
     if (-not $t -or -not (Test-Path -LiteralPath $t)) { continue }
-    foreach ($f in @(Get-ChildItem -LiteralPath $t -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Setup Log*' -or $_.Name -like 'kiosco-setup-*' -or $_.Name -like 'kiosco-ci-*.out' -or $_.Name -like 'unins*.txt' })) {
+    foreach ($f in @(Get-ChildItem -LiteralPath $t -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Setup Log*' -or $_.Name -like 'kiosco-setup-*' -or $_.Name -like 'kiosco-worker*' -or $_.Name -like 'kiosco-ci-*.out' -or $_.Name -like 'unins*.txt' })) {
       Copy-TextoRedactado -Origen $f.FullName -Destino (Join-Path (Join-Path $base 'inno') $f.Name)
     }
   }

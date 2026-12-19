@@ -31,6 +31,8 @@ DefaultDirName={code:GetDefaultDir}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
+; La bienvenida es la que avisa "Windows te va a pedir permiso" (Inno 6+ la oculta por defecto).
+DisableWelcomePage=no
 DisableReadyMemo=yes
 DisableStartupPrompt=yes
 AllowNoIcons=yes

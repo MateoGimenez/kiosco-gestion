@@ -40,6 +40,7 @@ $log = Join-Path $env:TEMP 'kiosco-setup-acentos.log'
 $p = Start-Process -FilePath '@@COPIA@@' -ArgumentList ('/ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=acentos /LOG="' + $log + '"') -PassThru -Wait
 Salida ('EXIT=' + $p.ExitCode)
 if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination 'C:\kiosco-ci\kiosco-setup-acentos.log' -Force }
+foreach ($w in @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'kiosco-worker*' -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $w.FullName -Destination ('C:\kiosco-ci\kiosco-worker-acentos-' + $w.Name) -Force }
 '@
   $texto = $texto.Replace('@@COPIA@@', $copia)
   $t0 = Get-Date

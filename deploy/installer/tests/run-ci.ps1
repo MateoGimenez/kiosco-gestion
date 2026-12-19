@@ -42,6 +42,16 @@ function Invoke-Y {
   Write-Resultados
 }
 
+function Invoke-YSiHayInstalacion {
+  # Los escenarios 3 a 7 parten de la instalación del 1: si no terminó, no tiene sentido correrlos.
+  param([string]$Nombre, [int]$MaxMin, [scriptblock]$Cuerpo)
+  if ($script:Ctx.InstaladoOk) { Invoke-Y $Nombre $MaxMin $Cuerpo; return }
+  $e = New-Object psobject -Property @{ Nombre = $Nombre; MaxMin = $MaxMin; Inicio = (Get-Date); Limite = (Get-Date); Lineas = (New-Object Collections.ArrayList); Fallas = (New-Object Collections.ArrayList); Notas = (New-Object Collections.ArrayList); Clics = $null; Minutos = 0; Resultado = 'no se pudo probar'; Capturas = 0; Error = 'la instalación del escenario 1 no terminó' }
+  [void]$script:Resultados.Add($e)
+  Write-Log ('=== ' + $Nombre + ' -> no se pudo probar (la instalación del escenario 1 no terminó) ===')
+  Write-Resultados
+}
+
 try {
   Write-Log ('Corrida del grupo ' + $Grupo + ' - PowerShell ' + $PSVersionTable.PSVersion + ' - usuario ' + $env:USERNAME + ' - administrador: ' + (Test-IsAdminCI))
   try { Write-Log ('Sistema: ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' ' + (Get-CimInstance Win32_OperatingSystem).Version + ' - sesión interactiva: ' + [Environment]::UserInteractive + ' - sesión ' + $env:SESSIONNAME) } catch { }
@@ -61,11 +71,11 @@ try {
 
   if ($Grupo -eq 'A') {
     Invoke-Y '1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno)' 24 { Test-InstalacionDesdeCero }
-    Invoke-Y '3. Primer uso por la API y datos de ejemplo' 14 { Test-PrimerUsoApi }
-    Invoke-Y '4. Actualización con datos cargados y vuelta atrás' 50 { Test-ActualizacionConDatos }
-    Invoke-Y '5. Servicio detenido: Reparar y pantallas del lanzador' 18 { Test-ServicioDetenidoReparar }
-    Invoke-Y '6. Desinstalar conservando los datos y volver a instalar' 24 { Test-DesinstalarYReinstalar }
-    Invoke-Y '7. Informe para soporte sin secretos' 10 { Test-InformeSinSecretos }
+    Invoke-YSiHayInstalacion '3. Primer uso por la API y datos de ejemplo' 14 { Test-PrimerUsoApi }
+    Invoke-YSiHayInstalacion '4. Actualización con datos cargados y vuelta atrás' 50 { Test-ActualizacionConDatos }
+    Invoke-YSiHayInstalacion '5. Servicio detenido: Reparar y pantallas del lanzador' 18 { Test-ServicioDetenidoReparar }
+    Invoke-YSiHayInstalacion '6. Desinstalar conservando los datos y volver a instalar' 24 { Test-DesinstalarYReinstalar }
+    Invoke-YSiHayInstalacion '7. Informe para soporte sin secretos' 10 { Test-InformeSinSecretos }
   } else {
     Invoke-Y 'B1. Usuario de Windows con espacios y acentos' 24 { Test-UsuarioConAcentos }
     Invoke-Y 'B2. Carpeta okupada (FOLDER_NOT_SAFE)' 14 { Test-CarpetaOkupada }

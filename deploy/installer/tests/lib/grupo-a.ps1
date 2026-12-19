@@ -148,6 +148,7 @@ if ($w) { Salida 'ESCRIBE|ProgramFiles' } else { Salida 'NO|ProgramFiles' }
       [void](Check 'Usuario estándar de Windows: no puede escribir en Program Files\Kiosco' ($txt -notmatch 'ESCRIBE\|ProgramFiles'))
     }
   } catch { Add-Nota ('No se pudo probar con un usuario estándar de Windows: ' + $_.Exception.Message) }
+  $script:Ctx.InstaladoOk = [bool]($api -gt 0 -and (Get-Prop $inst 'fase' '') -eq 'LISTA' -and (Test-Health -Port $api))
   Close-VentanasKiosco
 }
 

@@ -308,7 +308,7 @@ function New-UsuarioLocal {
   Add-SecretoCI $clave
   Remove-LocalUser -Name $Nombre -ErrorAction SilentlyContinue
   $sec = ConvertTo-SecureString $clave -AsPlainText -Force
-  New-LocalUser -Name $Nombre -Password $sec -PasswordNeverExpires -AccountNeverExpires -Description 'Prueba del instalador de Kiosco (se borra al terminar)' | Out-Null
+  New-LocalUser -Name $Nombre -Password $sec -PasswordNeverExpires -AccountNeverExpires -Description 'Prueba del instalador de Kiosco' | Out-Null
   $grupoUsuarios = (Get-LocalGroup -SID 'S-1-5-32-545').Name
   Add-LocalGroupMember -Group $grupoUsuarios -Member $Nombre -ErrorAction SilentlyContinue
   if ($Administrador) {
