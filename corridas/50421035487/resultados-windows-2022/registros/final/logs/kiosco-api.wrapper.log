@@ -1,0 +1,347 @@
+2026-12-19 01:08:40,130 DEBUG - Starting WinSW in console mode
+2026-12-19 01:08:40,130 INFO  - Installing service 'Kiosco � Sistema de gesti�n (kiosco-api)'...
+2026-12-19 01:08:40,146 INFO  - Service 'Kiosco � Sistema de gesti�n (kiosco-api)' was installed successfully.
+2026-12-19 01:08:50,255 DEBUG - Starting WinSW in service mode
+2026-12-19 01:08:50,271 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:08:50,286 INFO  - Started process 3416
+2026-12-19 01:08:50,286 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:00,651 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:00,663 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:00,663 INFO  - Started process 2676
+2026-12-19 01:09:00,678 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:11,039 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:11,053 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:11,066 INFO  - Started process 6904
+2026-12-19 01:09:11,069 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:21,484 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:21,499 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:21,510 INFO  - Started process 4428
+2026-12-19 01:09:21,513 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:31,870 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:31,885 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:31,885 INFO  - Started process 380
+2026-12-19 01:09:31,885 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:42,227 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:42,242 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:42,242 INFO  - Started process 2588
+2026-12-19 01:09:42,242 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:09:52,564 DEBUG - Starting WinSW in service mode
+2026-12-19 01:09:52,579 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:09:52,579 INFO  - Started process 7848
+2026-12-19 01:09:52,579 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:02,895 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:02,911 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:02,911 INFO  - Started process 3416
+2026-12-19 01:10:02,927 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:13,297 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:13,313 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:13,313 INFO  - Started process 5764
+2026-12-19 01:10:13,313 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:23,625 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:23,641 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:23,641 INFO  - Started process 780
+2026-12-19 01:10:23,641 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:34,008 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:34,024 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:34,024 INFO  - Started process 5248
+2026-12-19 01:10:34,024 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:44,352 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:44,368 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:44,368 INFO  - Started process 360
+2026-12-19 01:10:44,368 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:10:54,702 DEBUG - Starting WinSW in service mode
+2026-12-19 01:10:54,717 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:10:54,717 INFO  - Started process 2848
+2026-12-19 01:10:54,717 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:05,036 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:05,051 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:05,051 INFO  - Started process 2868
+2026-12-19 01:11:05,051 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:15,401 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:15,417 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:15,417 INFO  - Started process 6532
+2026-12-19 01:11:15,433 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:25,753 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:25,769 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:25,778 INFO  - Started process 7312
+2026-12-19 01:11:25,778 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:36,111 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:36,111 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:36,127 INFO  - Started process 3908
+2026-12-19 01:11:36,127 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:46,455 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:46,471 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:46,471 INFO  - Started process 4104
+2026-12-19 01:11:46,471 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:11:56,793 DEBUG - Starting WinSW in service mode
+2026-12-19 01:11:56,809 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:11:56,809 INFO  - Started process 4920
+2026-12-19 01:11:56,825 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:07,164 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:07,179 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:07,179 INFO  - Started process 5104
+2026-12-19 01:12:07,179 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:17,493 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:17,509 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:17,509 INFO  - Started process 4504
+2026-12-19 01:12:17,509 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:27,879 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:27,895 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:27,895 INFO  - Started process 4364
+2026-12-19 01:12:27,895 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:38,229 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:38,245 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:38,245 INFO  - Started process 5432
+2026-12-19 01:12:38,245 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:48,580 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:48,594 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:48,594 INFO  - Started process 7728
+2026-12-19 01:12:48,594 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:12:58,929 DEBUG - Starting WinSW in service mode
+2026-12-19 01:12:58,929 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:12:58,945 INFO  - Started process 5976
+2026-12-19 01:12:58,945 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:13:09,289 DEBUG - Starting WinSW in service mode
+2026-12-19 01:13:09,304 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:13:09,320 INFO  - Started process 2072
+2026-12-19 01:13:09,320 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:13:19,669 DEBUG - Starting WinSW in service mode
+2026-12-19 01:13:19,685 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:13:19,700 INFO  - Started process 2356
+2026-12-19 01:13:19,700 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:13:30,055 DEBUG - Starting WinSW in service mode
+2026-12-19 01:13:30,070 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:13:30,070 INFO  - Started process 6412
+2026-12-19 01:13:30,086 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:13:40,415 DEBUG - Starting WinSW in service mode
+2026-12-19 01:13:40,431 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:13:40,431 INFO  - Started process 2236
+2026-12-19 01:13:40,431 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:13:50,770 DEBUG - Starting WinSW in service mode
+2026-12-19 01:13:50,785 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:13:50,801 INFO  - Started process 4424
+2026-12-19 01:13:50,801 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:01,149 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:01,164 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:01,164 INFO  - Started process 7064
+2026-12-19 01:14:01,180 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:11,498 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:11,514 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:11,514 INFO  - Started process 4536
+2026-12-19 01:14:11,514 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:21,842 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:21,857 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:21,857 INFO  - Started process 3920
+2026-12-19 01:14:21,857 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:32,199 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:32,214 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:32,214 INFO  - Started process 5008
+2026-12-19 01:14:32,214 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:42,539 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:42,555 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:42,570 INFO  - Started process 4464
+2026-12-19 01:14:42,570 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:14:52,913 DEBUG - Starting WinSW in service mode
+2026-12-19 01:14:52,928 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:14:52,928 INFO  - Started process 5092
+2026-12-19 01:14:52,928 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:03,269 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:03,287 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:03,287 INFO  - Started process 2636
+2026-12-19 01:15:03,287 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:13,640 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:13,656 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:13,656 INFO  - Started process 6072
+2026-12-19 01:15:13,656 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:23,977 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:23,992 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:23,992 INFO  - Started process 5352
+2026-12-19 01:15:23,992 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:34,324 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:34,339 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:34,339 INFO  - Started process 5200
+2026-12-19 01:15:34,355 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:44,688 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:44,703 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:44,719 INFO  - Started process 3300
+2026-12-19 01:15:44,719 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:15:55,037 DEBUG - Starting WinSW in service mode
+2026-12-19 01:15:55,053 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:15:55,053 INFO  - Started process 2304
+2026-12-19 01:15:55,053 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:05,382 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:05,398 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:05,398 INFO  - Started process 2876
+2026-12-19 01:16:05,398 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:15,721 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:15,736 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:15,736 INFO  - Started process 6752
+2026-12-19 01:16:15,752 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:26,071 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:26,087 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:26,087 INFO  - Started process 952
+2026-12-19 01:16:26,087 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:36,427 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:36,443 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:36,443 INFO  - Started process 1204
+2026-12-19 01:16:36,443 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:46,789 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:46,804 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:46,804 INFO  - Started process 1320
+2026-12-19 01:16:46,804 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:16:57,117 DEBUG - Starting WinSW in service mode
+2026-12-19 01:16:57,117 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:16:57,133 INFO  - Started process 5664
+2026-12-19 01:16:57,133 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:07,462 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:07,478 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:07,493 INFO  - Started process 2932
+2026-12-19 01:17:07,493 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:17,835 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:17,850 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:17,850 INFO  - Started process 7796
+2026-12-19 01:17:17,866 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:28,206 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:28,206 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:28,222 INFO  - Started process 8168
+2026-12-19 01:17:28,222 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:38,540 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:38,556 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:38,572 INFO  - Started process 4012
+2026-12-19 01:17:38,572 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:48,935 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:48,951 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:48,967 INFO  - Started process 1396
+2026-12-19 01:17:48,967 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:17:59,306 DEBUG - Starting WinSW in service mode
+2026-12-19 01:17:59,322 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:17:59,337 INFO  - Started process 7548
+2026-12-19 01:17:59,337 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:18:09,729 DEBUG - Starting WinSW in service mode
+2026-12-19 01:18:09,745 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:18:09,761 INFO  - Started process 1260
+2026-12-19 01:18:09,763 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:18:20,099 DEBUG - Starting WinSW in service mode
+2026-12-19 01:18:20,115 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:18:20,115 INFO  - Started process 940
+2026-12-19 01:18:20,115 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:18:30,432 DEBUG - Starting WinSW in service mode
+2026-12-19 01:18:30,448 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:18:30,448 INFO  - Started process 7912
+2026-12-19 01:18:30,448 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:18:40,779 DEBUG - Starting WinSW in service mode
+2026-12-19 01:18:40,795 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:18:40,795 INFO  - Started process 2612
+2026-12-19 01:18:40,795 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:18:51,127 DEBUG - Starting WinSW in service mode
+2026-12-19 01:18:51,142 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:18:51,156 INFO  - Started process 6716
+2026-12-19 01:18:51,158 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:01,473 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:01,489 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:01,489 INFO  - Started process 8004
+2026-12-19 01:19:01,489 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:11,836 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:11,852 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:11,852 INFO  - Started process 2352
+2026-12-19 01:19:11,852 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:22,208 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:22,223 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:22,223 INFO  - Started process 5304
+2026-12-19 01:19:22,223 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:32,557 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:32,572 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:32,572 INFO  - Started process 5020
+2026-12-19 01:19:32,572 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:42,906 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:42,922 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:42,922 INFO  - Started process 5576
+2026-12-19 01:19:42,922 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:19:53,282 DEBUG - Starting WinSW in service mode
+2026-12-19 01:19:53,297 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:19:53,297 INFO  - Started process 2336
+2026-12-19 01:19:53,297 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:03,634 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:03,634 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:03,649 INFO  - Started process 1188
+2026-12-19 01:20:03,649 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:13,991 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:14,008 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:14,023 INFO  - Started process 2172
+2026-12-19 01:20:14,023 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:24,393 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:24,409 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:24,409 INFO  - Started process 5096
+2026-12-19 01:20:24,409 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:34,756 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:34,756 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:34,771 INFO  - Started process 1140
+2026-12-19 01:20:34,771 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:45,087 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:45,103 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:45,118 INFO  - Started process 5724
+2026-12-19 01:20:45,118 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:20:55,448 DEBUG - Starting WinSW in service mode
+2026-12-19 01:20:55,463 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:20:55,463 INFO  - Started process 1920
+2026-12-19 01:20:55,463 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:05,793 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:05,809 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:05,809 INFO  - Started process 5260
+2026-12-19 01:21:05,809 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:16,123 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:16,139 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:16,139 INFO  - Started process 5988
+2026-12-19 01:21:16,139 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:26,483 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:26,499 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:26,499 INFO  - Started process 7628
+2026-12-19 01:21:26,499 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:36,847 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:36,863 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:36,863 INFO  - Started process 6712
+2026-12-19 01:21:36,863 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:47,221 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:47,221 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:47,237 INFO  - Started process 3140
+2026-12-19 01:21:47,237 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:21:57,615 DEBUG - Starting WinSW in service mode
+2026-12-19 01:21:57,615 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:21:57,631 INFO  - Started process 7328
+2026-12-19 01:21:57,631 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:22:09,306 DEBUG - Starting WinSW in service mode
+2026-12-19 01:22:09,321 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:22:09,666 INFO  - Started process 1260
+2026-12-19 01:22:09,682 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:22:19,997 DEBUG - Starting WinSW in service mode
+2026-12-19 01:22:20,013 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:22:20,013 INFO  - Started process 7776
+2026-12-19 01:22:20,013 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:22:30,330 DEBUG - Starting WinSW in service mode
+2026-12-19 01:22:30,346 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:22:30,346 INFO  - Started process 3392
+2026-12-19 01:22:30,346 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:22:40,671 DEBUG - Starting WinSW in service mode
+2026-12-19 01:22:40,686 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:22:40,686 INFO  - Started process 4260
+2026-12-19 01:22:40,686 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:22:51,003 DEBUG - Starting WinSW in service mode
+2026-12-19 01:22:51,019 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:22:51,019 INFO  - Started process 4736
+2026-12-19 01:22:51,019 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:23:01,391 DEBUG - Starting WinSW in service mode
+2026-12-19 01:23:01,406 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:23:01,406 INFO  - Started process 3420
+2026-12-19 01:23:01,406 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:23:11,721 DEBUG - Starting WinSW in service mode
+2026-12-19 01:23:11,736 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:23:11,736 INFO  - Started process 6228
+2026-12-19 01:23:11,736 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:23:22,070 DEBUG - Starting WinSW in service mode
+2026-12-19 01:23:22,086 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:23:22,086 INFO  - Started process 1912
+2026-12-19 01:23:22,086 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender
+2026-12-19 01:23:32,426 DEBUG - Starting WinSW in service mode
+2026-12-19 01:23:32,441 INFO  - Starting C:\Program Files\Kiosco\node\node.exe "C:\Program Files\Kiosco\app\apps\api\dist\server.mjs"
+2026-12-19 01:23:32,453 INFO  - Started process 7848
+2026-12-19 01:23:32,453 DEBUG - Forwarding logs of the process System.Diagnostics.Process (node) to WinSW.SizeBasedRollingLogAppender

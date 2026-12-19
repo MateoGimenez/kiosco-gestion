@@ -1,0 +1,28 @@
+2026-12-19 01:00:59 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 01:00:59 Modo: nueva (version nueva 0.1.0, anterior )
+2026-12-19 01:01:00 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 01:01:47 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 01:01:47 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 01:01:47 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 01:01:47 [corriendo] paso 2/4 32% Preparando la base de datos (paso 2 de 4) Creando la base de datos
+2026-12-19 01:01:55 initdb (es-AR): codigo 0
+2026-12-19 01:01:56 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 01:02:11 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 01:02:13 db-setup: código 0
+2026-12-19 01:02:13 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 01:02:17 migrate deploy: código 0
+2026-12-19 01:02:17 db-grants: código 0
+2026-12-19 01:02:18 seed-production: código 0
+2026-12-19 01:02:18 [corriendo] paso 2/4 56% Preparando la base de datos (paso 2 de 4) Cargando los datos de ejemplo
+2026-12-19 01:02:22 db-setup: código 0
+2026-12-19 01:02:24 migrate deploy: código 0
+2026-12-19 01:02:26 seed-demo: código 0
+2026-12-19 01:02:26 [corriendo] paso 2/4 60% Preparando la base de datos (paso 2 de 4) Listo
+2026-12-19 01:02:26 [corriendo] paso 3/4 62% Configurando el sistema (paso 3 de 4) Escribiendo la configuracion
+2026-12-19 01:02:26 [corriendo] paso 3/4 66% Configurando el sistema (paso 3 de 4) Registrando el programa
+2026-12-19 01:02:32 [corriendo] paso 3/4 72% Configurando el sistema (paso 3 de 4) Protegiendo el acceso
+2026-12-19 01:02:33 [corriendo] paso 3/4 76% Configurando el sistema (paso 3 de 4) Preparando la reparacion
+2026-12-19 01:02:37 [corriendo] paso 3/4 80% Configurando el sistema (paso 3 de 4) Listo
+2026-12-19 01:02:37 [corriendo] paso 4/4 82% Revisando que todo funcione (paso 4 de 4) Iniciando Kiosco
+2026-12-19 01:04:20 Error en paso 4: START_FAILED 
+2026-12-19 01:04:20 Error (Instalar): INTERRUPTED Index was outside the bounds of the array.

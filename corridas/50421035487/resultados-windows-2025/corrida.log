@@ -1,0 +1,62 @@
+[01:00:30] Corrida del grupo A - PowerShell 5.1.26100.34029 - usuario runneradmin - administrador: True
+[01:00:30] Sistema: Microsoft Windows Server 2025 Datacenter 10.0.26100 - sesión interactiva: True - sesión 
+[01:00:30] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0               )
+[01:00:30] Variantes: nueva 0.1.1               , rota 0.1.2               
+[01:00:31] === ESCENARIO: 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) (máximo 24 min) ===
+[01:00:32]   puertos 3700 y 5491 ocupados por el proceso 6392
+[01:00:38]   PostgreSQL ajeno: servicio postgresql-x64-17, puerto 5432, marcador creado
+[01:00:38]   UI: doble clic en KioscoSetup.exe
+[01:00:39]   UI: apareció el asistente a los 1 s
+[01:00:40]   UI: bienvenida: Opciones avanzadas | Bienvenido a Kiosco | Vamos a instalar Kiosco en esta PC. Tarda unos minutos y no tenés que hacer nada más.
+
+Cuando toques Instalar, Windows te va a pedir permiso: tocá Sí. | Instalar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[01:00:41]   captura: 01-1-bienvenida.png
+[01:00:42]   captura: 01-2-opciones-avanzadas.png
+[01:00:42]   UI: opciones avanzadas abierta: (ventana nativa TSetupForm)
+[01:00:42]   [OK]    Opciones avanzadas se cierra con Cancelar antes de seguir
+[01:00:42]   UI: clic en "Instalar" (mensaje). La pregunta de Windows no aparece en el runner (UAC desactivado): se cuenta como 1 clic igual.
+[01:00:55]   UI: página de progreso, paso 1 de 4 (texto: paso 1 de 4)
+[01:00:55]   captura: 01-3-progreso-paso1.png
+[01:01:50]   UI: página de progreso, paso 2 de 4 (texto: paso 2 de 4)
+[01:01:51]   captura: 01-3-progreso-paso2.png
+[01:02:18]   UI: página de progreso, paso 4 de 4 (texto: paso 4 de 4)
+[01:02:19]   captura: 01-3-progreso-paso4.png
+[01:03:14]   captura: 01-3-progreso-t152s.png
+[01:04:01]   captura: 01-3-progreso-t198s.png
+[01:04:47]   captura: 01-3-progreso-t245s.png
+[01:05:33]   captura: 01-3-progreso-t291s.png
+[01:06:20]   captura: 01-3-progreso-t337s.png
+[01:07:06]   captura: 01-3-progreso-t384s.png
+[01:14:42]   captura: 01-sin-final.png
+[01:14:42]   nota: Clics del camino normal: 3 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 2 clics aparte.
+[01:14:42]   [FALLA] El asistente real llegó a la página final (No llego a la pagina final del asistente en 14 minutos. progreso.json: estado corriendo, paso 4, error -)
+[01:14:42]   [OK]    Clics <= 5
+[01:14:42]   [FALLA] Menos de 5 minutos hasta que /api/health responde y el asistente de primer uso está disponible (minutos=)
+[01:14:42]   [FALLA] instalacion.json: fase LISTA (fase=INCOMPLETA)
+[01:14:42]   [FALLA] GET /api/health responde ok (puerto 0)
+[01:14:42]   [FALLA] GET /api/setup/status: needsSetup true
+[01:14:42]   [OK]    Servicio kiosco-db corriendo con NT SERVICE\kiosco-db (sc.exe qc)
+[01:14:42]   [FALLA] Servicio kiosco-api corriendo con NT SERVICE\kiosco-api (sc.exe qc) (estado=Stopped cuenta=NT SERVICE\kiosco-api)
+[01:14:42]   [FALLA] Eligió otro puerto para la API (no 3700) (api=0)
+[01:14:42]   [OK]    Eligió otro puerto para la base (no 5491)
+[01:14:42]   [OK]    El proceso que ocupaba 3700 y 5491 sigue vivo (no se le tocó nada)
+[01:14:42]   [OK]    El PostgreSQL ajeno (postgresql-x64-17) sigue corriendo
+[01:14:42]   [OK]    El PostgreSQL ajeno conserva su marcador en el puerto 5432
+[01:14:42]   [OK]    El PostgreSQL ajeno sigue en su puerto y el de Kiosco es otro
+[01:14:42]   [OK]    No se agregó nada al PATH (máquina ni usuario)
+[01:14:42]   [OK]    ACL de config: sin herencia y Usuarios no leen
+[01:14:42]   [OK]    ACL de secretos: sin herencia y Usuarios no leen
+[01:14:42]   [OK]    ACL de db: sin herencia y Usuarios no leen
+[01:14:42]   [OK]    ACL de config\kiosco.env: Usuarios no leen
+[01:14:42]   [OK]    ACL de ProgramData\Kiosco: Usuarios solo atraviesan (no listan)
+[01:18:44]   Invoke-AsUser: la tarea programada no termino (LastTaskResult=267011 estado=Ready ultimaEjecucion=11/30/1999 00:00:00); se prueba con Start-Process -Credential
+[01:18:56]   [OK]    Usuario estándar de Windows: NO puede leer secretos, config, db ni listar ProgramData\Kiosco
+[01:18:56]   [OK]    Usuario estándar de Windows: SÍ puede leer estado\instalacion.json
+[01:18:56]   [OK]    Usuario estándar de Windows: no puede escribir en Program Files\Kiosco
+[01:18:57] === 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) -> fallo (18.4 min) ===
+[01:18:57] === 3. Primer uso por la API y datos de ejemplo -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[01:18:57] === 4. Actualización con datos cargados y vuelta atrás -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[01:18:57] === 5. Servicio detenido: Reparar y pantallas del lanzador -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[01:18:57] === 6. Desinstalar conservando los datos y volver a instalar -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[01:18:57] === 7. Informe para soporte sin secretos -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[01:18:57] Fin. Resultados en D:\a\_temp\resultados

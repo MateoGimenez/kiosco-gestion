@@ -1,0 +1,25 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "B1. Usuario de Windows con espacios y acentos",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: progreso.json dice ok (runId acentos) (estado=corriendo error=-); GET /api/health ok (puerto 0); instalacion.json: fase LISTA; setup/status: needsSetup true; Servicio kiosco-api corriendo con NT SERVICE\\kiosco-api (estado=Stopped cuenta=NT SERVICE\\kiosco-api) | Notas: Usuario de Windows de prueba: \"José Pérez Ñandú\" (administrador, contraseña al azar); Rutas del usuario: TEMP=C:\\Users\\JOSPRE~1\\AppData\\Local\\Temp (nombre largo C:\\Users\\José Pérez Ñandú\\AppData\\Local\\Temp) ESCRITORIO=C:\\Users\\José Pérez Ñandú\\Desktop. El nombre corto 8.3 es normal en Windows. | 1 capturas",
+                           "minutos":  3.7,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B2. Carpeta okupada (FOLDER_NOT_SAFE)",
+                           "resultado":  "paso",
+                           "detalle":  "18 verificaciones correctas | Notas: Creación por el usuario estándar: creada=True ; Creación de C:\\KioscoCopias por el usuario estándar: creada=True ",
+                           "minutos":  2.5,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B3. Instalación interrumpida y vuelta a ejecutar",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: La segunda ejecución (silenciosa) termina con código 0 (código 5); GET /api/health ok (puerto 0); instalacion.json: fase LISTA (fase=COPIANDO); progreso.json dice ok (estado=corriendo error=-); setup/status: needsSetup true; Servicio kiosco-api corriendo (estado=Stopped) | Notas: Se corta la instalación en paso 2 (32%): Preparando la base de datos (paso 2 de 4); Después de cortar: instalacion.json fase=COPIANDO, progreso estado=corriendo; No se pudo completar con la interfaz (No llego a la pagina final del asistente en 14 minutos. progreso.json: estado corriendo, paso 4, error -): se vuelve a ejecutar en silencio. | 11 capturas",
+                           "minutos":  15.9,
+                           "clics":  null
+                       }
+                   ]
+}

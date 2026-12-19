@@ -1,0 +1,46 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno)",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: El asistente real llegó a la página final (No llego a la pagina final del asistente en 14 minutos. progreso.json: estado corriendo, paso 4, error -); Menos de 5 minutos hasta que /api/health responde y el asistente de primer uso está disponible (minutos=); instalacion.json: fase LISTA (fase=INCOMPLETA); GET /api/health responde ok (puerto 0); GET /api/setup/status: needsSetup true; Servicio kiosco-api corriendo con NT SERVICE\\kiosco-api (sc.exe qc) (estado=Stopped cuenta=NT SERVICE\\kiosco-api); Eligió otro puerto para la API (no 3700) (api=0) | Notas: Clics del camino normal: 3 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 2 clics aparte. | 12 capturas",
+                           "minutos":  18.4,
+                           "clics":  3
+                       },
+                       {
+                           "nombre":  "3. Primer uso por la API y datos de ejemplo",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "la instalación del escenario 1 no terminó",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "4. Actualización con datos cargados y vuelta atrás",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "la instalación del escenario 1 no terminó",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "5. Servicio detenido: Reparar y pantallas del lanzador",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "la instalación del escenario 1 no terminó",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "6. Desinstalar conservando los datos y volver a instalar",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "la instalación del escenario 1 no terminó",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "7. Informe para soporte sin secretos",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "la instalación del escenario 1 no terminó",
+                           "minutos":  0,
+                           "clics":  null
+                       }
+                   ]
+}
