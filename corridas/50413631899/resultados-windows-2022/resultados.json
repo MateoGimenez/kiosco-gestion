@@ -1,0 +1,25 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "B1. Usuario de Windows con espacios y acentos",
+                           "resultado":  "fallo",
+                           "detalle":  "Error inesperado: Cannot validate argument on parameter \u0027Description\u0027. The character length of the 54 argument is too long. Shorten the character length of the argument so it is fewer than or equal to \"48\" characters, and then try the command again. en kiosco.ps1:311",
+                           "minutos":  0.1,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B2. Carpeta okupada (FOLDER_NOT_SAFE)",
+                           "resultado":  "fallo",
+                           "detalle":  "Error inesperado: Cannot validate argument on parameter \u0027Description\u0027. The character length of the 54 argument is too long. Shorten the character length of the argument so it is fewer than or equal to \"48\" characters, and then try the command again. en kiosco.ps1:311",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B3. Instalación interrumpida y vuelta a ejecutar",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: La instalación llegó al paso 2 (según progreso.json)",
+                           "minutos":  7.1,
+                           "clics":  null
+                       }
+                   ]
+}

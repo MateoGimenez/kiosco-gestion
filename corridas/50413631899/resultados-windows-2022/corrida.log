@@ -1,0 +1,20 @@
+[00:03:17] Corrida del grupo B - PowerShell 5.1.20348.6016 - usuario runneradmin - administrador: True
+[00:03:18] Sistema: Microsoft Windows Server 2022 Datacenter 10.0.20348 - sesión interactiva: True - sesión 
+[00:03:18] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0               )
+[00:03:18] Variantes: nueva 0.1.1               , rota 0.1.2               
+[00:03:18] === ESCENARIO: B1. Usuario de Windows con espacios y acentos (máximo 24 min) ===
+[00:03:19]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:03:24]   máquina limpia: True
+[00:03:24]   Error inesperado: Cannot validate argument on parameter 'Description'. The character length of the 54 argument is too long. Shorten the character length of the argument so it is fewer than or equal to "48" characters, and then try the command again. en kiosco.ps1:311
+[00:03:24] === B1. Usuario de Windows con espacios y acentos -> fallo (0.1 min) ===
+[00:03:25] === ESCENARIO: B2. Carpeta okupada (FOLDER_NOT_SAFE) (máximo 14 min) ===
+[00:03:25]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:03:28]   máquina limpia: True
+[00:03:28]   Error inesperado: Cannot validate argument on parameter 'Description'. The character length of the 54 argument is too long. Shorten the character length of the argument so it is fewer than or equal to "48" characters, and then try the command again. en kiosco.ps1:311
+[00:03:28] === B2. Carpeta okupada (FOLDER_NOT_SAFE) -> fallo (0 min) ===
+[00:03:28] === ESCENARIO: B3. Instalación interrumpida y vuelta a ejecutar (máximo 28 min) ===
+[00:03:28]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:03:30]   máquina limpia: True
+[00:10:31]   [FALLA] La instalación llegó al paso 2 (según progreso.json)
+[00:10:33] === B3. Instalación interrumpida y vuelta a ejecutar -> fallo (7.1 min) ===
+[00:10:33] Fin. Resultados en D:\a\_temp\resultados

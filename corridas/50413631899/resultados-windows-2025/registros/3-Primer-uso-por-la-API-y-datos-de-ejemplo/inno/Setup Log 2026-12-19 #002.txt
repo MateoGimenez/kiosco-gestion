@@ -1,0 +1,24 @@
+2026-12-19 00:03:42.824   Log opened. (Time zone: UTC+00:00)
+2026-12-19 00:03:42.824   Setup version: Inno Setup version 7.1.1 (32-bit)
+2026-12-19 00:03:42.824   Original Setup EXE: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe
+2026-12-19 00:03:42.824   Setup command line: /SL5="$40076,88777392,969728,D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe" /ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KIOSCOWORKER=1 /RUNID=20261219000331-203468-78516 
+2026-12-19 00:03:42.824   Windows version: 10.0.26100
+2026-12-19 00:03:42.824   Windows architecture: x64 (64-bit)
+2026-12-19 00:03:42.824   Machine types supported by system: x86 x64
+2026-12-19 00:03:42.824   User privileges: Administrative
+2026-12-19 00:03:42.870   Administrative install mode: Yes
+2026-12-19 00:03:42.870   Install mode root key: HKEY_LOCAL_MACHINE
+2026-12-19 00:03:42.870   64-bit install mode: Yes
+2026-12-19 00:03:42.870   RedirectionGuard status for current process: Enabled in enforcing mode
+2026-12-19 00:03:42.872   Created protected temporary directory: C:\Users\RUNNER~1\AppData\Local\Temp\is-WW02LI6FJE.tmp
+2026-12-19 00:03:42.872   -- DLL function import --
+2026-12-19 00:03:42.872   Function and DLL name: GetTickCount@kernel32.dll
+2026-12-19 00:03:42.872   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-12-19 00:03:42.872   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 00:03:42.872   -- DLL function import --
+2026-12-19 00:03:42.872   Function and DLL name: ExitProcess@kernel32.dll
+2026-12-19 00:03:42.872   Importing the DLL function. Dest DLL name: kernel32.dll
+2026-12-19 00:03:42.872   Successfully imported the DLL function. Delay loaded? No
+2026-12-19 00:03:42.872   Extracting temporary file: C:\Users\RUNNER~1\AppData\Local\Temp\is-WW02LI6FJE.tmp\comun.ps1
+2026-12-19 00:03:42.874   Extracting temporary file: C:\Users\RUNNER~1\AppData\Local\Temp\is-WW02LI6FJE.tmp\install.ps1
+2026-12-19 00:03:42.878   Extracting temporary file: C:\Users\RUNNER~1\AppData\Local\Temp\is-WW02LI6FJE.tmp\piezas.json

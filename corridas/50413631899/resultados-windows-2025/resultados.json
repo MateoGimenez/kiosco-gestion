@@ -1,0 +1,46 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno)",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: El asistente real llegó a la página final (No se encontro el boton \"Instalar\" en la bienvenida. Texto de la ventana: No pudimos terminar | Esto fue lo que pasó. | Guardar informe para soporte | Encontramos una carpeta de Kiosco que no creó este instalador. Por seguridad no seguimos. No se cambió nada. Llamá a soporte. | Cerrar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close); Menos de 5 minutos hasta que /api/health responde y el asistente de primer uso está disponible (minutos=); instalacion.json: fase LISTA (fase=?); GET /api/health responde ok (puerto 0); GET /api/setup/status: needsSetup true; Servicio kiosco-db corriendo con NT SERVICE\\kiosco-db (sc.exe qc) (estado= cuenta=); Servicio kiosco-api corriendo con NT SERVICE\\kiosco-api (sc.exe qc) (estado= cuenta=); Eligió otro puerto para la API (no 3700) (api=0); Eligió otro puerto para la base (no 5491) (base=0); ACL de config: sin herencia y Usuarios no leen (lee=False sinHerencia=False ); ACL de secretos: sin herencia y Usuarios no leen (lee=False sinHerencia=False ); ACL de db: sin herencia y Usuarios no leen (lee=False sinHerencia=False ); ACL de ProgramData\\Kiosco: Usuarios solo atraviesan (no listan) | Notas: No se pudo abrir \"Opciones avanzadas\" desde la bienvenida (UI Automation no ve el vinculo y los clics estimados no lo abrieron).; Clics del camino normal: 1 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 0 clics aparte.; No se pudo probar con un usuario estándar de Windows: Cannot validate argument on parameter \u0027Description\u0027. The character length of the 54 argument is too long. Shorten the character length of the argument so it is fewer than or equal to \"48\" characters, and then try the command again. | 3 capturas",
+                           "minutos":  0.8,
+                           "clics":  1
+                       },
+                       {
+                           "nombre":  "3. Primer uso por la API y datos de ejemplo",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "4. Actualización con datos cargados y vuelta atrás",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "5. Servicio detenido: Reparar y pantallas del lanzador",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "6. Desinstalar conservando los datos y volver a instalar",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "7. Informe para soporte sin secretos",
+                           "resultado":  "no se pudo probar",
+                           "detalle":  "No hay una instalacion que funcione para probar este escenario (la instalacion en silencio tampoco anduvo). | Notas: No habia una instalacion andando: se instalo en silencio para poder seguir con este escenario.",
+                           "minutos":  0,
+                           "clics":  null
+                       }
+                   ]
+}
