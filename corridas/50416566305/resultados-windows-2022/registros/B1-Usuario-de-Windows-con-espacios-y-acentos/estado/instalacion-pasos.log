@@ -1,0 +1,17 @@
+2026-12-19 00:26:06 [corriendo] paso 1/4 2% Copiando archivos (paso 1 de 4) Revisando la PC
+2026-12-19 00:26:06 Modo: nueva (version nueva 0.1.0, anterior )
+2026-12-19 00:26:07 [corriendo] paso 1/4 5% Copiando archivos (paso 1 de 4) Copiando archivos
+2026-12-19 00:27:12 [corriendo] paso 1/4 20% Copiando archivos (paso 1 de 4) Preparando carpetas
+2026-12-19 00:27:12 [corriendo] paso 1/4 25% Copiando archivos (paso 1 de 4) Listo
+2026-12-19 00:27:12 [corriendo] paso 2/4 27% Preparando la base de datos (paso 2 de 4) Creando las claves
+2026-12-19 00:27:13 [corriendo] paso 2/4 32% Preparando la base de datos (paso 2 de 4) Creando la base de datos
+2026-12-19 00:27:28 initdb (es-AR): codigo 0
+2026-12-19 00:27:28 [corriendo] paso 2/4 40% Preparando la base de datos (paso 2 de 4) Preparando el arranque
+2026-12-19 00:27:45 [corriendo] paso 2/4 46% Preparando la base de datos (paso 2 de 4) Creando las cuentas
+2026-12-19 00:27:48 db-setup: código 0
+2026-12-19 00:27:49 [corriendo] paso 2/4 50% Preparando la base de datos (paso 2 de 4) Armando las tablas
+2026-12-19 00:27:54 migrate deploy: código 0
+2026-12-19 00:27:55 db-grants: código 1
+2026-12-19 00:27:55 db-grants falló: Falta DATABASE_URL.
+2026-12-19 00:27:55 Error en paso 2: DB_INIT_FAILED db-grants falló
+2026-12-19 00:27:55 [error] paso 2/4 50% Preparando la base de datos (paso 2 de 4) 

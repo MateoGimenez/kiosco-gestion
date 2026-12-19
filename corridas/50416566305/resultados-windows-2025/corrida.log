@@ -1,0 +1,55 @@
+[00:25:03] Corrida del grupo A - PowerShell 5.1.26100.34029 - usuario runneradmin - administrador: True
+[00:25:04] Sistema: Microsoft Windows Server 2025 Datacenter 10.0.26100 - sesión interactiva: True - sesión 
+[00:25:04] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0               )
+[00:25:04] Variantes: nueva 0.1.1               , rota 0.1.2               
+[00:25:05] === ESCENARIO: 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) (máximo 24 min) ===
+[00:25:05]   puertos 3700 y 5491 ocupados por el proceso 9756
+[00:25:13]   PostgreSQL ajeno: servicio postgresql-x64-17, puerto 5432, marcador creado
+[00:25:13]   UI: doble clic en KioscoSetup.exe
+[00:25:14]   UI: apareció el asistente a los 1 s
+[00:25:15]   UI: bienvenida: Opciones avanzadas | Bienvenido a Kiosco | Vamos a instalar Kiosco en esta PC. Tarda unos minutos y no tenés que hacer nada más.
+
+Cuando toques Instalar, Windows te va a pedir permiso: tocá Sí. | Instalar | Cancelar | Kiosco | System Menu Bar | System | Minimize | Maximize | Close
+[00:25:16]   captura: 01-1-bienvenida.png
+[00:25:24]   UI: controles nativos del asistente: TNewNotebook= ; TNewNotebookPage= ; TNewStaticText=Opciones avanzadas ; TNewStaticText=Bienvenido a Kiosco ; TNewStaticText=Vamos a instalar Kiosco en esta PC. Tarda unos minutos y no tenés que hacer nada más.
+
+Cuando toques Instalar, Windows te va a pedir permiso: tocá Sí. ; TNewButton=Instalar ; TNewButton=Cancelar
+[00:25:32]   nota: No se pudo abrir "Opciones avanzadas" desde la bienvenida (ni UI Automation ni la busqueda de controles nativos lo abrieron; revisar corrida.log, lista de controles).
+[00:25:32]   captura: 01-2-opciones-avanzadas-NO-ABRIO.png
+[00:25:32]   UI: clic en "Instalar" (mensaje). La pregunta de Windows no aparece en el runner (UAC desactivado): se cuenta como 1 clic igual.
+[00:26:19]   captura: 01-3-progreso-t46s.png
+[00:27:05]   captura: 01-3-progreso-t93s.png
+[00:27:52]   captura: 01-3-progreso-t139s.png
+[00:28:38]   captura: 01-3-progreso-t186s.png
+[00:29:25]   captura: 01-3-progreso-t232s.png
+[00:30:11]   captura: 01-3-progreso-t279s.png
+[00:39:33]   captura: 01-sin-final.png
+[00:39:33]   nota: Clics del camino normal: 3 (doble clic en el .exe + Instalar + pregunta de Windows [no aparece en el runner, se cuenta igual] + Listo). Opciones avanzadas: 0 clics aparte.
+[00:39:33]   [FALLA] El asistente real llegó a la página final (No llego a la pagina final del asistente en 14 minutos. progreso.json: estado ?, paso ?, error -)
+[00:39:33]   [OK]    Clics <= 5
+[00:39:33]   [FALLA] Menos de 5 minutos hasta que /api/health responde y el asistente de primer uso está disponible (minutos=)
+[00:39:33]   [FALLA] instalacion.json: fase LISTA (fase=?)
+[00:39:33]   [FALLA] GET /api/health responde ok (puerto 0)
+[00:39:33]   [FALLA] GET /api/setup/status: needsSetup true
+[00:39:33]   [FALLA] Servicio kiosco-db corriendo con NT SERVICE\kiosco-db (sc.exe qc) (estado= cuenta=)
+[00:39:33]   [FALLA] Servicio kiosco-api corriendo con NT SERVICE\kiosco-api (sc.exe qc) (estado= cuenta=)
+[00:39:33]   [FALLA] Eligió otro puerto para la API (no 3700) (api=0)
+[00:39:33]   [FALLA] Eligió otro puerto para la base (no 5491) (base=0)
+[00:39:33]   [OK]    El proceso que ocupaba 3700 y 5491 sigue vivo (no se le tocó nada)
+[00:39:33]   [OK]    El PostgreSQL ajeno (postgresql-x64-17) sigue corriendo
+[00:39:33]   [OK]    El PostgreSQL ajeno conserva su marcador en el puerto 5432
+[00:39:33]   [OK]    El PostgreSQL ajeno sigue en su puerto y el de Kiosco es otro
+[00:39:33]   [OK]    No se agregó nada al PATH (máquina ni usuario)
+[00:39:33]   [FALLA] ACL de config: sin herencia y Usuarios no leen (lee=False sinHerencia=False )
+[00:39:33]   [FALLA] ACL de secretos: sin herencia y Usuarios no leen (lee=False sinHerencia=False )
+[00:39:33]   [FALLA] ACL de db: sin herencia y Usuarios no leen (lee=False sinHerencia=False )
+[00:39:33]   [OK]    ACL de config\kiosco.env: Usuarios no leen
+[00:39:33]   [FALLA] ACL de ProgramData\Kiosco: Usuarios solo atraviesan (no listan)
+[00:43:35]   nota: La prueba con un usuario estándar de Windows no terminó (se confía en la revisión de ACL).
+[00:43:35] === 1. Instalación desde cero con la interfaz real (puertos ocupados y PostgreSQL ajeno) -> fallo (18.5 min) ===
+[00:43:35] === 3. Primer uso por la API y datos de ejemplo -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[00:43:36] === 4. Actualización con datos cargados y vuelta atrás -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[00:43:36] === 5. Servicio detenido: Reparar y pantallas del lanzador -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[00:43:36] === 6. Desinstalar conservando los datos y volver a instalar -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[00:43:36] === 7. Informe para soporte sin secretos -> no se pudo probar (la instalación del escenario 1 no terminó) ===
+[00:43:36] Fin. Resultados en D:\a\_temp\resultados

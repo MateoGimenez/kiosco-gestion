@@ -1,0 +1,64 @@
+[00:25:31] Corrida del grupo B - PowerShell 5.1.20348.6016 - usuario runneradmin - administrador: True
+[00:25:32] Sistema: Microsoft Windows Server 2022 Datacenter 10.0.20348 - sesión interactiva: True - sesión 
+[00:25:32] Instalador: D:\a\kiosco-gestion\kiosco-gestion\setup\KioscoSetup.exe (versión 0.1.0               )
+[00:25:32] Variantes: nueva 0.1.1               , rota 0.1.2               
+[00:25:34] === ESCENARIO: B1. Usuario de Windows con espacios y acentos (máximo 24 min) ===
+[00:25:34]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:25:39]   máquina limpia: True
+[00:25:40]   nota: Usuario de Windows de prueba: "José Pérez Ñandú" (administrador, contraseña al azar)
+[00:27:56]   nota: Rutas del usuario: TEMP=C:\Users\JOSPRE~1\AppData\Local\Temp ESCRITORIO=C:\Users\José Pérez Ñandú\Desktop
+[00:27:56]   [FALLA] %TEMP% tiene espacios y acentos (C:\Users\JOSPRE~1\AppData\Local\Temp)
+[00:27:56]   [OK]    %LOCALAPPDATA% tiene espacios y acentos
+[00:27:56]   [OK]    El escritorio del usuario tiene espacios y acentos
+[00:27:56]   [OK]    La instalación como ese usuario termina con código 0
+[00:27:56]   [FALLA] progreso.json dice ok (runId acentos) (estado=corriendo error=-)
+[00:27:56]   [FALLA] GET /api/health ok (puerto 0)
+[00:27:56]   [FALLA] instalacion.json: fase LISTA
+[00:27:56]   [FALLA] setup/status: needsSetup true
+[00:27:56]   [OK]    Servicio kiosco-db corriendo con NT SERVICE\kiosco-db
+[00:27:56]   [FALLA] Servicio kiosco-api corriendo con NT SERVICE\kiosco-api (estado= cuenta=)
+[00:28:01]   [OK]    Kiosco.exe --captura=abriendo como ese usuario genera la imagen
+[00:28:01]   [OK]    El informe de usuario se arma en su escritorio (con acentos)
+[00:28:01]   [OK]    El informe de usuario no contiene secretos
+[00:28:01] === B1. Usuario de Windows con espacios y acentos -> fallo (2.3 min) ===
+[00:28:01] === ESCENARIO: B2. Carpeta okupada (FOLDER_NOT_SAFE) (máximo 14 min) ===
+[00:28:01]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:28:35]   máquina limpia: True
+[00:28:35]   --- variante: Carpeta creada por un usuario estándar
+[00:30:36]   nota: Creación por el usuario estándar: 
+[00:30:36]   instalando en silencio: KioscoSetup.exe (runId okupada1)
+[00:33:11]   worker terminó: código 0, estado corriendo, 2.6 min
+[00:33:11]   [FALLA] Carpeta creada por un usuario estándar: el instalador termina con el código de FOLDER_NOT_SAFE (11) (código 0 timeout=False)
+[00:33:11]   [FALLA] Carpeta creada por un usuario estándar: no se escribió nada en la carpeta okupada (antes [] después [actualizacion,backup-tmp,config,db,demo,estado,logs,restaurar,secretos,uploads])
+[00:33:11]   [FALLA] Carpeta creada por un usuario estándar: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[00:33:11]   [FALLA] Carpeta creada por un usuario estándar: no se registró ningún servicio
+[00:33:12]   --- variante: Carpeta con escritura para Usuarios
+[00:33:12]   instalando en silencio: KioscoSetup.exe (runId okupada2)
+[00:33:13]   worker terminó: código 11, estado (sin progreso), 0 min
+[00:33:13]   [OK]    Carpeta con escritura para Usuarios: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[00:33:13]   [OK]    Carpeta con escritura para Usuarios: no se escribió nada en la carpeta okupada
+[00:33:13]   [FALLA] Carpeta con escritura para Usuarios: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[00:33:13]   [FALLA] Carpeta con escritura para Usuarios: no se registró ningún servicio
+[00:33:13]   --- variante: Carpeta con un enlace (junction) adentro
+[00:33:13]   instalando en silencio: KioscoSetup.exe (runId okupada3)
+[00:33:14]   worker terminó: código 11, estado (sin progreso), 0 min
+[00:33:14]   [OK]    Carpeta con un enlace (junction) adentro: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[00:33:14]   [OK]    Carpeta con un enlace (junction) adentro: no se escribió nada en la carpeta okupada
+[00:33:14]   [FALLA] Carpeta con un enlace (junction) adentro: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[00:33:14]   [FALLA] Carpeta con un enlace (junction) adentro: no se registró ningún servicio
+[00:33:14]   --- variante: C:\KioscoCopias creada por un usuario estándar
+[00:35:15]   nota: Creación de C:\KioscoCopias por el usuario estándar: 
+[00:35:15]   instalando en silencio: KioscoSetup.exe (runId okupada4)
+[00:35:16]   worker terminó: código 11, estado (sin progreso), 0 min
+[00:35:16]   [OK]    C:\KioscoCopias creada por un usuario estándar: el instalador termina con el código de FOLDER_NOT_SAFE (11)
+[00:35:16]   [OK]    C:\KioscoCopias creada por un usuario estándar: no se escribió nada en la carpeta okupada
+[00:35:16]   [FALLA] C:\KioscoCopias creada por un usuario estándar: no se creó secretos\ ni kiosco.env ni Program Files\Kiosco
+[00:35:16]   [FALLA] C:\KioscoCopias creada por un usuario estándar: no se registró ningún servicio
+[00:35:16] === B2. Carpeta okupada (FOLDER_NOT_SAFE) -> fallo (7.3 min) ===
+[00:35:16] === ESCENARIO: B3. Instalación interrumpida y vuelta a ejecutar (máximo 28 min) ===
+[00:35:16]   dejando la máquina limpia (desinstalar y borrar datos y copias)
+[00:35:24]   proceso terminado: _unins.tmp 640
+[00:35:26]   máquina limpia: True
+[00:42:26]   [FALLA] La instalación llegó al paso 2 (según progreso.json)
+[00:42:29] === B3. Instalación interrumpida y vuelta a ejecutar -> fallo (7.2 min) ===
+[00:42:29] Fin. Resultados en D:\a\_temp\resultados

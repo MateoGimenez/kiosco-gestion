@@ -1,0 +1,25 @@
+{
+    "escenarios":  [
+                       {
+                           "nombre":  "B1. Usuario de Windows con espacios y acentos",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: %TEMP% tiene espacios y acentos (C:\\Users\\JOSPRE~1\\AppData\\Local\\Temp); progreso.json dice ok (runId acentos) (estado=corriendo error=-); GET /api/health ok (puerto 0); instalacion.json: fase LISTA; setup/status: needsSetup true; Servicio kiosco-api corriendo con NT SERVICE\\kiosco-api (estado= cuenta=) | Notas: Usuario de Windows de prueba: \"José Pérez Ñandú\" (administrador, contraseña al azar); Rutas del usuario: TEMP=C:\\Users\\JOSPRE~1\\AppData\\Local\\Temp ESCRITORIO=C:\\Users\\José Pérez Ñandú\\Desktop | 1 capturas",
+                           "minutos":  2.3,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B2. Carpeta okupada (FOLDER_NOT_SAFE)",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: Carpeta creada por un usuario estándar: el instalador termina con el código de FOLDER_NOT_SAFE (11) (código 0 timeout=False); Carpeta creada por un usuario estándar: no se escribió nada en la carpeta okupada (antes [] después [actualizacion,backup-tmp,config,db,demo,estado,logs,restaurar,secretos,uploads]); Carpeta creada por un usuario estándar: no se creó secretos\\ ni kiosco.env ni Program Files\\Kiosco; Carpeta creada por un usuario estándar: no se registró ningún servicio; Carpeta con escritura para Usuarios: no se creó secretos\\ ni kiosco.env ni Program Files\\Kiosco; Carpeta con escritura para Usuarios: no se registró ningún servicio; Carpeta con un enlace (junction) adentro: no se creó secretos\\ ni kiosco.env ni Program Files\\Kiosco; Carpeta con un enlace (junction) adentro: no se registró ningún servicio; C:\\KioscoCopias creada por un usuario estándar: no se creó secretos\\ ni kiosco.env ni Program Files\\Kiosco; C:\\KioscoCopias creada por un usuario estándar: no se registró ningún servicio | Notas: Creación por el usuario estándar: ; Creación de C:\\KioscoCopias por el usuario estándar: ",
+                           "minutos":  7.3,
+                           "clics":  null
+                       },
+                       {
+                           "nombre":  "B3. Instalación interrumpida y vuelta a ejecutar",
+                           "resultado":  "fallo",
+                           "detalle":  "Fallaron: La instalación llegó al paso 2 (según progreso.json)",
+                           "minutos":  7.2,
+                           "clics":  null
+                       }
+                   ]
+}
